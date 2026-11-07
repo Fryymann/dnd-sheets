@@ -111,6 +111,11 @@ export function compileEntries(build, rows) {
   }
   // Duplicate keys (e.g. an extra entry shadowing a DDB one): keep the last, which is the hand-made one.
   const unique = [...new Map(entries.map((e) => [e.key, e])).values()];
+  const seenKeys = new Set();
+  for (const e of entries) {
+    if (seenKeys.has(e.key)) warnings.push({ code: "duplicate-key", key: e.key, message: `Two entries are called ${e.key}; the sheet shows only the last one (${e.src || e.name}). Rename one with an override's key.` });
+    seenKeys.add(e.key);
+  }
 
   return { entries: unique, warnings };
 }

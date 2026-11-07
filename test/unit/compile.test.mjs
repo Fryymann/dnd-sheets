@@ -99,3 +99,13 @@ test("a fix whose DDB value has changed since it was made warns (stale-fix) and 
   assert.equal(sd.hp.max, 221);
   assert.deepEqual(sd.warnings.filter((w) => w.code === "stale-fix").map((w) => w.key), ["hp.max"]);
 });
+
+test("two entries with one key: the hand-made one is kept and a duplicate-key warning names it", () => {
+  const c = custom();
+  c.extraEntries.push({ key: "spell:bless", kind: "spell", name: "Bless", timing: "Bonus Action", intent: ["Buff"], src: "Homebrew", spell: { lvl: 1 } });
+  const sd = run(c);
+  const bless = sd.entries.filter((e) => e.key === "spell:bless");
+  assert.equal(bless.length, 1);
+  assert.equal(bless[0].timing, "Bonus Action");
+  assert.deepEqual(sd.warnings.filter((w) => w.code === "duplicate-key").map((w) => w.key), ["spell:bless"]);
+});
