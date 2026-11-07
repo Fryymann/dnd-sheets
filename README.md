@@ -1,45 +1,54 @@
 # dnd-sheets
 
-D&D 5e (2024) character sheets that read and write their data in Notion and are published as Claude artifacts.
+D&D 2024 character sheets backed by Notion. Rules data from D&D Beyond exports lives in shared Notion databases;
+each character links to what it uses and keeps its own tags, notes and plays. A compiler turns that into one
+**Sheet Data** page (`sheet-data/1`, the sheet's only input), and one sheet engine renders it, either live from
+Notion (Ian) or as a self-contained page with the data built in (friends).
 
-Each sheet puts everything a character can do in one list, filtered by **timing** (what it costs in a turn) and
-**intent** (why you'd do it), with a turn planner that warns about action-economy and resource problems and saved
-**plays**. The full design is in the Notion guide:
-[Character Sheet Recreation Guide (Bob v7)](https://app.notion.com/p/411fe8ecae8f8176b853d31f3ab380d6).
+- Design: `docs/superpowers/specs/2026-11-07-notion-sheet-data-design.md`
+- The contract between data and sheet: `docs/sheet-data.md`
+- Character-specific panels: `docs/modules.md`
+
+## Workflow
+
+```sh
+# one-time
+npm install
+cp .env.example .env            # put the dnd-sheets Notion integration token in it
+node scripts/notion-check.mjs   # confirms the integration can see the D&D area
+node scripts/setup-notion.mjs   # creates/updates the Game Data databases (safe to re-run)
+
+# a character's data
+node scripts/import.mjs <slug> <ddb-export.json>   # DDB export -> game data rows + Character Build (--dry-run first)
+node scripts/compile.mjs <slug>                    # Notion -> Sheet Data page (set notion.sheetData in characters/<slug>.json)
+
+# sheets
+npm test                                    # unit + browser tests
+node scripts/build.mjs <slug>               # live sheet -> dist/<slug>.html
+node scripts/build-standalone.mjs <slug>    # friend's sheet -> dist/<slug>-standalone.html
+node scripts/merge-edits.mjs <slug> <file>  # a friend's "Export my changes" file -> Notion, then recompile
+```
+
+Publish a live sheet as a Claude artifact with `capabilities: {mcp: {servers: [{server: "claude_ai_Notion", tools:
+["notion-fetch", "notion-update-page"]}]}}`; a standalone one with `{downloads: true}`.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `src/sheet.html` | The sheet engine. One self-contained page, vanilla JS. Shared by every character. |
-| `characters/<slug>.json` | Per-character config: name, title and the Notion page IDs for the character's data pages. |
-| `scripts/build.mjs` | Injects a character's config into the engine and writes `dist/<slug>.html`. |
-| `dist/` | Built pages, one per character. These are what gets published. |
-| `tests/` | Playwright tests that load a built sheet with Notion mocked from `tests/fixtures/<slug>/`. |
-| `legacy/` | The original single-file sources from the Skylinks prototype (Bob v7, Toki v10), kept for reference. |
+| `src/sheet.html` | The sheet engine. Reads only Sheet Data and state, through a store. |
+| `src/stores/` | `notion-store.js` (live) and `local-store.js` (standalone). |
+| `src/modules/` | Atlas, Tinker, Mounts, Dragon Rider. A character's config lists the ones it uses. |
+| `src/ddb/` | Parse DDB exports; checks for the export's known-bad fields. |
+| `src/import/` | Importer, prototype migration, friend-edit merge. |
+| `src/compile/` | The compiler and entry keys. |
+| `src/notion/` | Notion client (throttle, retries), fenced-JSON pages, database schema. |
+| `schema/` | JSON Schemas for every page and file shape. |
+| `characters/<slug>.json` | Name, mode (live/standalone), modules, Notion page ids. |
+| `notion-ids.json` | Ids of the Game Data databases (written by setup). |
+| `legacy/` | The Skylinks prototypes (Bob v7, Toki v10), for reference. |
 
-## Use
+## Notion pages per character
 
-```sh
-npm install
-npx playwright install chromium
-npm run build          # every character, or: node scripts/build.mjs bob
-npm test               # build, then run the tests
-```
-
-## Data lives in Notion
-
-Every character has four data pages (five with Extras) under its row in the D&D Characters database. Each page holds
-exactly one fenced JSON block:
-
-- **Build Data** (`toki-sheet/2`): stats, attacks, actions, spells, features, inventory, resources, intent and timing tags. Edited by hand.
-- **Live State** (`toki-state/1`): HP, slots, uses, plan, coins. Written only by the sheet. Never hand-edit it.
-- **Saved Plays** (`toki-plays/1`): the sheet adds, updates and deletes plays.
-- **Rules Text** (`toki-rules/1`): deduplicated rules text, looked up by array index.
-
-The schema names still say `toki-` because the live pages use them.
-
-## Publishing
-
-`dist/<slug>.html` is published as a Claude artifact with the `mcp` capability for the Notion connector
-(tools `notion-fetch` and `notion-update-page`). Open it once in claude.ai, allow Notion, and check that the sync dot turns green.
+Under the character's row in D&D Characters: **Character Build** (`character-build/1`: `ddb` from imports, `custom`
+by hand), **Sheet Data** (compiled; don't edit), **Live State** (written by the live sheet only), **Saved Plays**.

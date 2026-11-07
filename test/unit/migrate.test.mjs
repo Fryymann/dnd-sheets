@@ -102,9 +102,16 @@ test("Toki: values that differ from the DDB import become fixes with the DDB val
 });
 
 test("values equal apart from key order are not fixes", () => {
-  const ddb = { abilities: { CHA: 17, WIS: 14, INT: 10, CON: 16, DEX: 18, STR: 20 }, prof: 5, hp: { max: 221 }, speed: { walk: 30 },
+  const ddb = { abilities: { CHA: 17, WIS: 14, INT: 10, CON: 16, DEX: 18, STR: 20 }, prof: 5, hp: { max: 221 }, speed: Object.fromEntries(Object.entries(tokiProto.speed).reverse()),
     skills: { Athletics: 1, Intimidation: 1, Perception: 2, Persuasion: 1, Survival: 1 }, saveProf: ["CHA", "WIS"], slots: [4, 3, 3, 2] };
   const p = planMigration(tokiProto, buildIndex({ spells: [], features: [], feats: [], items: [] }), { ddb });
   const derived = p.fixes.filter((f) => !/^Carried/.test(f.why)).map((f) => f.path);
   assert.deepEqual(derived, []);
+});
+
+test("other speeds (climb, fly) count: a prototype climb speed DDB lacks becomes a fix", () => {
+  const ddb = { abilities: tokiProto.abilities, prof: tokiProto.prof, hp: { max: tokiProto.hp.max }, speed: { walk: 30 }, skills: tokiProto.skills, saveProf: tokiProto.saveProf, slots: tokiProto.spellcasting.slots };
+  const p = planMigration(tokiProto, buildIndex({ spells: [], features: [], feats: [], items: [] }), { ddb });
+  assert.ok(tokiProto.speed.climb, "fixture has a climb speed");
+  assert.deepEqual(p.fixes.find((f) => f.path === "speed").value, tokiProto.speed);
 });

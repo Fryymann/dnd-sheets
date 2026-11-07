@@ -1,0 +1,8 @@
+{
+  "attacks": [
+    {
+      "remove": "Stowed",
+      "why": "Equipped state comes from DDB (Crownguard and the handaxe are unequipped there) and the sheet's Equip toggle; the prototype's hand-made inventory didn't track it. Numbers are still compared."
+    }
+  ]
+}

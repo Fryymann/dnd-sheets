@@ -111,7 +111,7 @@ export function planMigration(proto, index, { ddb = null, extras = null } = {}) 
       ["abilities", proto.abilities, ddb.abilities],
       ["prof", proto.prof, ddb.prof],
       ["hp.max", proto.hp && proto.hp.max, ddb.hp && ddb.hp.max],
-      ["speed.walk", proto.speed && proto.speed.walk, ddb.speed && ddb.speed.walk],
+      ["speed", proto.speed, ddb.speed],
       ["skills", proto.skills, ddb.skills],
       ["saveProf", proto.saveProf && [...proto.saveProf].sort(), ddb.saveProf && [...ddb.saveProf].sort()],
       ["spellcasting.slots", proto.spellcasting && proto.spellcasting.slots, ddb.slots],
