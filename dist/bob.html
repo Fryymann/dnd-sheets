@@ -253,6 +253,9 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 .tim{font-family:var(--f-label);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:0 6px;border-radius:3px;border:1px solid var(--tc);color:var(--tc);white-space:nowrap}
 .cost{font-family:var(--f-label);font-size:12px;font-weight:600;padding:0 6px;border-radius:3px;background:var(--chip);white-space:nowrap}
 .cost.out{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+.chip.legacy{font-family:var(--f-label);font-size:12px;font-weight:600;padding:0 6px;border-radius:3px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap}
+.compiled{font-family:var(--f-label);font-size:12px;color:var(--muted)}
+.compiled:not(:empty)::before{content:"·";margin-right:6px}
 .turn{display:grid;gap:18px}
 .plan{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel-2)}
 .planhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -391,7 +394,7 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
       <button class="btn" data-act="long-rest" id="btnLong" disabled>Long Rest</button>
       <button class="btn" data-act="reload" id="btnReload">Reload</button>
     </div>
-    <div class="sync" id="sync" data-s="loading" role="status" aria-live="polite"><span class="dot"></span><span id="syncText">Connecting to Notion…</span><span id="syncAct"></span></div>
+    <div class="sync" id="sync" data-s="loading" role="status" aria-live="polite"><span class="dot"></span><span id="syncText">Loading…</span><span id="syncAct"></span><span id="compiled" class="compiled"></span></div>
     </div>
     </div>
     <div class="vitals" id="vitals"></div>
@@ -411,16 +414,62 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
   </div>
 </div>
 
+<script>window.SHEET_CONFIG = {"slug":"bob","name":"Bob Loblaw II","mode":"live","modules":["atlas","tinker"],"notion":{"character":"411fe8ecae8f8129b870e69b9ae5962e","sheetData":null,"state":"411fe8ecae8f81d9bc82f52d489db246","plays":"411fe8ecae8f8103857bf11506d2f453"}};</script>
+<script>
+// Live sheets: data and state live in Notion, reached through the viewer's Notion connector (artifact `mcp`
+// capability). Page ids come from the build config. Errors are thrown as McpError-like {code, message}.
+(function(){
+  const C = window.SHEET_CONFIG, SERVER = "Notion";
+  let mcp;
+  async function client(){
+    if (mcp !== undefined) return mcp;
+    try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch(e){ mcp = null; }
+    return mcp;
+  }
+  function fence(payload){
+    const text = typeof payload === "string" ? payload : payload && typeof payload.text === "string" ? payload.text : JSON.stringify(payload || "");
+    const m = text.match(/```json\s*\n([\s\S]*?)\n```/);
+    if (!m) throw {code: "parse", message: "No JSON code block found on the Notion page."};
+    try { return JSON.parse(m[1]); } catch(e){ throw {code: "parse", message: "The JSON block on the Notion page has a syntax error: " + e.message}; }
+  }
+  async function read(id, refresh){
+    const m = await client();
+    if (!m) throw {code: "not_granted"};
+    if (!id) throw {code: "parse", message: "This sheet has no Sheet Data page yet. Run the compiler, then rebuild the sheet."};
+    const r = await m.callTool(SERVER, "notion-fetch", {id}, refresh ? {cache: {refresh: true}} : {cache: false});
+    return fence(r.payload);
+  }
+  async function write(id, value){
+    const m = await client();
+    if (!m) throw {code: "not_granted"};
+    await m.callTool(SERVER, "notion-update-page", {page_id: id, command: "replace_content", new_str: "```json\n" + JSON.stringify(value, null, 1) + "\n```"}, {cache: false});
+  }
+  window.SheetStore = {
+    mode: "live",
+    available: async () => !!(await client()),
+    async loadSheetData(refresh){
+      const sd = await read(C.notion.sheetData, refresh);
+      if (sd.rulesPage){
+        const rr = await read(sd.rulesPage, refresh);
+        sd.entries.forEach(e => { if (rr.entries && rr.entries[e.key]) e.rules = rr.entries[e.key]; });
+      }
+      return sd;
+    },
+    loadState: (refresh) => read(C.notion.state, refresh),
+    saveState: (s) => write(C.notion.state, s),
+    loadPlays: (refresh) => read(C.notion.plays, refresh),
+    savePlays: (p) => write(C.notion.plays, p),
+  };
+})();
+</script>
 <script>
 (function(){
 /* Per-character config: injected by scripts/build.mjs from characters/<slug>.json. */
-const CONFIG = /*@CONFIG*/{"slug":"bob","character":"411fe8ecae8f8129b870e69b9ae5962e","buildId":"411fe8ecae8f8105a7e2d7d0b8628d95","stateId":"411fe8ecae8f81d9bc82f52d489db246","playsId":"411fe8ecae8f8103857bf11506d2f453","rulesId":"411fe8ecae8f811c9584d5ecca382d78","extrasId":null}/*CONFIG@*/;
-const BUILD_ID = CONFIG.buildId;
-const STATE_ID = CONFIG.stateId;
-const PLAYS_ID = CONFIG.playsId;
-const RULES_ID = CONFIG.rulesId;
-const EXTRAS_ID = CONFIG.extrasId || null;
-const SERVER = "Notion";
+const CONFIG = /*@CONFIG*/{"slug":"bob","name":"Bob Loblaw II","mode":"live","modules":["atlas","tinker"],"notion":{"character":"411fe8ecae8f8129b870e69b9ae5962e","sheetData":null,"state":"411fe8ecae8f81d9bc82f52d489db246","plays":"411fe8ecae8f8103857bf11506d2f453"}}/*CONFIG@*/;
+// Data comes only from the store (src/stores/*.js, inlined by the build): Notion for live sheets, the page itself
+// for standalone ones. The sheet reads sheet-data/1 (docs/sheet-data.md) and adapts it with toEngine() below.
+const STORE = window.SheetStore;
+const EXTRAS_ID = (CONFIG.modules || []).includes("mounts") ? "mounts" : null;
 const CACHE_KEY = CONFIG.slug + "-sheet-cache-v1";
 const ABIL = ["STR","DEX","CON","INT","WIS","CHA"];
 const ABIL_NAME = {STR:"Strength",DEX:"Dexterity",CON:"Constitution",INT:"Intelligence",WIS:"Wisdom",CHA:"Charisma"};
@@ -428,7 +477,7 @@ const SKILLS = [["Acrobatics","DEX"],["Animal Handling","WIS"],["Arcana","INT"],
 const CONDITIONS = ["Blinded","Charmed","Deafened","Exhaustion","Frightened","Grappled","Incapacitated","Invisible","Paralyzed","Petrified","Poisoned","Prone","Restrained","Stunned","Unconscious"];
 const ORD = ["Cantrip","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
 
-let B = null, S = null, mcp = null;
+let B = null, S = null, SD = null;
 let tab = load("tab2") || "turn";
 let filt = "all";
 let castOpen = -1;
@@ -459,7 +508,8 @@ const isEq = (x) => !!(x && (S && S.eq && x.name in S.eq ? S.eq[x.name] : x.eq))
 const armorOn = () => !B.ac.armorItem || isEq(itemBy(B.ac.armorItem));
 const stealthDis = () => !!B.stealthDisadvantage && armorOn();
 const stowed = (w) => { const it = itemBy(w.item || w.name); return !!(it && it.canEq && !isEq(it)); };
-const acTotal = () => armorOn() ? B.ac.base + sumParts(B.ac.parts) + (B.ac.dex ? M("DEX") : 0) : 10 + M("DEX") + sumParts(B.ac.parts);
+const acDex = () => B.ac.dex === "none" || !B.ac.dex ? 0 : B.ac.dex === "max2" ? Math.min(2, M("DEX")) : M("DEX");
+const acTotal = () => armorOn() ? B.ac.base + sumParts(B.ac.parts) + acDex() : 10 + M("DEX") + sumParts(B.ac.parts);
 const acNoteTxt = () => (armorOn() ? B.ac.armor + " " + B.ac.base : "No armor: 10 + DEX") + " " + (B.ac.parts||[]).map(p => sgn(p.v) + " " + p.src).join(", ");
 const spellMod = () => M(B.spellcasting.ability);
 const spellDC = () => 8 + B.prof + spellMod();
@@ -513,20 +563,12 @@ function renderTray(){
 }
 
 /* ---------- Notion I/O ---------- */
-function fenceJSON(payload){
-  let text = "";
-  if (typeof payload === "string") text = payload;
-  else if (payload && typeof payload.text === "string") text = payload.text;
-  else text = JSON.stringify(payload || "");
-  const m = text.match(/```json\s*\n([\s\S]*?)\n```/);
-  if (!m) throw {code: "parse", message: "No JSON code block found on the Notion page."};
-  try { return JSON.parse(m[1]); } catch(e){ throw {code: "parse", message: "The JSON block on the Notion page has a syntax error: " + e.message}; }
-}
 const hdPools = () => B.hp.dice || [{die: B.hp.hitDie, n: B.hp.hitDice}];
 function normalizeState(st){
   st = st || {};
-  const n = {schema: "toki-state/1", hp: B.hp.max, temp: 0, hdUsed: {}, slotsUsed: [], used: {}, deathSaves: {s:0,f:0}, inspiration: false, concentration: "", conditions: []};
+  const n = {schema: "sheet-state/1", hp: B.hp.max, temp: 0, hdUsed: {}, slotsUsed: [], used: {}, deathSaves: {s:0,f:0}, inspiration: false, concentration: "", conditions: []};
   Object.assign(n, st);
+  n.schema = "sheet-state/1";
   n.slotsUsed = B.spellcasting.slots.map((_, i) => Math.max(0, Math.min((st.slotsUsed||[])[i] || 0, B.spellcasting.slots[i])));
   n.used = {}; (B.resources||[]).forEach(r => { n.used[r.id] = Math.max(0, Math.min(((st.used||{})[r.id]) || 0, r.max)); });
   n.hdUsed = {}; hdPools().forEach(d => { n.hdUsed[d.die] = Math.max(0, Math.min(((st.hdUsed||{})[d.die]) || (d.die === B.hp.hitDie ? st.hitDiceUsed || 0 : 0), d.n)); }); delete n.hitDiceUsed;
@@ -542,7 +584,7 @@ function normalizeState(st){
   n.plan = {steps: Array.isArray(pl.steps) ? pl.steps.filter(x => x && x.k).map(x => ({id: x.id || newId(), k: x.k, lvl: x.lvl, amt: x.amt, done: !!x.done, spent: x.spent || null})) : [], vsDragon: !!pl.vsDragon, from: pl.from || null};
   return n;
 }
-function writeCache(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({B, S, P, RT, X, at: Date.now()})); } catch(e){} }
+function writeCache(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({SD, S, P, at: Date.now()})); } catch(e){} }
 function readCache(){ try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch(e){ return null; } }
 
 function errCopy(e, writing){
@@ -564,33 +606,48 @@ function setSync(s, text, act, label){
 }
 const hhmm = (d) => new Date(d).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
 
-async function loadFromNotion(refresh){
-  if (!mcp){ return; }
-  setSync("saving", "Loading from Notion…");
-  const opt = refresh ? {cache: {refresh: true}} : {cache: false};
+// sheet-data/1 -> the engine's own model (the prototype Build Data shape it was written against).
+function toEngine(sd){
+  const b = Object.assign({}, sd);
+  delete b.entries;
+  const by = (k) => sd.entries.filter(e => e.kind === k);
+  b.attacks = by("attack").map(e => Object.assign({}, e.attack, {name: e.name, key: e.key, intent: e.intent, legacy: e.legacy, time: (e.attack && e.attack.time) || (e.timing === "Attack" ? "Action" : e.timing)}));
+  b.actions = by("action").map(e => Object.assign({}, e.planner, e.action, {name: e.name, key: e.key, time: e.timing, intent: e.intent, legacy: e.legacy, desc: (e.action && e.action.desc) || ""}));
+  b.spells = by("spell").map(e => Object.assign({}, e.planner, e.spell, {name: e.name, key: e.key, time: e.timing, intent: e.intent, src: e.src, legacy: e.legacy}));
+  const passive = by("feature").map(e => ({name: e.name, key: e.key, kind: "class", src: e.src, desc: (e.feature && e.feature.desc) || e.rules.text, passive: true, intent: e.intent, legacy: e.legacy}));
+  b.features = (sd.features || []).filter(f => !passive.some(p => p.name === f.name)).concat(passive);
+  const mod = (id) => sd.modules && sd.modules[id] && sd.modules[id].config;
+  if (mod("atlas")) b.atlas = mod("atlas");
+  if (mod("tinker")) b.tinker = mod("tinker");
+  if (mod("mounts") && mod("mounts").companions) b.companions = mod("mounts").companions;
+  return b;
+}
+function rulesFrom(sd){
+  const rt = {entries: {}, texts: []};
+  sd.entries.forEach(e => { if (e.rules && (e.rules.text || e.rules.meta)){ rt.entries[e.key] = {t: rt.texts.length, m: e.rules.meta}; rt.texts.push(e.rules.text || ""); } });
+  return rt;
+}
+function useSheetData(sd){
+  SD = sd; B = toEngine(sd); buildIndex(); RT = rulesFrom(sd); rulesErr = null;
+  const mx = sd.modules && sd.modules.mounts && sd.modules.mounts.config;
+  X = mx && Array.isArray(mx.extras) ? mx.extras : null; extrasErr = null;
+  const c = document.getElementById("compiled"); if (c) c.textContent = "Compiled " + new Date(sd.compiledAt).toLocaleDateString([], {month: "short", day: "numeric"});
+}
+
+async function loadData(refresh){
+  setSync("saving", STORE.mode === "live" ? "Loading from Notion…" : "Loading…");
   try {
-    const [bR, sR, pR, rR, xR] = await Promise.allSettled([
-      mcp.callTool(SERVER, "notion-fetch", {id: BUILD_ID}, opt),
-      mcp.callTool(SERVER, "notion-fetch", {id: STATE_ID}, opt),
-      mcp.callTool(SERVER, "notion-fetch", {id: PLAYS_ID}, opt),
-      mcp.callTool(SERVER, "notion-fetch", {id: RULES_ID}, opt),
-      EXTRAS_ID ? mcp.callTool(SERVER, "notion-fetch", {id: EXTRAS_ID}, opt) : Promise.resolve(null)
-    ]);
-    if (!EXTRAS_ID){ X = null; extrasErr = null; }
-    else if (xR.status === "fulfilled"){ try { const xx = fenceJSON(xR.value.payload); X = Array.isArray(xx.extras) ? xx.extras : []; extrasErr = null; } catch(e){ extrasErr = "Extras page: " + e.message; } }
-    else if (EXTRAS_ID) extrasErr = "Extras didn't load. " + errCopy(xR.reason, false).msg;
-    if (rR.status === "fulfilled"){ try { const rr = fenceJSON(rR.value.payload); RT = {entries: rr.entries || {}, texts: rr.texts || []}; rulesErr = null; } catch(e){ rulesErr = "Rules text page: " + e.message; } }
-    else rulesErr = "Rules text didn't load. " + errCopy(rR.reason, false).msg;
-    if (bR.status === "rejected") throw bR.reason;
+    const [dR, sR, pR] = await Promise.allSettled([STORE.loadSheetData(refresh), STORE.loadState(refresh), STORE.loadPlays(refresh)]);
+    if (dR.status === "rejected") throw dR.reason;
     if (sR.status === "rejected") throw sR.reason;
-    B = fenceJSON(bR.value.payload); buildIndex();
-    S = normalizeState(fenceJSON(sR.value.payload));
+    useSheetData(dR.value);
+    S = normalizeState(sR.value);
     if (pR.status === "fulfilled"){
-      try { const pp = fenceJSON(pR.value.payload); P = {schema: "toki-plays/1", plays: Array.isArray(pp.plays) ? pp.plays.filter(x => x && x.id && Array.isArray(x.steps)) : []}; playsErr = null; }
-      catch(e){ P = null; playsErr = "Saved plays: " + e.message + " Saving plays is off until that page is fixed."; }
+      const pp = pR.value || {plays: []};
+      P = {schema: "sheet-plays/1", plays: Array.isArray(pp.plays) ? pp.plays.filter(x => x && x.id && Array.isArray(x.steps)) : []}; playsErr = null;
     } else { P = null; playsErr = "Saved plays didn't load. " + errCopy(pR.reason, false).msg; }
     writeCache(); render();
-    setSync("saved", "Synced with Notion " + hhmm(Date.now()));
+    setSync("saved", STORE.mode === "live" ? "Synced with Notion " + hhmm(Date.now()) : "Saved on this device");
   } catch(e){
     const c = errCopy(e, false);
     if (B){ setSync("error", c.msg + " Showing your last loaded copy.", c.act, c.label); }
@@ -600,19 +657,18 @@ async function loadFromNotion(refresh){
 function persist(){
   S.updatedAt = new Date().toISOString();
   writeCache();
-  if (!mcp){ setSync("error", "Not connected to Notion. Changes stay on this device."); return; }
   setSync("dirty", "Unsaved changes");
-  clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 1200);
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, STORE.mode === "live" ? 1200 : 300);
 }
 function changed(){ persist(); render(); }
 async function saveNow(){
   clearTimeout(saveTimer);
-  if (!mcp || !S) return;
+  if (!S) return;
   if (saving){ pendingSave = true; return; }
-  saving = true; setSync("saving", "Saving to Notion…");
+  saving = true; setSync("saving", STORE.mode === "live" ? "Saving to Notion…" : "Saving…");
   try {
-    await mcp.callTool(SERVER, "notion-update-page", {page_id: STATE_ID, command: "replace_content", new_str: "```json\n" + JSON.stringify(S, null, 1) + "\n```"}, {cache: false});
-    setSync("saved", "Saved to Notion " + hhmm(Date.now()));
+    await STORE.saveState(S);
+    setSync("saved", STORE.mode === "live" ? "Saved to Notion " + hhmm(Date.now()) : "Saved on this device");
   } catch(e){
     const c = errCopy(e, true); setSync("error", c.msg, c.act || "save-now", c.label || "Save now"); pendingSave = false;
   } finally {
@@ -668,12 +724,12 @@ const clean = (s) => String(s || "").replace(/`/g, "'").trim();
 
 function buildIndex(){
   const list = [];
-  B.attacks.forEach(w => list.push({k:"atk:"+slug(w.name), name:w.name, src:w.sub || "Weapon", time: w.castAction ? "Action" : w.time === "Action" ? "Attack" : normTime(w.time), intent:w.intent || ["Damage"], atk:w, needsAttack:!!w.needsAttack, desc:[w.range, (w.tags||[]).join(", "), w.note].filter(Boolean).join(" · ")}));
+  B.attacks.forEach(w => list.push({k:w.key || "atk:"+slug(w.name), legacy:!!w.legacy, name:w.name, src:w.sub || "Weapon", time: w.castAction ? "Action" : w.time === "Action" ? "Attack" : normTime(w.time), intent:w.intent || ["Damage"], atk:w, needsAttack:!!w.needsAttack, desc:[w.range, (w.tags||[]).join(", "), w.note].filter(Boolean).join(" · ")}));
   B.actions.forEach(a => { if (a.turn === false) return;
-    list.push({k:"act:"+slug(a.name), name:a.name, src:"Feature", time:normTime(a.time), intent:a.intent || [], res:a.res, once:!!a.once, grantsAdv:!!a.grantsAdv, advNote:a.advNote, conc:!!a.conc, grantsAction:!!a.grantsAction, moveFt:a.moveFt, requires:a.requires, rulesKey:a.rulesKey, hitSpell:!!a.spellAttack, rdice:a.dice ? {f:a.dice, type:a.diceType, noAvg:!!a.noAvg} : null, atk:a.attackAs ? B.attacks.find(w => w.name === a.attackAs) : null, desc:a.desc}); });
-  B.spells.forEach(s => s.turn !== false && list.push({k:"spell:"+slug(s.name), name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
+    list.push({k:a.key || "act:"+slug(a.name), legacy:!!a.legacy, name:a.name, src:"Feature", time:normTime(a.time), intent:a.intent || [], res:a.res, once:!!a.once, grantsAdv:!!a.grantsAdv, advNote:a.advNote, conc:!!a.conc, grantsAction:!!a.grantsAction, moveFt:a.moveFt, requires:a.requires, rulesKey:a.rulesKey, hitSpell:!!a.spellAttack, rdice:a.dice ? {f:a.dice, type:a.diceType, noAvg:!!a.noAvg} : null, atk:a.attackAs ? B.attacks.find(w => w.name === a.attackAs) : null, desc:a.desc}); });
+  B.spells.forEach(s => s.turn !== false && list.push({k:s.key || "spell:"+slug(s.name), legacy:!!s.legacy, name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
     desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", s.note].filter(Boolean).join(" · ")}));
-  (B.features || []).filter(f => f.passive).forEach(f => list.push({k:"feat:"+slug(f.name), name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
+  (B.features || []).filter(f => f.passive).forEach(f => list.push({k:f.key || "feat:"+slug(f.name), legacy:!!f.legacy, name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
   UNIVERSAL.forEach(u => list.push(Object.assign({src:"Basic action"}, u, {desc: u.descFn ? u.descFn() : u.desc})));
   idx = {}; list.forEach(e => { idx[e.k] = e; });
   idxList = list.sort((a, b) => (TIME_ORDER.indexOf(a.time) - TIME_ORDER.indexOf(b.time)) || a.name.localeCompare(b.name));
@@ -895,7 +951,7 @@ function capsHTML(){
   h += list.map(e => {
     const ready = entryReady(e), open = !!openK[e.k];
     return '<div class="cap ' + TIME_CLS[e.time] + (ready ? "" : " spent") + '"><div class="capmain"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) +
-      costBits(e).map(c => '<span class="cost">' + esc(c) + '</span>').join("") + (ready ? "" : '<span class="cost out">Used up</span>') + '</div>' +
+      costBits(e).map(c => '<span class="cost">' + esc(c) + '</span>').join("") + (ready ? "" : '<span class="cost out">Used up</span>') + (e.legacy ? '<span class="chip legacy" title="2014 rules version">2014</span>' : "") + '</div>' +
       '<div class="intents">' + (e.intent || []).map(i => '<span>' + esc(i) + '</span>').join("") + '<span class="sub">' + esc(e.src) + '</span></div>' +
       (open && e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (open && e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") + '</div>' +
       (e.passive ? '<span class="sub alw">Always on</span>' : '<button class="addbtn" data-act="cap-add" data-k="' + esc(e.k) + '">+ Plan' + (inPlan[e.k] ? ' <b>' + inPlan[e.k] + '</b>' : "") + '</button>') + '</div>';
@@ -909,10 +965,9 @@ function renderCaps(){
 
 /* ---------- plays I/O ---------- */
 async function savePlays(okMsg){
-  if (!mcp){ playsErr = "Not connected to Notion, so plays can't be saved here."; render(); return false; }
   playsBusy = true; playsErr = null; writeCache(); render();
   try {
-    await mcp.callTool(SERVER, "notion-update-page", {page_id: PLAYS_ID, command: "replace_content", new_str: "```json\n" + JSON.stringify(P, null, 1) + "\n```"}, {cache: false});
+    await STORE.savePlays(P);
     playsBusy = false; setSync("saved", (okMsg || "Plays saved") + " · " + hhmm(Date.now())); render(); return true;
   } catch(e){ playsBusy = false; playsErr = errCopy(e, true).msg + " Your plays on this device still have the change."; render(); return false; }
 }
@@ -1277,7 +1332,7 @@ document.addEventListener("click", (e) => {
     case "toggle-log": { const h = $("#history"); h.hidden = !h.hidden; b.setAttribute("aria-pressed", String(!h.hidden)); break; }
     case "tab": tab = b.dataset.tab; store("tab2", tab); castOpen = -1; render(); break;
     case "filt": filt = b.dataset.f; render(); break;
-    case "reload": loadFromNotion(true); break;
+    case "reload": loadData(true); break;
     case "save-now": saveNow(); break;
     case "perms": (async () => { try { const p = await window.claude.use("permissions"); if (p) await p.manage(); } catch(err){ setSync("error", "Open this artifact's Permissions menu and turn Notion on."); } })(); break;
     case "insp": S.inspiration = !S.inspiration; changed(); break;
@@ -1330,15 +1385,14 @@ document.addEventListener("click", (e) => {
 /* ---------- boot ---------- */
 (async function boot(){
   const cached = readCache();
-  if (cached && cached.B){ B = cached.B; S = normalizeState(cached.S); P = cached.P || null; RT = cached.RT || null; X = cached.X || null; render(); setSync("saving", "Showing your copy from " + hhmm(cached.at) + ". Checking Notion…"); }
-  try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch(e){ mcp = null; }
-  if (!mcp){
+  if (cached && cached.SD && cached.SD.schema === "sheet-data/1"){ useSheetData(cached.SD); S = normalizeState(cached.S); P = cached.P || null; render(); setSync("saving", "Showing your copy from " + hhmm(cached.at) + ". Checking for changes…"); }
+  if (!STORE || !(await STORE.available())){
     const c = {msg: "This view can't reach Notion. Open the sheet in claude.ai to load and save."};
     setSync("error", c.msg + (B ? " Showing your last loaded copy." : ""));
     if (!B) renderFatal(c);
     return;
   }
-  loadFromNotion(false);
+  loadData(false);
 })();
 })();
 </script>

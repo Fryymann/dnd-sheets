@@ -1,0 +1,1287 @@
+{
+ "schema": "sheet-data/1",
+ "compiledAt": "2026-11-07T12:00:00.000Z",
+ "characterId": "411fe8ecae8f8129b870e69b9ae5962e",
+ "slug": "bob",
+ "identity": {
+  "name": "Bob Loblaw II",
+  "species": "Human",
+  "class": "Fighter 2 / Artificer 3",
+  "classLine": "Fighter 2 · Artificer 3 (Cartographer)",
+  "subclass": "Cartographer",
+  "level": 5,
+  "background": "Inquisitive",
+  "alignment": "",
+  "xp": 0,
+  "age": "",
+  "height": "",
+  "weight": "",
+  "eyes": "",
+  "hair": "",
+  "skin": ""
+ },
+ "abilities": {
+  "STR": 16,
+  "DEX": 13,
+  "CON": 13,
+  "INT": 18,
+  "WIS": 11,
+  "CHA": 10
+ },
+ "prof": 3,
+ "saveProf": [
+  "STR",
+  "CON"
+ ],
+ "saveBonuses": [],
+ "skills": {
+  "Athletics": 1,
+  "Acrobatics": 1,
+  "Survival": 1,
+  "Arcana": 1,
+  "Insight": 1,
+  "Investigation": 1
+ },
+ "ac": {
+  "armor": "Splint",
+  "armorItem": "Splint",
+  "base": 17,
+  "parts": []
+ },
+ "initiative": [
+  {
+   "src": "Alert",
+   "v": 3
+  }
+ ],
+ "speed": {
+  "walk": 30
+ },
+ "hp": {
+  "max": 45,
+  "hitDie": 10,
+  "hitDice": 5,
+  "dice": [
+   {
+    "die": 10,
+    "n": 2
+   },
+   {
+    "die": 8,
+    "n": 3
+   }
+  ]
+ },
+ "senses": [],
+ "defenses": {
+  "immunities": [],
+  "resistances": []
+ },
+ "training": {
+  "armor": "Light, Medium, Heavy, Shields",
+  "weapons": "Simple, Martial",
+  "tools": "Thieves' Tools, Tinker's Tools, Calligrapher's Supplies, Cartographer's Tools",
+  "languages": "Common, Common Sign Language, Elvish"
+ },
+ "spellcasting": {
+  "ability": "INT",
+  "slots": [
+   3
+  ]
+ },
+ "resources": [
+  {
+   "id": "second-wind",
+   "name": "Second Wind",
+   "max": 2,
+   "reset": "LR",
+   "srRegain": 1
+  },
+  {
+   "id": "action-surge",
+   "name": "Action Surge",
+   "max": 1,
+   "reset": "SR"
+  },
+  {
+   "id": "dodge-ba",
+   "name": "Cunning Diversion",
+   "max": 3,
+   "reset": "LR"
+  },
+  {
+   "id": "ff-free",
+   "name": "Free Faerie Fire",
+   "max": 4,
+   "reset": "LR"
+  },
+  {
+   "id": "tinker",
+   "name": "Tinker's Magic",
+   "max": 4,
+   "reset": "LR"
+  },
+  {
+   "id": "br-haste",
+   "name": "Blackrazor's Haste",
+   "max": 1,
+   "reset": "LR"
+  },
+  {
+   "id": "potion",
+   "name": "Potion of Healing (Greater)",
+   "max": 1,
+   "reset": "Consumable"
+  }
+ ],
+ "effects": [
+  {
+   "id": "jump",
+   "name": "Jump",
+   "duration": "1 minute",
+   "note": "Once per turn, spend 10 ft of movement to jump up to 30 ft. Lasts 1 minute (10 rounds), no concentration.",
+   "castHint": "Cast Jump earlier in the plan (Bonus Action, 1st-level slot)."
+  }
+ ],
+ "attacksPerAction": 1,
+ "currency": {
+  "cp": 0,
+  "sp": 0,
+  "ep": 0,
+  "gp": 54,
+  "pp": 0
+ },
+ "inventory": [
+  {
+   "name": "Bag of Holding",
+   "qty": 1,
+   "wt": 15,
+   "magic": true,
+   "rarity": "Uncommon",
+   "note": "Made with Replicate Magic Item. Holds up to 500 lb (64 cubic feet) and always weighs 15 lb."
+  },
+  {
+   "name": "Pipe of Smoke Monsters",
+   "canEq": true,
+   "qty": 1,
+   "wt": 0,
+   "eq": true,
+   "magic": true,
+   "rarity": "Common",
+   "note": "Made with Replicate Magic Item."
+  },
+  {
+   "name": "Javelin",
+   "canEq": true,
+   "qty": 8,
+   "wt": 2,
+   "eq": true
+  },
+  {
+   "name": "Quarterstaff",
+   "canEq": true,
+   "qty": 1,
+   "wt": 4,
+   "eq": true
+  },
+  {
+   "name": "Splint",
+   "canEq": true,
+   "qty": 1,
+   "wt": 60,
+   "eq": true
+  },
+  {
+   "name": "Potion of Healing (Greater)",
+   "qty": 1,
+   "wt": 0.5,
+   "magic": true,
+   "rarity": "Uncommon"
+  },
+  {
+   "name": "Backpack",
+   "canEq": true,
+   "qty": 1,
+   "wt": 5
+  },
+  {
+   "name": "Calligrapher's Supplies",
+   "qty": 1,
+   "wt": 5
+  },
+  {
+   "name": "Tinker's Tools",
+   "canEq": true,
+   "qty": 1,
+   "wt": 10,
+   "note": "Added by hand 2026-11-06. Hold them for Tinker's Magic and Replicate Magic Item."
+  },
+  {
+   "name": "Cartographer's Tools",
+   "canEq": true,
+   "qty": 1,
+   "wt": 6,
+   "note": "Added by hand 2026-11-06. Hold them after a long rest to make your Atlas maps."
+  },
+  {
+   "name": "Thieves' Tools",
+   "canEq": true,
+   "qty": 1,
+   "wt": 1,
+   "note": "Added by hand 2026-11-06. Also works as your spellcasting focus."
+  },
+  {
+   "name": "Blackrazor",
+   "canEq": true,
+   "qty": 1,
+   "wt": 6,
+   "magic": true,
+   "rarity": "Legendary",
+   "note": "Requires attunement by a creature of non-lawful alignment. Sentient, chaotic neutral."
+  },
+  {
+   "name": "Caltrops",
+   "qty": 20,
+   "wt": 0.1,
+   "note": "One bag of 20 (2 lb total)."
+  },
+  {
+   "name": "Crowbar",
+   "qty": 1,
+   "wt": 5
+  },
+  {
+   "name": "Map or Scroll Case",
+   "canEq": true,
+   "qty": 1,
+   "wt": 1
+  },
+  {
+   "name": "Oil",
+   "qty": 2,
+   "wt": 1
+  },
+  {
+   "name": "Rations",
+   "qty": 10,
+   "wt": 2
+  },
+  {
+   "name": "Rope",
+   "qty": 1,
+   "wt": 5
+  },
+  {
+   "name": "Tinderbox",
+   "qty": 1,
+   "wt": 1
+  },
+  {
+   "name": "Torch",
+   "canEq": true,
+   "qty": 10,
+   "wt": 1
+  },
+  {
+   "name": "Waterskin",
+   "qty": 1,
+   "wt": 5
+  }
+ ],
+ "entries": [
+  {
+   "key": "atk:booming-blade",
+   "kind": "attack",
+   "name": "Booming Blade",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Cantrip, made with Blackrazor",
+   "rules": {
+    "meta": "",
+    "text": "Uses your Magic action, not the Attack action. If the target willingly moves 5+ ft before your next turn, it takes 2d8 Thunder. Needs a melee weapon in hand, and Blackrazor counts."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "attack": {
+    "sub": "Cantrip, made with Blackrazor",
+    "item": "Blackrazor",
+    "time": "Action",
+    "castAction": true,
+    "ability": "STR",
+    "magic": 3,
+    "range": "5 ft",
+    "dmg": "2d6",
+    "type": "Slashing",
+    "extra": [
+     {
+      "dice": "1d8",
+      "type": "Thunder",
+      "label": "Booming Blade"
+     }
+    ],
+    "tags": [
+     "Cantrip",
+     "Graze"
+    ],
+    "note": "Uses your Magic action, not the Attack action. If the target willingly moves 5+ ft before your next turn, it takes 2d8 Thunder. Needs a melee weapon in hand, and Blackrazor counts."
+   }
+  },
+  {
+   "key": "atk:blackrazor",
+   "kind": "attack",
+   "name": "Blackrazor",
+   "timing": "Attack",
+   "intent": [
+    "Damage"
+   ],
+   "planner": {},
+   "src": "Legendary greatsword, attune first",
+   "rules": {
+    "meta": "",
+    "text": "Graze: on a miss you still deal damage equal to your STR modifier, but only if Graze is one of your Weapon Mastery picks. Reduce a creature to 0 HP and the sword devours its soul (not constructs or undead): you gain temp HP equal to its HP maximum for 24 hours, and Advantage on attacks, saves and ability checks while they last. Hitting an undead costs you 1d10 necrotic and heals it 1d10."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "attack": {
+    "sub": "Legendary greatsword, attune first",
+    "time": "Action",
+    "ability": "STR",
+    "magic": 3,
+    "range": "5 ft",
+    "dmg": "2d6",
+    "type": "Slashing",
+    "extra": [],
+    "tags": [
+     "Graze",
+     "Heavy",
+     "Two-Handed"
+    ],
+    "note": "Graze: on a miss you still deal damage equal to your STR modifier, but only if Graze is one of your Weapon Mastery picks. Reduce a creature to 0 HP and the sword devours its soul (not constructs or undead): you gain temp HP equal to its HP maximum for 24 hours, and Advantage on attacks, saves and ability checks while they last. Hitting an undead costs you 1d10 necrotic and heals it 1d10."
+   }
+  },
+  {
+   "key": "atk:quarterstaff",
+   "kind": "attack",
+   "name": "Quarterstaff",
+   "timing": "Attack",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Sidearm",
+   "rules": {
+    "meta": "",
+    "text": "Topple: on a hit, the target makes a CON save (DC 14) or falls Prone."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "attack": {
+    "sub": "Sidearm",
+    "time": "Action",
+    "ability": "STR",
+    "magic": 0,
+    "range": "5 ft",
+    "dmg": "1d6",
+    "versatile": "1d8",
+    "type": "Bludgeoning",
+    "extra": [],
+    "tags": [
+     "Topple",
+     "Versatile"
+    ],
+    "note": "Topple: on a hit, the target makes a CON save (DC 14) or falls Prone."
+   }
+  },
+  {
+   "key": "atk:javelin",
+   "kind": "attack",
+   "name": "Javelin",
+   "timing": "Attack",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "8 carried",
+   "rules": {
+    "meta": "",
+    "text": "Slow: on a hit that deals damage, its Speed drops by 10 ft until the start of your next turn."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "attack": {
+    "sub": "8 carried",
+    "time": "Action",
+    "ability": "STR",
+    "magic": 0,
+    "range": "5 ft or 30/120 ft thrown",
+    "dmg": "1d6",
+    "type": "Piercing",
+    "extra": [],
+    "tags": [
+     "Slow",
+     "Thrown"
+    ],
+    "note": "Slow: on a hit that deals damage, its Speed drops by 10 ft until the start of your next turn."
+   }
+  },
+  {
+   "key": "atk:unarmed-strike",
+   "kind": "attack",
+   "name": "Unarmed Strike",
+   "timing": "Attack",
+   "intent": [
+    "Damage"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": ""
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "attack": {
+    "sub": "",
+    "time": "Action",
+    "ability": "STR",
+    "magic": 0,
+    "range": "5 ft",
+    "dmg": "1",
+    "type": "Bludgeoning",
+    "extra": [],
+    "tags": []
+   }
+  },
+  {
+   "key": "spell:booming-blade",
+   "kind": "spell",
+   "name": "Booming Blade",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "",
+    "text": "Plan and roll it from the Booming Blade attack, which includes Blackrazor."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 0,
+    "range": "Self (5 ft)",
+    "turn": false,
+    "attack": true,
+    "note": "Plan and roll it from the Booming Blade attack, which includes Blackrazor."
+   }
+  },
+  {
+   "key": "spell:friends",
+   "kind": "spell",
+   "name": "Friends",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Arcane Infiltrator",
+   "rules": {
+    "meta": "",
+    "text": "From Arcane Infiltrator. DDB doesn't list it on your spells."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 0,
+    "range": "10 ft",
+    "conc": true,
+    "note": "From Arcane Infiltrator. DDB doesn't list it on your spells."
+   }
+  },
+  {
+   "key": "spell:mage-hand",
+   "kind": "spell",
+   "name": "Mage Hand",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "",
+    "text": ""
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 0,
+    "range": "30 ft"
+   }
+  },
+  {
+   "key": "spell:mending",
+   "kind": "spell",
+   "name": "Mending",
+   "timing": "Other",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Tinker's Magic",
+   "rules": {
+    "meta": "",
+    "text": ""
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 0,
+    "range": "Touch"
+   }
+  },
+  {
+   "key": "spell:cure-wounds",
+   "kind": "spell",
+   "name": "Cure Wounds",
+   "timing": "Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "",
+    "text": ""
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 1,
+    "range": "Touch",
+    "dice": {
+     "base": "2d8",
+     "per": "2d8",
+     "mod": "INT",
+     "kind": "heal"
+    }
+   }
+  },
+  {
+   "key": "spell:disguise-self",
+   "kind": "spell",
+   "name": "Disguise Self",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "",
+    "text": ""
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 1,
+    "range": "Self"
+   }
+  },
+  {
+   "key": "spell:faerie-fire",
+   "kind": "spell",
+   "name": "Faerie Fire",
+   "timing": "Action",
+   "intent": [
+    "Buff",
+    "Reveal"
+   ],
+   "planner": {},
+   "src": "Cartographer",
+   "rules": {
+    "meta": "",
+    "text": "Free 4 times per long rest (Mapping Magic). Attacks against outlined creatures have advantage."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 1,
+    "range": "60 ft",
+    "conc": true,
+    "save": "DEX",
+    "free": "ff-free",
+    "grantsAdv": true,
+    "advNote": "Attacks against outlined targets have Advantage",
+    "note": "Free 4 times per long rest (Mapping Magic). Attacks against outlined creatures have advantage."
+   }
+  },
+  {
+   "key": "spell:false-life",
+   "kind": "spell",
+   "name": "False Life",
+   "timing": "Action",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "",
+    "text": "Temporary HP, +5 per slot level above 1st."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 1,
+    "range": "Self",
+    "dice": {
+     "base": "2d4",
+     "flat": 4,
+     "kind": "heal"
+    },
+    "note": "Temporary HP, +5 per slot level above 1st."
+   }
+  },
+  {
+   "key": "spell:guiding-bolt",
+   "kind": "spell",
+   "name": "Guiding Bolt",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Buff"
+   ],
+   "planner": {},
+   "src": "Cartographer",
+   "rules": {
+    "meta": "",
+    "text": ""
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 1,
+    "range": "120 ft",
+    "attack": true,
+    "grantsAdv": true,
+    "advNote": "Next attack against the target has Advantage",
+    "dice": {
+     "base": "4d6",
+     "per": "1d6",
+     "type": "Radiant",
+     "kind": "dmg",
+     "onHit": true
+    }
+   }
+  },
+  {
+   "key": "spell:healing-word",
+   "kind": "spell",
+   "name": "Healing Word",
+   "timing": "Bonus Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "Cartographer",
+   "rules": {
+    "meta": "",
+    "text": ""
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 1,
+    "range": "60 ft",
+    "dice": {
+     "base": "2d4",
+     "per": "2d4",
+     "mod": "INT",
+     "kind": "heal"
+    }
+   }
+  },
+  {
+   "key": "spell:jump",
+   "kind": "spell",
+   "name": "Jump",
+   "timing": "Bonus Action",
+   "intent": [
+    "Move"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "",
+    "text": "No concentration. For 1 minute, once per turn, spend 10 ft of movement to jump up to 30 ft (plan it as Leap). Cast it before the fight if you can."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "spell": {
+    "lvl": 1,
+    "range": "Touch",
+    "effect": "jump",
+    "note": "No concentration. For 1 minute, once per turn, spend 10 ft of movement to jump up to 30 ft (plan it as Leap). Cast it before the fight if you can."
+   }
+  },
+  {
+   "key": "act:second-wind",
+   "kind": "action",
+   "name": "Second Wind",
+   "timing": "Bonus Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Regain 1d10+2 HP. Two uses per long rest, and you regain one on a short rest."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "res": "second-wind",
+    "dice": "1d10+2",
+    "diceType": "healing",
+    "noAvg": true,
+    "desc": "Regain 1d10+2 HP. Two uses per long rest, and you regain one on a short rest."
+   }
+  },
+  {
+   "key": "act:action-surge",
+   "kind": "action",
+   "name": "Action Surge",
+   "timing": "Free",
+   "intent": [
+    "Buff"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "On your turn, take one more action (not the Magic action). Once per short or long rest."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "res": "action-surge",
+    "grantsAction": true,
+    "desc": "On your turn, take one more action (not the Magic action). Once per short or long rest."
+   }
+  },
+  {
+   "key": "act:tactical-mind",
+   "kind": "action",
+   "name": "Tactical Mind",
+   "timing": "Free",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "When you fail an ability check, spend a Second Wind use to add 1d10 to it. If it still fails, the use isn't spent."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "res": "second-wind",
+    "dice": "1d10",
+    "diceType": "added to the check",
+    "noAvg": true,
+    "desc": "When you fail an ability check, spend a Second Wind use to add 1d10 to it. If it still fails, the use isn't spent."
+   }
+  },
+  {
+   "key": "act:interception",
+   "kind": "action",
+   "name": "Interception",
+   "timing": "Reaction",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "When a creature you can see hits someone within 5 ft of you, reduce that damage by 1d10+3. You must be holding a weapon or shield."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "dice": "1d10+3",
+    "diceType": "damage prevented",
+    "noAvg": true,
+    "desc": "When a creature you can see hits someone within 5 ft of you, reduce that damage by 1d10+3. You must be holding a weapon or shield."
+   }
+  },
+  {
+   "key": "act:cunning-diversion",
+   "kind": "action",
+   "name": "Cunning Diversion",
+   "timing": "Bonus Action",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Arcane Infiltrator. Take the Dodge action as a Bonus Action. 3 uses per long rest."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "res": "dodge-ba",
+    "desc": "Arcane Infiltrator. Take the Dodge action as a Bonus Action. 3 uses per long rest."
+   }
+  },
+  {
+   "key": "act:leap",
+   "kind": "action",
+   "name": "Leap",
+   "timing": "Movement",
+   "intent": [
+    "Move"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "While Jump is on: once per turn, spend 10 ft of movement to jump up to 30 ft. With Portal Jump (15 ft) that's 25 of your 30 ft for up to 40 ft of repositioning, and nothing provokes."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "moveFt": 10,
+    "once": true,
+    "requires": "jump",
+    "rulesKey": "spell:jump",
+    "desc": "While Jump is on: once per turn, spend 10 ft of movement to jump up to 30 ft. With Portal Jump (15 ft) that's 25 of your 30 ft for up to 40 ft of repositioning, and nothing provokes."
+   }
+  },
+  {
+   "key": "act:portal-jump",
+   "kind": "action",
+   "name": "Portal Jump",
+   "timing": "Movement",
+   "intent": [
+    "Move",
+    "Protect"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Spend 15 ft of movement to teleport to a space you can see within 10 ft, or within 5 ft of a map holder up to 30 ft away. Teleporting doesn't provoke Opportunity Attacks, and you can do it again if you have the movement left."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "moveFt": "half",
+    "desc": "Spend 15 ft of movement to teleport to a space you can see within 10 ft, or within 5 ft of a map holder up to 30 ft away. Teleporting doesn't provoke Opportunity Attacks, and you can do it again if you have the movement left."
+   }
+  },
+  {
+   "key": "act:tinker-s-magic",
+   "kind": "action",
+   "name": "Tinker's Magic",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Magic action while holding Tinker's Tools: create one item from the Tinker's Magic list within 5 ft. It lasts until your next long rest. Pick and track items in the Inventory tab."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "res": "tinker",
+    "desc": "Magic action while holding Tinker's Tools: create one item from the Tinker's Magic list within 5 ft. It lasts until your next long rest. Pick and track items in the Inventory tab."
+   }
+  },
+  {
+   "key": "act:potion-of-healing-greater",
+   "kind": "action",
+   "name": "Potion of Healing (Greater)",
+   "timing": "Bonus Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Drink it to regain 4d4+4 HP. Under 2024 rules drinking a potion is a Bonus Action."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "res": "potion",
+    "dice": "4d4+4",
+    "diceType": "healing",
+    "noAvg": true,
+    "desc": "Drink it to regain 4d4+4 HP. Under 2024 rules drinking a potion is a Bonus Action."
+   }
+  },
+  {
+   "key": "act:pipe-of-smoke-monsters",
+   "kind": "action",
+   "name": "Pipe of Smoke Monsters",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Magic action while smoking it: exhale a puff of smoke shaped like a creature small enough for a 1-foot cube. Flavor only."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "desc": "Magic action while smoking it: exhale a puff of smoke shaped like a creature small enough for a 1-foot cube. Flavor only."
+   }
+  },
+  {
+   "key": "act:blackrazor-s-haste",
+   "kind": "action",
+   "name": "Blackrazor's Haste",
+   "timing": "Other",
+   "intent": [
+    "Buff",
+    "Move"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Blackrazor can cast Haste on you once per day. The sword decides when, and it keeps the concentration. You must be holding it."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "res": "br-haste",
+    "desc": "Blackrazor can cast Haste on you once per day. The sword decides when, and it keeps the concentration. You must be holding it."
+   }
+  },
+  {
+   "key": "act:create-magical-maps",
+   "kind": "action",
+   "name": "Create Magical Maps",
+   "timing": "Other",
+   "intent": [
+    "Buff",
+    "Reveal"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "Adventurer's Atlas. After a long rest, holding Cartographer's Tools, give maps to up to 5 creatures including you. Holders add 1d4 to Initiative, know where the other holders are, and can target each other with spells without line of sight."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "desc": "Adventurer's Atlas. After a long rest, holding Cartographer's Tools, give maps to up to 5 creatures including you. Holders add 1d4 to Initiative, know where the other holders are, and can target each other with spells without line of sight."
+   }
+  },
+  {
+   "key": "act:replicate-magic-item",
+   "kind": "action",
+   "name": "Replicate Magic Item",
+   "timing": "Other",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "",
+   "rules": {
+    "meta": "",
+    "text": "After a long rest with Tinker's Tools in hand, make up to 2 magic items, each from a different plan: Pike +1, Bag of Holding, Sending Stones or Pipe of Smoke Monsters. Right now you carry the Bag of Holding and the Pipe."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "action": {
+    "desc": "After a long rest with Tinker's Tools in hand, make up to 2 magic items, each from a different plan: Pike +1, Bag of Holding, Sending Stones or Pipe of Smoke Monsters. Right now you carry the Bag of Holding and the Pipe."
+   }
+  },
+  {
+   "key": "feat:weapon-mastery",
+   "kind": "feature",
+   "name": "Weapon Mastery",
+   "timing": "Passive",
+   "intent": [
+    "Control"
+   ],
+   "planner": {},
+   "src": "Fighter 1",
+   "rules": {
+    "meta": "",
+    "text": "Use three mastery properties. DDB has no picks saved, so the sheet assumes Graze (Blackrazor), Topple (Quarterstaff) and Slow (Javelin). Swap one on a long rest."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "feature": {
+    "kind": "class",
+    "desc": "Use three mastery properties. DDB has no picks saved, so the sheet assumes Graze (Blackrazor), Topple (Quarterstaff) and Slow (Javelin). Swap one on a long rest."
+   }
+  },
+  {
+   "key": "feat:adventurer-s-atlas",
+   "kind": "feature",
+   "name": "Adventurer's Atlas",
+   "timing": "Passive",
+   "intent": [
+    "Buff",
+    "Reveal"
+   ],
+   "planner": {},
+   "src": "Cartographer 3",
+   "rules": {
+    "meta": "",
+    "text": "Maps for up to 5 creatures after a long rest: +1d4 Initiative, see each other's location, and target each other without sight."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "feature": {
+    "kind": "class",
+    "desc": "Maps for up to 5 creatures after a long rest: +1d4 Initiative, see each other's location, and target each other without sight."
+   }
+  },
+  {
+   "key": "feat:alert",
+   "kind": "feature",
+   "name": "Alert",
+   "timing": "Passive",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Origin Feat (Inquisitive)",
+   "rules": {
+    "meta": "",
+    "text": "Add your Proficiency Bonus (+3) to Initiative. After rolling Initiative you can swap with a willing ally."
+   },
+   "legacy": false,
+   "ddbKey": null,
+   "overridden": [],
+   "feature": {
+    "kind": "feat",
+    "desc": "Add your Proficiency Bonus (+3) to Initiative. After rolling Initiative you can swap with a willing ally."
+   }
+  }
+ ],
+ "features": [
+  {
+   "name": "Fighting Style: Interception",
+   "kind": "class",
+   "src": "Fighter 1",
+   "desc": "Reaction: reduce damage to a creature within 5 ft by 1d10+3."
+  },
+  {
+   "name": "Second Wind",
+   "kind": "class",
+   "src": "Fighter 1",
+   "desc": "Bonus Action heal of 1d10+2. Two uses per long rest, one back on a short rest."
+  },
+  {
+   "name": "Action Surge",
+   "kind": "class",
+   "src": "Fighter 2",
+   "desc": "Take one extra action on your turn, once per short or long rest."
+  },
+  {
+   "name": "Tactical Mind",
+   "kind": "class",
+   "src": "Fighter 2",
+   "desc": "Spend a Second Wind to add 1d10 to a failed ability check."
+  },
+  {
+   "name": "Spellcasting",
+   "kind": "class",
+   "src": "Artificer 1",
+   "desc": "INT casting (save DC 15, attack +7) through Thieves', Tinker's or Artisan's Tools."
+  },
+  {
+   "name": "Tinker's Magic",
+   "kind": "class",
+   "src": "Artificer 1",
+   "desc": "Mending, plus create a mundane item 4 times per long rest."
+  },
+  {
+   "name": "Replicate Magic Item",
+   "kind": "class",
+   "src": "Artificer 2",
+   "desc": "Plans: Pike +1, Bag of Holding, Sending Stones, Pipe of Smoke Monsters. Up to 2 items at a time."
+  },
+  {
+   "name": "Tools of the Trade",
+   "kind": "class",
+   "src": "Cartographer 3",
+   "desc": "Calligrapher's Supplies and Cartographer's Tools. Scribing spell scrolls takes half the time."
+  },
+  {
+   "name": "Cartographer Spells",
+   "kind": "class",
+   "src": "Cartographer 3",
+   "desc": "Always prepared: Faerie Fire, Guiding Bolt, Healing Word."
+  },
+  {
+   "name": "Mapping Magic",
+   "kind": "class",
+   "src": "Cartographer 3",
+   "desc": "Free Faerie Fire 4 times per long rest, and Portal Jump."
+  },
+  {
+   "name": "Arcane Infiltrator",
+   "kind": "feat",
+   "src": "Origin Feat (Human Versatile)",
+   "desc": "Friends cantrip, and Cunning Diversion: Dodge as a Bonus Action 3 times per long rest."
+  },
+  {
+   "name": "Inquisitive Ability Score Increase",
+   "kind": "feat",
+   "src": "Background",
+   "desc": "+2 and +1 (or +1/+1/+1) among CON, INT and CHA. +2 INT (16 to 18) and +1 CON (12 to 13)."
+  },
+  {
+   "name": "Dark Bargain",
+   "kind": "feat",
+   "src": "Campaign",
+   "desc": "At your GM's discretion, you can take a Dark Bargain."
+  },
+  {
+   "name": "Character Threads",
+   "kind": "feat",
+   "src": "Campaign",
+   "desc": "Threads are aspects added to a character with a short- or long-term goal."
+  },
+  {
+   "name": "Runestones",
+   "kind": "feat",
+   "src": "Campaign (Northlands Sagas)",
+   "desc": "Draw one Runestone at random at the start of the adventure path."
+  },
+  {
+   "name": "Resourceful",
+   "kind": "species",
+   "src": "Human",
+   "desc": "Gain Heroic Inspiration whenever you finish a long rest."
+  },
+  {
+   "name": "Skillful",
+   "kind": "species",
+   "src": "Human",
+   "desc": "Proficiency in Survival."
+  },
+  {
+   "name": "Versatile",
+   "kind": "species",
+   "src": "Human",
+   "desc": "An Origin feat: Arcane Infiltrator."
+  }
+ ],
+ "modules": {
+  "atlas": {
+   "config": {
+    "name": "Adventurer's Atlas",
+    "max": 5,
+    "initDice": "1d4",
+    "tool": "Cartographer's Tools",
+    "note": "Holders add 1d4 to Initiative, know where every other holder is, and can target each other with spells without sight or cover (range still applies). Portal Jump can land within 5 ft of a holder up to 30 ft away. Maps last until you remake them or die."
+   }
+  },
+  "tinker": {
+   "config": {
+    "res": "tinker",
+    "tool": "Tinker's Tools",
+    "items": [
+     "Ball Bearings",
+     "Basket",
+     "Bedroll",
+     "Bell",
+     "Blanket",
+     "Block and Tackle",
+     "Bottle, Glass",
+     "Bucket",
+     "Caltrops",
+     "Candle",
+     "Crowbar",
+     "Flask",
+     "Grappling Hook",
+     "Hunting Trap",
+     "Jug",
+     "Lamp",
+     "Manacles",
+     "Net",
+     "Oil",
+     "Paper",
+     "Parchment",
+     "Pole",
+     "Pouch",
+     "Rope",
+     "Sack",
+     "Shovel",
+     "Spikes, Iron",
+     "String",
+     "Tinderbox",
+     "Torch",
+     "Vial"
+    ]
+   }
+  }
+ },
+ "warnings": [],
+ "initiativeNote": "+1d4 with your Atlas map",
+ "inspirationOnLR": true,
+ "stealthDisadvantage": true,
+ "otherPossessions": [],
+ "traits": {}
+}
