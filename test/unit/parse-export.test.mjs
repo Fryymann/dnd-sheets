@@ -121,3 +121,9 @@ test("export checks flag the known-bad fields", () => {
   assert.ok(codes.includes("suspect-prepared"), codes.join(","));
   assert.ok(toki.checks.every((c) => c.field && c.note));
 });
+
+test("magic armor whose +N is an armor-class bonus is not flagged; the Dragonlance's hidden +3 is", () => {
+  const flagged = toki.checks.filter((c) => c.code === "suspect-magic-bonus").map((c) => c.field);
+  assert.ok(!flagged.some((f) => f.includes("Plate, +1")), flagged.join("; "));
+  assert.ok(flagged.some((f) => f.includes("Dragonlance")), flagged.join("; "));
+});

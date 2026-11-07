@@ -21,14 +21,80 @@ export function fakeNotion() {
     return made;
   }
 
+  // Pages: id -> {id, parent, properties (response shape), in_trash}
+  const pages = new Map();
+  const toResponse = (props) => {
+    const out = {};
+    for (const [name, v] of Object.entries(props || {})) {
+      if (v.title) out[name] = { type: "title", title: v.title.map((t) => ({ ...t, plain_text: t.text.content })) };
+      else if (v.rich_text) out[name] = { type: "rich_text", rich_text: v.rich_text.map((t) => ({ ...t, plain_text: t.text.content })) };
+      else if ("select" in v) out[name] = { type: "select", select: v.select };
+      else if (v.multi_select) out[name] = { type: "multi_select", multi_select: v.multi_select };
+      else if (v.relation) out[name] = { type: "relation", relation: v.relation };
+      else if ("number" in v) out[name] = { type: "number", number: v.number };
+      else if ("checkbox" in v) out[name] = { type: "checkbox", checkbox: v.checkbox };
+      else if ("date" in v) out[name] = { type: "date", date: v.date };
+      else out[name] = v;
+    }
+    return out;
+  };
+  let failOn = null; // {call: n, status} — throw once on the nth call
+  let n = 0;
+  const maybeFail = () => {
+    n++;
+    if (failOn && n === failOn.call) { const s = failOn.status; failOn = null; throw Object.assign(new Error("HTTP " + s), { status: s, headers: {} }); }
+  };
+
   const api = {
     calls,
+    pagesById: pages,
     writes: () => calls.filter((c) => write(c.name)),
+    failOnce(call, status) { failOn = { call, status }; n = 0; },
     /** Test helper: put blocks on a page directly. */
     seed(pageId, list) { addBlocks(pageId, list); },
+    /** Test helper: create a page with response-shaped properties. */
+    seedPage(id, parent, properties = {}) { pages.set(id, { id, parent, properties: toResponse(properties) }); return id; },
+    pages: {
+      async create({ parent, properties, children: kids, icon }) {
+        maybeFail(); rec("pages.create", { parent, properties });
+        const id = randomUUID();
+        pages.set(id, { id, parent, properties: toResponse(properties), icon });
+        if (parent.page_id) {
+          const title = Object.values(properties).find((p) => p.title);
+          addBlocks(parent.page_id, [{ type: "child_page", child_page: { title: title ? title.title.map((t) => t.text.content).join("") : "" } }]);
+          const arr = children.get(parent.page_id); arr[arr.length - 1].id = id; blocks.set(id, arr[arr.length - 1]);
+        }
+        if (kids) addBlocks(id, kids);
+        return { id, object: "page", properties: pages.get(id).properties };
+      },
+      async update({ page_id, properties, in_trash }) {
+        maybeFail(); rec("pages.update", { page_id, properties, in_trash });
+        const p = pages.get(page_id);
+        if (!p) throw Object.assign(new Error("no page " + page_id), { status: 404 });
+        Object.assign(p.properties, toResponse(properties));
+        if (in_trash !== undefined) p.in_trash = in_trash;
+        return p;
+      },
+      async retrieve({ page_id }) {
+        maybeFail(); rec("pages.retrieve", { page_id });
+        const p = pages.get(page_id);
+        if (!p) throw Object.assign(new Error("no page " + page_id), { status: 404 });
+        return structuredClone(p);
+      },
+    },
+    dataSources: {
+      async query({ data_source_id, start_cursor, page_size = 100 }) {
+        maybeFail(); rec("dataSources.query", { data_source_id, start_cursor });
+        const all = [...pages.values()].filter((p) => p.parent && p.parent.data_source_id === data_source_id && !p.in_trash);
+        const from = start_cursor ? Number(start_cursor) : 0;
+        const results = all.slice(from, from + page_size);
+        const next = from + results.length;
+        return { results: structuredClone(results), has_more: next < all.length, next_cursor: next < all.length ? String(next) : null };
+      },
+    },
     blocks: {
       async update({ block_id, ...rest }) {
-        rec("blocks.update", { block_id, ...rest });
+        maybeFail(); rec("blocks.update", { block_id, ...rest });
         const b = blocks.get(block_id);
         if (!b) throw Object.assign(new Error("no block " + block_id), { status: 404 });
         Object.assign(b, structuredClone(rest));
@@ -36,7 +102,7 @@ export function fakeNotion() {
       },
       children: {
         async list({ block_id, start_cursor, page_size = 100 }) {
-          rec("blocks.children.list", { block_id, start_cursor });
+          maybeFail(); rec("blocks.children.list", { block_id, start_cursor });
           const arr = children.get(block_id) || [];
           const from = start_cursor ? Number(start_cursor) : 0;
           const results = arr.slice(from, from + Math.min(page_size, 100));
@@ -44,7 +110,7 @@ export function fakeNotion() {
           return { results: structuredClone(results), has_more: next < arr.length, next_cursor: next < arr.length ? String(next) : null };
         },
         async append({ block_id, children: list, position }) {
-          rec("blocks.children.append", { block_id, n: list.length, position });
+          maybeFail(); rec("blocks.children.append", { block_id, n: list.length, position });
           if (list.length > 100) throw Object.assign(new Error("too many children"), { status: 400 });
           for (const b of list) {
             const rt = b[b.type] && b[b.type].rich_text;

@@ -60,7 +60,11 @@ export function makeClient({ token, fetchImpl } = {}) {
     if (existsSync(".env")) process.loadEnvFile(".env");
     token = loadToken();
   }
-  const client = new Client({ auth: token, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
-  const throttle = makeThrottle();
-  return wrap(client, (fn) => withRetry(() => throttle(fn)));
+  return wrapClient(new Client({ auth: token, ...(fetchImpl ? { fetch: fetchImpl } : {}) }));
+}
+
+// Wraps any client-shaped object (the real one, or a test fake) with the shared throttle and retries.
+export function wrapClient(api, { sleep = realSleep, perSecond = 3 } = {}) {
+  const throttle = makeThrottle({ perSecond, sleep });
+  return wrap(api, (fn) => withRetry(() => throttle(fn), { sleep }));
 }

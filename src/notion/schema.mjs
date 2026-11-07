@@ -18,6 +18,7 @@ const rel = (to, dual = false) => ({ type: "relation", to, dual });
 export const COMMON_PROPS = {
   Name: { type: "title", title: {} },
   "DDB Key": text(),
+  "DDB Hash": text(),
   Legacy: check(),
   Homebrew: check(),
   Reviewed: check(),

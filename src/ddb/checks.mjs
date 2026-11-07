@@ -17,7 +17,7 @@ export function runChecks(ddb, raw) {
   for (const i of c.inventory || []) {
     const d = i.definition || {};
     const named = /\+(\d)/.exec(d.name || "");
-    const granted = (d.grantedModifiers || []).filter((m) => m.type === "bonus" && /attack|damage|magic/.test(m.subType || "")).map((m) => m.fixedValue ?? m.value).filter((v) => typeof v === "number");
+    const granted = (d.grantedModifiers || []).filter((m) => m.type === "bonus" && /attack|damage|magic|armor-class/.test(m.subType || "")).map((m) => m.fixedValue ?? m.value).filter((v) => typeof v === "number");
     const best = granted.length ? Math.max(...granted) : 0;
     if ((named && Number(named[1]) !== best) || (!named && best)) {
       out.push({ code: "suspect-magic-bonus", field: `inventory "${d.name}" grantedModifiers`, ddbValue: best,

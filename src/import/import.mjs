@@ -1,0 +1,139 @@
+// DDB export → Notion: upsert game-data rows by DDB Key, write the Character Build's `ddb` half (never `custom`),
+// sync the character row's relations and summary, and report orphaned overrides and play steps.
+// Safe to re-run: unchanged rows and pages are not written.
+import { parseExport } from "../ddb/parse-export.mjs";
+import { readJson, writeJson, toRichTextChunks } from "../notion/pages.mjs";
+import { rowProps, changedProps, hashOf, plainValue } from "./rows.mjs";
+import { buildEntryKeys, alwaysResolves } from "../compile/keys.mjs";
+
+// Order matters: rows referenced by relations are upserted first.
+const ORDER = ["classes", "species", "feats", "subclasses", "features", "backgrounds", "spells", "items"];
+const EMPTY_CUSTOM = () => ({ overrides: {}, extraEntries: [], fixes: [], modules: {}, notes: {} });
+
+async function queryAll(notion, dataSourceId) {
+  const out = [];
+  let cursor;
+  do {
+    const r = await notion.dataSources.query({ data_source_id: dataSourceId, start_cursor: cursor, page_size: 100 });
+    out.push(...r.results);
+    cursor = r.has_more ? r.next_cursor : undefined;
+  } while (cursor);
+  return out;
+}
+
+async function listChildren(notion, id) {
+  const out = [];
+  let cursor;
+  do {
+    const r = await notion.blocks.children.list({ block_id: id, start_cursor: cursor });
+    out.push(...r.results);
+    cursor = r.has_more ? r.next_cursor : undefined;
+  } while (cursor);
+  return out;
+}
+
+const codeBlock = (value) => ({ type: "code", code: { language: "json", rich_text: toRichTextChunks(JSON.stringify(value, null, 1)) } });
+const h2 = (text) => ({ type: "heading_2", heading_2: { rich_text: toRichTextChunks(text) } });
+
+export async function importCharacter(notion, { character, envelope, now = new Date(), ids, dryRun = false }) {
+  const parsed = parseExport(envelope);
+  const report = { created: {}, updated: {}, unchanged: {}, orphans: [], checks: parsed.checks, buildPageId: null, dryRun };
+  let fakeId = 0;
+  const write = async (fn, fallback) => (dryRun ? fallback : fn());
+
+  // ---- game-data rows ----
+  const rowIds = {}; // db -> Map(ddbKey -> pageId)
+  const rowId = (db, key) => (key && rowIds[db] ? rowIds[db].get(key) : null) || null;
+  for (const db of ORDER) {
+    const dsId = ids.dataSources[db];
+    const existing = new Map();
+    for (const p of await queryAll(notion, dsId)) existing.set(plainValue(p.properties["DDB Key"]), p);
+    rowIds[db] = new Map([...existing].map(([k, p]) => [k, p.id]));
+    report.created[db] = report.updated[db] = report.unchanged[db] = 0;
+    for (const def of parsed.definitions[db]) {
+      const have = existing.get(def.ddbKey);
+      if (!have) {
+        const props = rowProps(db, def, rowId, now);
+        const created = await write(() => notion.pages.create({
+          parent: { data_source_id: dsId }, properties: props,
+          children: [h2("Sheet defaults"), codeBlock({}), h2("DDB definition"), codeBlock(def.raw)],
+        }), { id: `dry-${++fakeId}` });
+        rowIds[db].set(def.ddbKey, created.id);
+        report.created[db]++;
+        continue;
+      }
+      const want = rowProps(db, def, rowId, null);
+      if (want.Classes && have.properties.Classes) { // spell class lists grow across characters
+        const names = new Set([...want.Classes.multi_select.map((o) => o.name), ...have.properties.Classes.multi_select.map((o) => o.name)]);
+        want.Classes = { multi_select: [...names].map((name) => ({ name })) };
+      }
+      const changed = changedProps(want, have.properties);
+      if (!changed.length) { report.unchanged[db]++; continue; }
+      await write(async () => {
+        await notion.pages.update({ page_id: have.id, properties: { ...Object.fromEntries(changed.map((k) => [k, want[k]])), Imported: { date: { start: now.toISOString().slice(0, 10) } } } });
+        if (changed.includes("DDB Hash")) await writeJson(notion, have.id, def.raw, { heading: "DDB definition" });
+      });
+      report.updated[db]++;
+    }
+  }
+
+  // ---- Character Build page ----
+  const charId = character.notion.character;
+  let buildId = character.notion.characterBuild || null;
+  if (!buildId) {
+    const kid = (await listChildren(notion, charId)).find((b) => b.type === "child_page" && b.child_page.title === "Character Build");
+    if (kid) buildId = kid.id;
+  }
+  let build = { schema: "character-build/1", ddb: null, custom: EMPTY_CUSTOM() };
+  if (buildId) build = await readJson(notion, buildId);
+  else {
+    buildId = (await write(() => notion.pages.create({
+      parent: { page_id: charId }, icon: { type: "emoji", emoji: "🧾" },
+      properties: { title: { title: [{ type: "text", text: { content: "Character Build" } }] } },
+    }), { id: "dry-build" })).id;
+  }
+  report.buildPageId = buildId;
+  const nextBuild = { schema: "character-build/1", ddb: parsed.ddb, custom: build.custom || EMPTY_CUSTOM() };
+  if (JSON.stringify(build.ddb) !== JSON.stringify(parsed.ddb) || build.schema !== "character-build/1") {
+    await write(() => writeJson(notion, buildId, nextBuild, {
+      intro: "What this character has, from the D&D Beyond export (ddb, replaced on every import), and how they use it (custom, never touched by imports). Read by the compiler.",
+    }));
+  }
+
+  // ---- character row ----
+  const ddb = parsed.ddb;
+  const ref = (db, list) => ({ relation: list.map((k) => rowId(db, k)).filter(Boolean).map((id) => ({ id })) });
+  const wantRow = {
+    Spells: ref("spells", ddb.spells.map((s) => s.key)),
+    "Rules Items": ref("items", [...new Set(ddb.items.map((i) => i.key))]),
+    Feats: ref("feats", ddb.feats.map((f) => f.key)),
+    Features: ref("features", ddb.features.map((f) => f.key)),
+    "Class Rows": ref("classes", ddb.classes.map((k) => k.key)),
+    "Subclass Rows": ref("subclasses", ddb.classes.map((k) => k.subclassKey).filter(Boolean)),
+    "Species Row": ref("species", [ddb.species.key]),
+    "Background Row": ref("backgrounds", ddb.background ? [ddb.background.key] : []),
+    Level: { number: ddb.identity.level }, HP: { number: ddb.hp.max },
+    ...Object.fromEntries(Object.entries(ddb.abilities).map(([a, v]) => [a, { number: v }])),
+    Class: { multi_select: ddb.classes.map((k) => ({ name: k.name })) },
+    Subclass: { rich_text: [{ type: "text", text: { content: ddb.classes.filter((k) => k.subclass).map((k) => k.subclass).join(", ") } }] },
+  };
+  const row = await notion.pages.retrieve({ page_id: charId });
+  const rowChanged = changedProps(wantRow, row.properties);
+  if (rowChanged.length) await write(() => notion.pages.update({ page_id: charId, properties: Object.fromEntries(rowChanged.map((k) => [k, wantRow[k]])) }));
+
+  // ---- orphans ----
+  const byKey = new Map(Object.values(parsed.definitions).flat().map((d) => [d.ddbKey, d]));
+  const keys = buildEntryKeys(ddb, nextBuild.custom, {
+    nameOf: (k) => (byKey.get(k) || {}).name,
+    isWeapon: (k) => /weapon/i.test(((byKey.get(k) || {}).props || {}).category || ""),
+  });
+  const orphans = new Set(Object.keys(nextBuild.custom.overrides || {}).filter((k) => !keys.has(k)));
+  if (character.notion.plays) {
+    const plays = await readJson(notion, character.notion.plays);
+    for (const p of plays.plays || []) for (const s of p.steps || []) if (!alwaysResolves(s.k) && !keys.has(s.k)) orphans.add(s.k);
+  }
+  report.orphans = [...orphans].sort();
+  return report;
+}
+
+export { hashOf };
