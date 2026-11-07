@@ -204,13 +204,8 @@
             "type": "number"
           },
           "reset": {
-            "enum": [
-              "SR",
-              "LR",
-              "Day",
-              "Consumable",
-              "Special"
-            ]
+            "type": "string",
+            "description": "SR or LR reset on rests; anything else (Consumable, Day, \"7 days\") is shown as text."
           }
         },
         "required": [

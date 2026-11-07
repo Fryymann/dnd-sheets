@@ -1,0 +1,155 @@
+// Character Build + game-data rows → sheet-data/1 (docs/sheet-data.md). Pure: no Notion calls.
+// rows: {ddbKey: {db, ddbKey, name, legacy, raw, defaultTiming, defaultIntent, sheetDefaults}}
+import { entryKey, slug } from "./keys.mjs";
+import { htmlToText } from "../ddb/html-text.mjs";
+import { timingOf, castingTime, rangeText } from "../ddb/parse-export.mjs";
+import { validate } from "../schema/validate.mjs";
+
+const ORD = ["Cantrip", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
+const KIND_BLOCKS = ["attack", "spell", "action", "feature", "item"];
+const ARMOR_DEX = { 1: "full", 2: "max2", 3: "none" };
+
+function setPath(obj, path, value) {
+  const parts = path.split(".");
+  let o = obj;
+  for (const p of parts.slice(0, -1)) o = o[p] = o[p] && typeof o[p] === "object" ? o[p] : {};
+  o[parts[parts.length - 1]] = structuredClone(value);
+}
+const rules = (meta, html) => ({ meta, text: htmlToText(html) });
+
+function spellMeta(raw) {
+  const lvl = raw.level === 0 ? `${raw.school || ""} cantrip` : `${ORD[raw.level]}-level ${String(raw.school || "").toLowerCase()}`;
+  const dur = raw.duration ? `${raw.concentration ? "Concentration, " : ""}${raw.duration.durationInterval || ""} ${raw.duration.durationUnit || raw.duration.durationType || ""}`.trim() : "";
+  return [lvl.trim(), castingTime(raw.activation), rangeText(raw.range), dur].filter(Boolean).join(" · ");
+}
+
+// Apply a character override to an entry; returns the names of fields it changed.
+function applyOverride(e, o) {
+  const changed = [];
+  for (const [k, v] of Object.entries(o)) {
+    if (k === "key") continue;
+    if (k === "intent") { e.intent = [...v]; changed.push("intent"); }
+    else if (k === "intentAdd") { e.intent = [...new Set([...e.intent, ...v])]; changed.push("intent"); }
+    else if (k === "note") { e.note = v; changed.push("note"); }
+    else if (k === "noteAdd") { e.note = [e.note, v].filter(Boolean).join(" "); changed.push("note"); }
+    else if (KIND_BLOCKS.includes(k) || k === "planner") { e[k] = { ...(e[k] || {}), ...v }; changed.push(k); }
+    else { e[k] = v; changed.push(k); }
+  }
+  return [...new Set(changed)];
+}
+
+export function compile({ build, rows, character, now = new Date() }) {
+  const ddb = build.ddb;
+  const custom = build.custom || {};
+  const row = (k) => rows[k] || null;
+  const nameOf = (k) => (row(k) ? row(k).name : null);
+  const entries = [];
+
+  // ---- spells ----
+  for (const s of ddb.spells || []) {
+    const r = row(s.key);
+    if (!r) continue;
+    const sd = r.sheetDefaults || {};
+    entries.push({
+      key: entryKey("spell", r.name), kind: "spell", name: r.name,
+      timing: r.defaultTiming || timingOf(r.raw.activation) || "Other", intent: [...(r.defaultIntent || [])],
+      planner: { ...(sd.planner || {}) }, src: s.source || "",
+      rules: rules(spellMeta(r.raw), r.raw.description), legacy: !!r.legacy, ddbKey: s.key, overridden: [],
+      spell: { lvl: r.raw.level, range: rangeText(r.raw.range), ...(r.raw.concentration ? { conc: true } : {}), ...(sd.spell || {}), ...(s.alwaysPrepared ? { alwaysPrepared: true } : {}) },
+    });
+  }
+
+  // ---- features, feats and items that the character uses on their turn or wants findable ----
+  const featureRefs = [...(ddb.features || []), ...(ddb.feats || []), ...(ddb.items || []).map((i) => ({ key: i.key, item: i }))];
+  const done = new Set();
+  for (const f of featureRefs) {
+    if (done.has(f.key)) continue;
+    done.add(f.key);
+    const r = row(f.key);
+    if (!r) continue;
+    const sd = r.sheetDefaults || {};
+    const activation = r.db === "items" ? null : timingOf(r.raw.activation);
+    const timing = r.defaultTiming || activation;
+    if (!timing) continue;
+    const passive = timing === "Passive";
+    if (passive && !(r.defaultIntent || []).length) continue;
+    const name = f.item && f.item.customName ? f.item.customName : r.name;
+    const kind = passive ? "feature" : "action";
+    entries.push({
+      key: entryKey(passive ? "feat" : "act", name), kind, name, timing, intent: [...(r.defaultIntent || [])],
+      planner: { ...(sd.planner || {}) }, src: r.db === "items" ? "Item" : r.db === "feats" ? "Feat" : (r.raw.requiredLevel ? `Level ${r.raw.requiredLevel}` : ""),
+      rules: rules(r.db === "items" ? [r.raw.rarity, r.raw.filterType].filter(Boolean).join(" · ") : (r.raw.snippet ? "" : ""), r.raw.description),
+      legacy: !!r.legacy, ddbKey: f.key, overridden: [], [kind]: { ...(sd[kind] || {}) },
+    });
+  }
+
+  // ---- extra entries (not in DDB) ----
+  for (const x of custom.extraEntries || []) {
+    const kind = x.kind || "action";
+    const block = x[kind] || {};
+    entries.push({
+      key: x.key || entryKey(kind === "attack" ? "atk" : kind === "spell" ? "spell" : "act", x.name), kind, name: x.name,
+      timing: x.timing || "Other", intent: kind === "attack" && !(x.intent || []).length ? ["Damage"] : [...(x.intent || [])],
+      planner: { ...(x.planner || {}) }, src: x.src || "",
+      rules: { meta: x.meta || "", text: x.rulesText || block.desc || block.note || "" },
+      legacy: false, ddbKey: null, overridden: [], [kind]: structuredClone(block),
+    });
+  }
+
+  // ---- overrides ----
+  const warnings = [];
+  const byKey = new Map(entries.map((e) => [e.key, e]));
+  for (const [k, o] of Object.entries(custom.overrides || {})) {
+    const e = byKey.get(k);
+    if (!e) { warnings.push({ code: "orphaned-override", key: k, message: `Override for ${k}, which this character no longer has.` }); continue; }
+    e.overridden = applyOverride(e, o);
+    if (o.key && o.key !== k) { byKey.delete(k); e.key = o.key; byKey.set(o.key, e); }
+  }
+  // Duplicate keys (e.g. an extra entry shadowing a DDB one): keep the last, which is the hand-made one.
+  const unique = [...new Map(entries.map((e) => [e.key, e])).values()];
+
+  // ---- base values ----
+  const items = (ddb.items || []).map((i) => ({ i, r: row(i.key) })).filter((x) => x.r);
+  const armor = items.find(({ i, r }) => i.equipped && [1, 2, 3].includes(r.raw.armorTypeId));
+  const ac = armor
+    ? { armor: armor.r.name, armorItem: armor.i.customName || armor.r.name, base: (armor.r.raw.armorClass || 10) + (armor.r.raw.grantedModifiers || []).filter((m) => m.subType === "armor-class").reduce((t, m) => t + (m.fixedValue || 0), 0), dex: ARMOR_DEX[armor.r.raw.armorTypeId], parts: [] }
+    : { armor: "Unarmored", armorItem: null, base: 10, dex: "full", parts: [] };
+  for (const { i, r } of items) {
+    if (!i.equipped || (r.raw.canAttune && !i.attuned) || [1, 2, 3].includes(r.raw.armorTypeId)) continue;
+    const v = (r.raw.armorTypeId === 4 ? r.raw.armorClass || 0 : 0) + (r.raw.grantedModifiers || []).filter((m) => m.subType === "armor-class").reduce((t, m) => t + (m.fixedValue || 0), 0);
+    if (v) ac.parts.push({ src: i.customName || r.name, v });
+  }
+  const casterClass = (ddb.classes || []).map((k) => row(k.key)).find((r) => r && r.raw.spellCastingAbilityId);
+  const STAT = { 1: "STR", 2: "DEX", 3: "CON", 4: "INT", 5: "WIS", 6: "CHA" };
+  const training = { armor: [], weapons: [], tools: [], languages: (ddb.training && ddb.training.languages) || [] };
+  for (const p of (ddb.training && ddb.training.proficiencies) || []) {
+    if (/armor|shields/i.test(p)) training.armor.push(p); else if (/weapon/i.test(p)) training.weapons.push(p); else training.tools.push(p);
+  }
+
+  const sheet = {
+    schema: "sheet-data/1", compiledAt: now.toISOString(), characterId: character.notion.character, slug: character.slug,
+    identity: { ...ddb.identity },
+    abilities: { ...ddb.abilities }, prof: ddb.prof, saveProf: [...(ddb.saveProf || [])], saveBonuses: [], skills: { ...(ddb.skills || {}) },
+    ac, initiative: (ddb.bonuses || []).filter((b) => b.subType === "initiative").map((b) => ({ src: b.src || "Bonus", v: b.value })),
+    speed: { ...ddb.speed }, hp: { max: ddb.hp.max, hitDie: (ddb.classes[0] || {}).hitDie, hitDice: ddb.identity.level, dice: ddb.hp.dice },
+    senses: (ddb.senses || []).map((s) => `${s.type} ${s.ft} ft.`), defenses: { immunities: [], resistances: [] },
+    training: Object.fromEntries(Object.entries(training).map(([k, v]) => [k, v.join(", ")])),
+    spellcasting: { ability: casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null, slots: [...(ddb.slots || [])] },
+    resources: (ddb.actions || []).filter((a) => a.limitedUse && a.limitedUse.max).map((a) => ({ id: slug(a.name), name: a.name, max: a.limitedUse.max, reset: ["SR", "LR", "Day"].includes(a.limitedUse.reset) ? a.limitedUse.reset : "Special" })),
+    effects: [], attacksPerAction: (ddb.features || []).some((f) => /^extra attack/i.test(nameOf(f.key) || "")) ? 2 : 1,
+    currency: { ...ddb.currency },
+    inventory: items.map(({ i, r }) => ({ name: i.customName || r.name, qty: i.qty, wt: r.raw.weight || 0, ...(r.raw.canEquip ? { canEq: true } : {}), ...(i.equipped ? { eq: true } : {}), ...(r.raw.magic ? { magic: true } : {}), ...(r.raw.rarity ? { rarity: r.raw.rarity } : {}), ...(i.note ? { note: i.note } : {}) })),
+    entries: unique,
+    features: [...(ddb.features || []), ...(ddb.feats || [])].map((f) => row(f.key)).filter(Boolean).map((r) => ({
+      name: r.name, kind: r.db === "feats" ? "feat" : (r.raw.entityRaceId || r.raw.entityRaceTypeId ? "species" : "class"),
+      src: r.db === "feats" ? "Feat" : r.raw.requiredLevel ? `Level ${r.raw.requiredLevel}` : "", desc: htmlToText(r.raw.snippet || r.raw.description),
+    })),
+    modules: structuredClone(custom.modules || {}),
+    warnings,
+  };
+  for (const f of custom.fixes || []) setPath(sheet, f.path, f.value);
+
+  const v = validate("sheet-data/1", sheet);
+  if (!v.ok) throw new Error(`Compiled sheet data for ${character.slug} is invalid:\n${v.errors.slice(0, 20).join("\n")}`);
+  return sheet;
+}

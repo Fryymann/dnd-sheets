@@ -25,19 +25,19 @@ const SLOT_TABLE = [
 const mod = (score) => Math.floor((score - 10) / 2);
 const slugish = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-function sourceText(sources) {
+export function sourceText(sources) {
   return (sources || []).filter((s) => s.sourceType === 1).map((s) => `DDB source ${s.sourceId}${s.pageNumber ? " p." + s.pageNumber : ""}`).join(", ");
 }
-function timingOf(activation) {
+export function timingOf(activation) {
   return activation && activation.activationType ? ACTIVATION[activation.activationType] || "Other" : null;
 }
-function castingTime(activation) {
+export function castingTime(activation) {
   if (!activation || !activation.activationType) return "";
   const t = activation.activationTime || 1;
   const unit = { 1: "Action", 2: "No Action", 3: "Bonus Action", 4: "Reaction", 6: "Minute", 7: "Hour", 8: "Special" }[activation.activationType] || "Special";
   return (activation.activationType === 6 || activation.activationType === 7) ? `${t} ${unit}${t > 1 ? "s" : ""}` : unit;
 }
-function rangeText(r) {
+export function rangeText(r) {
   if (!r) return "";
   const base = r.origin === "Ranged" ? `${r.rangeValue} ft` : r.origin || "";
   return r.aoeType ? `${base} (${r.aoeValue} ft ${r.aoeType})` : base;

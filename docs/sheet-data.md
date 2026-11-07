@@ -47,7 +47,7 @@ Later wins:
 | `initiative` | Bonuses `[{src, v}]` on top of DEX; optional `initiativeNote`. |
 | `speed`, `hp`, `senses`, `defenses`, `training` | As on the prototype sheets. `hp.dice` is `[{die, n}]` per class. |
 | `spellcasting` | `{ability, slots: [n1, n2, …]}`. |
-| `resources` | `[{id, name, max, reset: SR|LR|Day|Consumable|Special, srRegain?, type?: "pool"}]`. |
+| `resources` | `[{id, name, max, reset, srRegain?, type?: "pool"}]`; `reset` SR or LR resets on rests, anything else ("Consumable", "7 days") is shown as text. |
 | `effects` | Toggles that gate entries, e.g. Jump: `[{id, name, duration, note, castHint?}]`. |
 | `currency`, `inventory` | Starting coins (the sheet then keeps them in state); items `{name, qty, wt, canEq, eq, magic, rarity, note}`. |
 | `entries` | Everything the character can do (below). |

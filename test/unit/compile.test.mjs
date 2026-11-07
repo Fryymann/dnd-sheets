@@ -1,0 +1,90 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { compile } from "../../src/compile/compile.mjs";
+import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { planMigration, buildIndex } from "../../src/import/migrate.mjs";
+import { validate } from "../../src/schema/validate.mjs";
+import { rowsFrom } from "./rows-fixture.mjs";
+
+const json = (p) => JSON.parse(readFileSync(p, "utf8"));
+const parsed = parseExport(json("tests/fixtures/ddb/toki-2026-08-13.json"));
+const proto = json("tests/fixtures/toki/build.json");
+const pairs = (db) => parsed.definitions[db].map((d) => [d.name, d.ddbKey]);
+const plan = planMigration(proto, buildIndex({ spells: pairs("spells"), features: pairs("features"), feats: pairs("feats"), items: pairs("items") }),
+  { ddb: parsed.ddb, extras: json("tests/fixtures/toki/extras.json") });
+const rows = rowsFrom(parsed.definitions, plan.defaults);
+const custom = () => ({ overrides: structuredClone(plan.overrides), extraEntries: structuredClone(plan.extraEntries), fixes: structuredClone(plan.fixes), modules: structuredClone(plan.modules), notes: {} });
+const character = { slug: "toki", notion: { character: "18bfe8ecae8f80b0a027f3d1e05bd66f" } };
+const now = new Date("2026-11-07T12:00:00Z");
+const run = (c = custom()) => compile({ build: { schema: "character-build/1", ddb: parsed.ddb, custom: c }, rows, character, now });
+const entry = (sd, key) => sd.entries.find((e) => e.key === key);
+
+test("Toki compiles to valid sheet-data/1", () => {
+  const sd = run();
+  const v = validate("sheet-data/1", sd);
+  assert.deepEqual(v, { ok: true }, v.errors && v.errors.slice(0, 5).join("\n"));
+  assert.equal(sd.slug, "toki");
+  assert.equal(sd.compiledAt, now.toISOString());
+});
+
+test("a spell takes its row default intent and planner hints", () => {
+  const bless = entry(run(), "spell:bless");
+  assert.deepEqual(bless.intent, proto.spells.find((s) => s.name === "Bless").intent);
+  assert.equal(bless.timing, "Action");
+  assert.equal(bless.spell.lvl, 1);
+  assert.ok(bless.rules.text.length > 20);
+});
+
+test("intentAdd appends and marks the field overridden; intent replaces", () => {
+  const c1 = custom(); c1.overrides["spell:bless"] = { intentAdd: ["Control"] };
+  const a = entry(run(c1), "spell:bless");
+  assert.deepEqual(a.intent, [...proto.spells.find((s) => s.name === "Bless").intent, "Control"]);
+  assert.deepEqual(a.overridden, ["intent"]);
+  const c2 = custom(); c2.overrides["spell:bless"] = { intent: ["Utility"] };
+  assert.deepEqual(entry(run(c2), "spell:bless").intent, ["Utility"]);
+});
+
+test("fixes set compiled values by path", () => {
+  const sd = run();
+  assert.equal(sd.hp.max, 221);
+  assert.deepEqual(sd.resources.map((r) => r.id), proto.resources.map((r) => r.id));
+});
+
+test("an override for a key that doesn't exist becomes a warning", () => {
+  const c = custom(); c.overrides["spell:wish"] = { intentAdd: ["Buff"] };
+  const w = run(c).warnings.filter((x) => x.code === "orphaned-override");
+  assert.deepEqual(w.map((x) => x.key), ["spell:wish"]);
+});
+
+test("every play step that resolved on the prototype still resolves (override keys keep prototype names)", () => {
+  const keys = new Set(run().entries.map((e) => e.key));
+  const slugk = (p, n) => p + ":" + n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const protoKeys = new Set([...proto.attacks.map((a) => slugk("atk", a.name)), ...proto.actions.map((a) => slugk("act", a.name)), ...proto.spells.map((s) => slugk("spell", s.name))]);
+  const steps = json("tests/fixtures/toki/plays.json").plays.flatMap((p) => p.steps.map((s) => s.k)).filter((k) => !/^(uni|sep):/.test(k));
+  const broken = steps.filter((k) => protoKeys.has(k) && !keys.has(k));
+  assert.deepEqual([...new Set(broken)], []);
+  // Already missing on the prototype (removed from DDB, per the Toki handoff): still missing, not invented.
+  assert.deepEqual([...new Set(steps.filter((k) => !protoKeys.has(k)))].sort(), ["act:inspired-strike", "act:war-caster-opportunity-spell"]);
+});
+
+test("attacks come through with their prototype fields; legacy spells are flagged", () => {
+  const sd = run();
+  const lance = entry(sd, "atk:dragonlance");
+  assert.equal(lance.kind, "attack");
+  assert.equal(lance.timing, "Attack");
+  assert.ok(lance.attack.vsDragon);
+  assert.ok(sd.entries.every((e) => typeof e.legacy === "boolean"));
+});
+
+test("modules from custom are passed through", () => {
+  const sd = run();
+  assert.ok(sd.modules.mounts.config.extras.length);
+  assert.ok(sd.modules["dragon-rider"]);
+});
+
+test("entry keys are unique", () => {
+  const keys = run().entries.map((e) => e.key);
+  const dup = keys.filter((k, i) => keys.indexOf(k) !== i);
+  assert.deepEqual(dup, []);
+});
