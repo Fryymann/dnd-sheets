@@ -47,3 +47,55 @@ test("the ddb half is never touched", () => {
   planMerge(edits({ overrides: { "spell:bless": { note: "x" } } }), b, plays(), keys, "toki");
   assert.equal(JSON.stringify(b.ddb), before);
 });
+
+import { playHash } from "../../src/import/play-hash.mjs";
+const P = (id, name, steps = [{ k: "uni:dash" }]) => ({ id, name, steps });
+const withBase = (friend, base) => edits({ plays: friend, basePlays: base.map((p) => ({ id: p.id, hash: playHash(p) })) });
+const notion = (...ps) => ({ schema: "sheet-plays/1", plays: ps });
+const decisionsOf = (r) => Object.fromEntries(r.playDecisions.map((d) => [d.id, d.decision]));
+
+test("a play the friend didn't touch never overwrites a newer Notion version", () => {
+  const base = P("p1", "Old");
+  const r = planMerge(withBase([base], [base]), build(), notion(P("p1", "Ian's newer")), keys, "toki");
+  assert.equal(r.plays.plays[0].name, "Ian's newer");
+  assert.equal(decisionsOf(r).p1, "unchanged");
+});
+
+test("a play the friend changed replaces the Notion one when Notion hasn't changed", () => {
+  const base = P("p1", "Old");
+  const r = planMerge(withBase([P("p1", "Friend's")], [base]), build(), notion(base), keys, "toki");
+  assert.equal(r.plays.plays[0].name, "Friend's");
+  assert.equal(decisionsOf(r).p1, "changed");
+});
+
+test("a play the friend deleted is removed when Notion hasn't changed it", () => {
+  const base = P("p1", "Old");
+  const r = planMerge(withBase([], [base]), build(), notion(base), keys, "toki");
+  assert.deepEqual(r.plays.plays, []);
+  assert.equal(decisionsOf(r).p1, "deleted");
+});
+
+test("both changed: keep both, list a conflict", () => {
+  const base = P("p1", "Old");
+  const r = planMerge(withBase([P("p1", "Friend's")], [base]), build(), notion(P("p1", "Ian's")), keys, "toki");
+  assert.deepEqual(r.plays.plays.map((p) => p.name).sort(), ["Friend's (friend's version)", "Ian's"]);
+  assert.equal(decisionsOf(r).p1, "conflict");
+});
+
+test("friend deleted a play Ian changed since: Ian's is kept, listed as a conflict", () => {
+  const base = P("p1", "Old");
+  const r = planMerge(withBase([], [base]), build(), notion(P("p1", "Ian's")), keys, "toki");
+  assert.equal(r.plays.plays[0].name, "Ian's");
+  assert.equal(decisionsOf(r).p1, "conflict");
+});
+
+test("a new play is added", () => {
+  const r = planMerge(withBase([P("p9", "New")], []), build(), notion(), keys, "toki");
+  assert.equal(decisionsOf(r).p9, "added");
+  assert.equal(r.plays.plays[0].name, "New");
+});
+
+test("play steps that aren't on the sheet are listed", () => {
+  const r = planMerge(withBase([P("p9", "New", [{ k: "spell:wish" }, { k: "spell:bless" }, { k: "sep:round" }])], []), build(), notion(), keys, "toki");
+  assert.deepEqual(r.playIssues, [{ play: "New", key: "spell:wish" }]);
+});

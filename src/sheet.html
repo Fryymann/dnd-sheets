@@ -630,8 +630,18 @@ function editOverride(k, fn){
   if (!Object.keys(o).length) delete EDITS.overrides[k];
   saveEdits(); useSheetData(applyEdits()); render();
 }
+// Same as src/import/play-hash.mjs (tests check they agree): lets the merge tell who changed which play.
+function playHash(p){
+  const canon = JSON.stringify({name: p.name || "", note: p.note || "", vsDragon: !!p.vsDragon,
+    steps: (p.steps || []).map(s => ({k: s.k, lvl: s.lvl == null ? null : s.lvl, amt: s.amt ? String(s.amt) : ""}))});
+  let h = 5381;
+  for (let i = 0; i < canon.length; i++) h = ((h << 5) + h + canon.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+}
 function editsExport(){
-  return {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: EDITS.overrides, plays: P ? P.plays : [], state: S};
+  const built = (window.SHEET_PLAYS && window.SHEET_PLAYS.plays) || [];
+  return {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: EDITS.overrides, plays: P ? P.plays : [],
+    basePlays: built.map(p => ({id: p.id, hash: playHash(p)})), state: S};
 }
 function editorHTML(e){
   if (!EDITABLE || e.k.indexOf("uni:") === 0) return "";

@@ -27,6 +27,8 @@ const r = planMerge(edits, build, plays, keys, slug);
 
 console.log(`Applied ${r.applied.length}: ${r.applied.join(", ") || "none"}`);
 for (const s of r.skipped) console.log(`Skipped ${s.key} (${s.reason})`);
+for (const d of r.playDecisions) console.log(`Play "${d.name}": ${d.decision}${d.note ? " — " + d.note : ""}`);
+for (const x of r.playIssues) console.log(`Play "${x.play}" uses ${x.key}, which isn't on the sheet`);
 console.log(`Plays after merge: ${r.plays.plays.length}`);
 if (!dry) {
   await writeJson(notion, buildId, { ...build, custom: { ...build.custom, overrides: r.overrides } });

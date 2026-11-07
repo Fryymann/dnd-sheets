@@ -91,3 +91,12 @@ test("live sheets don't show the export button", async ({ page }) => {
   await openLive(page, "bob");
   await expect(page.locator('[data-act="export-changes"]')).toHaveCount(0);
 });
+
+test("the export records each built-in play's hash, matching the merge's playHash", async ({ page }) => {
+  const { playHash } = await import("../src/import/play-hash.mjs");
+  await openStandalone(page, page1());
+  await page.locator('[data-act="export-changes"]').click();
+  await expect.poll(() => page.evaluate(() => window.__saved.length)).toBe(1);
+  const edits = JSON.parse((await page.evaluate(() => window.__saved))[0].data);
+  expect(edits.basePlays).toEqual(plays.plays.map((p) => ({ id: p.id, hash: playHash(p) })));
+});
