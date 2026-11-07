@@ -1,0 +1,20 @@
+{
+ "schema": "toki-state/1",
+ "hp": 44,
+ "temp": 0,
+ "hdUsed": {"8": 0, "10": 0},
+ "slotsUsed": [2],
+ "used": {"second-wind": 0, "action-surge": 0, "dodge-ba": 2, "ff-free": 0, "tinker": 0, "br-haste": 0, "potion": 0},
+ "deathSaves": {"s": 0, "f": 0},
+ "inspiration": true,
+ "concentration": "",
+ "conditions": [],
+ "plan": {"steps": [], "vsDragon": false, "from": null},
+ "extras": {},
+ "effects": {},
+ "atlas": {"on": true, "holders": ["Lobo"]},
+ "updatedAt": "2026-11-07T05:46:25.163Z",
+ "eq": {"Splint": true, "Backpack": true, "Map or Scroll Case": true, "Thieves' Tools": true, "Tinker's Tools": true, "Cartographer's Tools": true, "Blackrazor": true, "Pike +1": false},
+ "tinkered": [],
+ "coins": {"cp": 0, "sp": 0, "ep": 0, "gp": 54, "pp": 0}
+}

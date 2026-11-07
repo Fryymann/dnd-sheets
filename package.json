@@ -1,0 +1,13 @@
+{
+  "name": "dnd-sheets",
+  "private": true,
+  "type": "module",
+  "description": "D&D character sheets backed by Notion, published as Claude artifacts.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1"
+  }
+}
