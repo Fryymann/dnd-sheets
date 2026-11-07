@@ -5,9 +5,12 @@
   "description": "D&D character sheets backed by Notion, published as Claude artifacts.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && playwright test"
+    "test": "node scripts/build.mjs && playwright test",
+    "test:unit": "node --test \"test/unit/**/*.test.mjs\""
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.1"
+    "@notionhq/client": "^5.28.0",
+    "@playwright/test": "^1.56.1",
+    "ajv": "^8.20.0"
   }
 }
