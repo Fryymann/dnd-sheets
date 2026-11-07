@@ -15,6 +15,9 @@ function setPath(obj, path, value) {
   for (const p of parts.slice(0, -1)) o = o[p] = o[p] && typeof o[p] === "object" ? o[p] : {};
   o[parts[parts.length - 1]] = structuredClone(value);
 }
+const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+// JSON with object keys sorted, so equal values compare equal regardless of key order.
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 const rules = (meta, html) => ({ meta, text: htmlToText(html) });
 
 function spellMeta(raw) {
@@ -157,7 +160,14 @@ export function compile({ build, rows, character, now = new Date() }) {
     modules: structuredClone(custom.modules || {}),
     warnings,
   };
-  for (const f of custom.fixes || []) setPath(sheet, f.path, f.value);
+  for (const f of custom.fixes || []) {
+    // A fix made against a DDB value that has since changed (a level-up, say) still applies, but says so.
+    if (f.ddbWas !== undefined) {
+      const now = getPath(sheet, f.path);
+      if (canon(now) !== canon(f.ddbWas)) warnings.push({ code: "stale-fix", key: f.path, message: `${f.path}: DDB now says ${JSON.stringify(now)} (it said ${JSON.stringify(f.ddbWas)} when this fix was made); the sheet still uses ${JSON.stringify(f.value)}. Check it and update or remove the fix.` });
+    }
+    setPath(sheet, f.path, f.value);
+  }
 
   const v = validate("sheet-data/1", sheet);
   if (!v.ok) throw new Error(`Compiled sheet data for ${character.slug} is invalid:\n${v.errors.slice(0, 20).join("\n")}`);

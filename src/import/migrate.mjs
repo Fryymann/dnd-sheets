@@ -118,7 +118,7 @@ export function planMigration(proto, index, { ddb = null, extras = null } = {}) 
     ];
     for (const [path, mine, theirs] of cmp) {
       if (mine === undefined || canon(mine) === canon(theirs)) continue;
-      out.fixes.push({ path, value: mine, why: `Hand-checked on the prototype sheet; the DDB export says ${JSON.stringify(theirs)}.` });
+      out.fixes.push({ path, value: mine, ddbWas: path === "saveProf" ? ddb.saveProf : theirs, why: `Hand-checked on the prototype sheet; the DDB export says ${JSON.stringify(theirs)}.` });
     }
   }
   return out;

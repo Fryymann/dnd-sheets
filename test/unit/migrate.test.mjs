@@ -115,3 +115,9 @@ test("other speeds (climb, fly) count: a prototype climb speed DDB lacks becomes
   assert.ok(tokiProto.speed.climb, "fixture has a climb speed");
   assert.deepEqual(p.fixes.find((f) => f.path === "speed").value, tokiProto.speed);
 });
+
+test("a derived fix records the DDB value it was checked against", () => {
+  const ddb = { abilities: tokiProto.abilities, prof: 5, hp: { max: 206 }, speed: tokiProto.speed, skills: tokiProto.skills, saveProf: tokiProto.saveProf, slots: tokiProto.spellcasting.slots };
+  const p = planMigration(tokiProto, buildIndex({ spells: [], features: [], feats: [], items: [] }), { ddb });
+  assert.equal(p.fixes.find((f) => f.path === "hp.max").ddbWas, 206);
+});

@@ -42,6 +42,9 @@
               },
               "why": {
                 "type": "string"
+              },
+              "ddbWas": {
+                "description": "The DDB value this fix was checked against; the compiler warns (stale-fix) when DDB now says something else."
               }
             },
             "required": [

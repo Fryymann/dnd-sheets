@@ -88,3 +88,14 @@ test("entry keys are unique", () => {
   const dup = keys.filter((k, i) => keys.indexOf(k) !== i);
   assert.deepEqual(dup, []);
 });
+
+test("a fix whose DDB value has changed since it was made warns (stale-fix) and still applies", () => {
+  const c = custom();
+  c.fixes = c.fixes.filter((f) => f.path !== "hp.max").concat([{ path: "hp.max", value: 221, ddbWas: parsed.ddb.hp.max, why: "checked" }]);
+  assert.equal(run(c).warnings.filter((w) => w.code === "stale-fix").length, 0);
+  const c2 = structuredClone(c);
+  c2.fixes.find((f) => f.path === "hp.max").ddbWas = parsed.ddb.hp.max - 10;
+  const sd = run(c2);
+  assert.equal(sd.hp.max, 221);
+  assert.deepEqual(sd.warnings.filter((w) => w.code === "stale-fix").map((w) => w.key), ["hp.max"]);
+});

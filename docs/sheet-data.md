@@ -53,7 +53,7 @@ Later wins:
 | `entries` | Everything the character can do (below). |
 | `features` | `[{name, kind, src, desc}]` for the Features & Traits tab. |
 | `modules` | `{moduleId: {config}}` for each module the character uses. |
-| `warnings` | `[{code, message, key?}]`: compile-time problems the sheet shows (orphaned overrides, suspect export fields). |
+| `warnings` | `[{code, message, key?}]`: compile-time problems the sheet shows: `orphaned-override`, `stale-fix` (DDB changed since a fix was checked), `duplicate-key` (two entries with one key; the hand-made one is kept). |
 | `rulesPage` | Present only when rules text didn't fit; the page id of a Sheet Rules page. |
 
 ## Entries
