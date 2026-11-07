@@ -586,7 +586,7 @@ function toEngine(sd){
   const b = Object.assign({}, sd);
   delete b.entries;
   const by = (k) => sd.entries.filter(e => e.kind === k);
-  b.attacks = by("attack").map(e => Object.assign({}, e.attack, {name: e.name, key: e.key, intent: e.intent, legacy: e.legacy, time: (e.attack && e.attack.time) || (e.timing === "Attack" ? "Action" : e.timing)}));
+  b.attacks = by("attack").map(e => Object.assign({}, e.attack, {name: e.name, key: e.key, intent: e.intent, legacy: e.legacy, time: (e.overridden || []).includes("timing") || !(e.attack && e.attack.time) ? (e.timing === "Attack" ? "Action" : e.timing) : e.attack.time}));
   b.actions = by("action").map(e => Object.assign({}, e.planner, e.action, {name: e.name, key: e.key, time: e.timing, intent: e.intent, legacy: e.legacy, desc: e.note != null ? e.note : (e.action && e.action.desc) || ""}));
   b.spells = by("spell").map(e => Object.assign({}, e.planner, e.spell, {name: e.name, key: e.key, time: e.timing, intent: e.intent, src: e.src, legacy: e.legacy}, e.note != null ? {note: e.note} : {}));
   const passive = by("feature").map(e => ({name: e.name, key: e.key, kind: "class", src: e.src, desc: (e.feature && e.feature.desc) || e.rules.text, passive: true, intent: e.intent, legacy: e.legacy}));
@@ -617,7 +617,7 @@ function applyEdits(){
     const same = (o.intent === undefined || JSON.stringify(o.intent) === JSON.stringify(e.intent)) && (o.timing === undefined || o.timing === e.timing) && (o.note === undefined || o.note === e.note);
     if (same){ delete EDITS.overrides[k]; dropped = true; return; }
     if (o.intent) e.intent = o.intent.slice();
-    if (o.timing) e.timing = o.timing;
+    if (o.timing){ e.timing = o.timing; e.overridden = (e.overridden || []).concat(["timing"]); }
     if (o.note !== undefined) e.note = o.note;
   });
   if (dropped) saveEdits();

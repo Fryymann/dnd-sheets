@@ -100,3 +100,11 @@ test("the export records each built-in play's hash, matching the merge's playHas
   const edits = JSON.parse((await page.evaluate(() => window.__saved))[0].data);
   expect(edits.basePlays).toEqual(plays.plays.map((p) => ({ id: p.id, hash: playHash(p) })));
 });
+
+test("a timing edit on an attack takes effect", async ({ page }) => {
+  await openStandalone(page, page1());
+  await page.locator('#capwrap [data-act="rules"][data-k="atk:blackrazor"]').click();
+  await page.locator('[data-ed-timing="atk:blackrazor"]').selectOption("Bonus Action");
+  const row = page.locator("#capwrap .cap", { has: page.locator('[data-k="atk:blackrazor"]') }).first();
+  await expect(row).toHaveClass(/t-bon/);
+});
