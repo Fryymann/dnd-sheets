@@ -1,5 +1,93 @@
 # Sheet data contract (`sheet-data/1`)
 
+Sheet Data is the only input a sheet reads, apart from its own state and saved plays. The compiler
+(`scripts/compile.mjs`) writes it from Notion; live sheets fetch it from the character's **Sheet Data** page and
+standalone sheets carry it embedded. The machine-checked definition is `schema/sheet-data-1.json`; this page explains it.
+
+## Versioning
+
+- `schema` is `"sheet-data/1"`.
+- **Minor changes** add fields. The sheet ignores fields it doesn't know, and the JSON Schema allows them.
+- **Breaking changes** remove a field or change what one means. They need `sheet-data/2`, and the engine states which
+  major versions it reads.
+
+## Rules the compiler follows
+
+- **Resolved, not raw.** Every entry arrives with its final timing, intent, planner hints and rules text. The sheet does
+  no lookups and no merging (except a standalone sheet's on-device edits, below).
+- **No derived numbers.** To-hit, save DCs, AC totals, passives and spell attack are computed by the sheet from base
+  values (abilities, `prof`, `ac`, attack `ability`/`magic`). Sheet Data carries the base values and where they came from.
+- **Entry keys are stable.** `prefix:slug` where prefix is `atk`, `act`, `spell`, `feat`, `item` or `uni` and slug is
+  the name lowercased with runs of other characters turned into `-`. Saved Plays and Live State refer to entries by key.
+
+## Resolution order (timing, intent, planner hints)
+
+Later wins:
+
+1. Engine fallback: attacks default to intent `["Damage"]`; a timing DDB doesn't map becomes `Other`; spells and
+   features take the timing implied by their DDB casting time / activation.
+2. The game-data row: **Default Timing**, **Default Intent**, and the `## Sheet defaults` JSON block.
+3. The character's override in Character Build `custom.overrides[key]`: `intent` replaces the list, `intentAdd`
+   appends; `note` replaces, `noteAdd` appends; any other field replaces.
+4. Standalone sheets only: the friend's on-device edits (`sheet-edits/1`), applied by the sheet at load.
+
+`entries[].overridden` names the fields step 3 changed, so the sheet can mark them.
+
+## Top level
+
+| Field | Meaning |
+| --- | --- |
+| `schema`, `compiledAt`, `characterId`, `slug` | Identity of this compile. `characterId` is the Notion page id of the character's row. |
+| `identity` | `name`, `level`, `species`, `background`, `classLine`, appearance fields. |
+| `abilities` | Scores `STR`…`CHA` with every increase applied. |
+| `prof` | Proficiency bonus. |
+| `saveProf`, `saveBonuses` | Proficient saves; flat bonuses `[{src, v}]` (Aura of Protection is a module or feature, not a number here). |
+| `skills` | `{Skill: rank}`, rank 0.5 (half), 1 (proficient) or 2 (expertise). Skills not listed are rank 0. |
+| `ac` | `{armor, armorItem, base, dex: "full"|"max2"|"none", parts: [{src, v}]}` — base value and parts; the sheet totals it. |
+| `initiative` | Bonuses `[{src, v}]` on top of DEX; optional `initiativeNote`. |
+| `speed`, `hp`, `senses`, `defenses`, `training` | As on the prototype sheets. `hp.dice` is `[{die, n}]` per class. |
+| `spellcasting` | `{ability, slots: [n1, n2, …]}`. |
+| `resources` | `[{id, name, max, reset: SR|LR|Day|Consumable|Special, srRegain?, type?: "pool"}]`. |
+| `effects` | Toggles that gate entries, e.g. Jump: `[{id, name, duration, note, castHint?}]`. |
+| `currency`, `inventory` | Starting coins (the sheet then keeps them in state); items `{name, qty, wt, canEq, eq, magic, rarity, note}`. |
+| `entries` | Everything the character can do (below). |
+| `features` | `[{name, kind, src, desc}]` for the Features & Traits tab. |
+| `modules` | `{moduleId: {config}}` for each module the character uses. |
+| `warnings` | `[{code, message, key?}]`: compile-time problems the sheet shows (orphaned overrides, suspect export fields). |
+| `rulesPage` | Present only when rules text didn't fit; the page id of a Sheet Rules page. |
+
+## Entries
+
+```json
+{
+  "key": "spell:faerie-fire", "kind": "spell", "name": "Faerie Fire",
+  "timing": "Action", "intent": ["Buff", "Reveal"],
+  "planner": {"grantsAdv": true, "advNote": "Attacks against outlined targets have Advantage", "free": "ff-free"},
+  "src": "Cartographer", "rules": {"meta": "1st-level evocation · Action · 60 ft · Concentration", "text": "…"},
+  "legacy": false, "ddbKey": "1118725998:2619079", "overridden": [],
+  "spell": {"lvl": 1, "range": "60 ft", "conc": true, "save": "DEX"}
+}
+```
+
+- `kind` is `attack`, `action`, `spell`, `feature` or `item`, and the entry carries a block of the same name with the
+  kind's fields. Those fields are the prototype Build Data fields (recreation guide §7): attacks `{sub, item,
+  castAction, ability, magic, dmgBonus, range, dmg, versatile, type, extra, tags, note}`; actions `{res, dice,
+  diceType, noAvg, desc}`; spells `{lvl, range, conc, save, attack, free, effect, turn, dice, note}`.
+- `timing` is one of Attack, Action, Bonus Action, Reaction, Rider, Movement, Free, Passive, Other.
+- `intent` uses only Damage, Control, Buff, Debuff, Protect, Heal, Move, Reveal, Utility.
+- `planner` holds the hints the turn planner reads: `grantsAdv`, `advNote`, `grantsAction`, `moveFt` (number or
+  `"half"`), `once`, `requires` (an effect id), `needsAttack`.
+- `ddbKey` is null for entries that aren't in DDB (Character Build `custom.extraEntries`).
+
+## Other schemas
+
+| Schema | Page | Written by |
+| --- | --- | --- |
+| `character-build/1` | Character Build | importer (`ddb`), Ian/Clyde (`custom`) |
+| `sheet-state/1` (reads `toki-state/1`) | Live State | live sheet only |
+| `sheet-plays/1` (reads `toki-plays/1`) | Saved Plays | live sheet; `merge-edits` |
+| `sheet-edits/1` | a file a friend exports | standalone sheet |
+
 ## Page size budget
 
 Measured 2026-11-07 with `scripts/probe-size.mjs`:

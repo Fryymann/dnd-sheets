@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sheet-state/1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "enum": [
+        "sheet-state/1",
+        "toki-state/1"
+      ]
+    },
+    "hp": {
+      "type": "number"
+    },
+    "modules": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema"
+  ]
+}

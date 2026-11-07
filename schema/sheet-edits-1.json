@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sheet-edits/1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "sheet-edits/1"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "builtAt": {
+      "type": "string"
+    },
+    "overrides": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "Damage",
+                "Control",
+                "Buff",
+                "Debuff",
+                "Protect",
+                "Heal",
+                "Move",
+                "Reveal",
+                "Utility"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "timing": {
+            "enum": [
+              "Attack",
+              "Action",
+              "Bonus Action",
+              "Reaction",
+              "Rider",
+              "Movement",
+              "Free",
+              "Passive",
+              "Other"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "plays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "k": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "k"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "steps"
+        ]
+      }
+    },
+    "state": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "slug",
+    "builtAt",
+    "overrides",
+    "plays"
+  ]
+}

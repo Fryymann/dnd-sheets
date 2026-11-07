@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sheet-plays/1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "enum": [
+        "sheet-plays/1",
+        "toki-plays/1"
+      ]
+    },
+    "plays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "k": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "k"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "steps"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "plays"
+  ]
+}

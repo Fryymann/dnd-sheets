@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "character-build/1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "character-build/1"
+    },
+    "ddb": {
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "characterId"
+      ]
+    },
+    "custom": {
+      "type": "object",
+      "properties": {
+        "overrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "extraEntries": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "fixes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "why"
+            ]
+          }
+        },
+        "modules": {
+          "type": "object"
+        },
+        "notes": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "overrides",
+        "extraEntries",
+        "fixes",
+        "modules",
+        "notes"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "ddb",
+    "custom"
+  ]
+}

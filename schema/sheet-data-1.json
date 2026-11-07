@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sheet-data/1",
+  "title": "Sheet data: the compiled input every sheet reads",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "sheet-data/1"
+    },
+    "compiledAt": {
+      "type": "string"
+    },
+    "characterId": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "level"
+      ]
+    },
+    "abilities": {
+      "type": "object",
+      "properties": {
+        "STR": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "DEX": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "CON": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "INT": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "WIS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "CHA": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "STR",
+        "DEX",
+        "CON",
+        "INT",
+        "WIS",
+        "CHA"
+      ]
+    },
+    "prof": {
+      "type": "integer"
+    },
+    "saveProf": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "STR",
+          "DEX",
+          "CON",
+          "INT",
+          "WIS",
+          "CHA"
+        ]
+      }
+    },
+    "saveBonuses": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          0.5,
+          1,
+          2
+        ]
+      }
+    },
+    "ac": {
+      "type": "object"
+    },
+    "initiative": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string"
+          },
+          "v": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "src",
+          "v"
+        ]
+      }
+    },
+    "speed": {
+      "type": "object",
+      "properties": {
+        "walk": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "walk"
+      ]
+    },
+    "hp": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "number"
+        },
+        "dice": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "die": {
+                "type": "integer"
+              },
+              "n": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "die",
+              "n"
+            ]
+          }
+        }
+      },
+      "required": [
+        "max",
+        "dice"
+      ]
+    },
+    "spellcasting": {
+      "type": "object",
+      "properties": {
+        "ability": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "slots"
+      ]
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "max": {
+            "type": "number"
+          },
+          "reset": {
+            "enum": [
+              "SR",
+              "LR",
+              "Day",
+              "Consumable",
+              "Special"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "max",
+          "reset"
+        ]
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "currency": {
+      "type": "object",
+      "properties": {
+        "cp": {
+          "type": "number"
+        },
+        "sp": {
+          "type": "number"
+        },
+        "ep": {
+          "type": "number"
+        },
+        "gp": {
+          "type": "number"
+        },
+        "pp": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cp",
+        "sp",
+        "ep",
+        "gp",
+        "pp"
+      ]
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "qty"
+        ]
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^(atk|act|spell|feat|item|uni):[a-z0-9-]+$"
+          },
+          "kind": {
+            "enum": [
+              "attack",
+              "action",
+              "spell",
+              "feature",
+              "item"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "timing": {
+            "enum": [
+              "Attack",
+              "Action",
+              "Bonus Action",
+              "Reaction",
+              "Rider",
+              "Movement",
+              "Free",
+              "Passive",
+              "Other"
+            ]
+          },
+          "intent": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "Damage",
+                "Control",
+                "Buff",
+                "Debuff",
+                "Protect",
+                "Heal",
+                "Move",
+                "Reveal",
+                "Utility"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "planner": {
+            "type": "object"
+          },
+          "src": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "meta": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "meta",
+              "text"
+            ]
+          },
+          "legacy": {
+            "type": "boolean"
+          },
+          "ddbKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "overridden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attack": {
+            "type": "object"
+          },
+          "spell": {
+            "type": "object"
+          },
+          "action": {
+            "type": "object"
+          },
+          "feature": {
+            "type": "object"
+          },
+          "item": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "name",
+          "timing",
+          "intent",
+          "planner",
+          "src",
+          "rules",
+          "legacy",
+          "ddbKey",
+          "overridden"
+        ]
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "modules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "config"
+        ]
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      }
+    },
+    "rulesPage": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "compiledAt",
+    "characterId",
+    "slug",
+    "identity",
+    "abilities",
+    "prof",
+    "saveProf",
+    "skills",
+    "ac",
+    "initiative",
+    "speed",
+    "hp",
+    "spellcasting",
+    "resources",
+    "effects",
+    "currency",
+    "inventory",
+    "entries",
+    "features",
+    "modules",
+    "warnings"
+  ]
+}
