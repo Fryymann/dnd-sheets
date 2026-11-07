@@ -255,6 +255,11 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 .cost.out{background:transparent;border:1px solid var(--bad);color:var(--bad)}
 .chip.legacy{font-family:var(--f-label);font-size:12px;font-weight:600;padding:0 6px;border-radius:3px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap}
 .compiled{font-family:var(--f-label);font-size:12px;color:var(--muted)}
+.editor{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.editor select{max-width:220px}
+.exportpanel{position:fixed;inset:auto max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));z-index:20;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow-lg);padding:12px;max-width:640px;margin-inline:auto}
+.exportpanel textarea{width:100%;box-sizing:border-box;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--panel-2);color:var(--fg);border:1px solid var(--line)}
+#orphans code{font-size:12px}
 .compiled:not(:empty)::before{content:"·";margin-right:6px}
 .turn{display:grid;gap:18px}
 .plan{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel-2)}
@@ -463,13 +468,95 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 })();
 </script>
 <script>
+// Character-specific features register here (src/modules/<id>.js); a character's config lists the ones it uses.
+// See docs/modules.md for the slots and the ctx object the engine passes.
+window.SheetModules = { list: [], register(m){ this.list.push(m); } };
+// Adventurer's Atlas (Cartographer): map holders add a die to Initiative. Config: {name, max, initDice, tool, note}.
+(function(){
+  let C; // ctx of the current call
+  const esc = (s) => C.esc(s);
+  function atlasBox(){
+    const A = C.config; if (!A || !A.max) return "";
+    const hs = C.state.holders, over = hs.length > A.max;
+    return '<section class="box atlas"><h2>' + esc(A.name) + '</h2><div class="boxbody">' +
+      '<div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="filt" data-act="atlas-on" aria-pressed="' + !!C.state.on + '">' + (C.state.on ? "Maps are out" : "No maps made") + '</button><span class="small muted">' + hs.length + ' / ' + A.max + ' holders' + (over ? " · too many" : "") + '</span></div>' +
+      '<label class="lbl" for="atlasHolders">Map holders</label><input id="atlasHolders" class="capq" data-atlas="1" value="' + esc(hs.join(", ")) + '" placeholder="Names, comma separated" autocomplete="off">' +
+      '<p class="small muted" style="margin:0">' + esc(A.note) + '</p></div></section>';
+  }
+  SheetModules.register({
+    id: "atlas",
+    normalize(own, legacy){
+      const at = own || legacy.atlas || {};
+      return {on: !!at.on, holders: Array.isArray(at.holders) ? at.holders.filter(x => typeof x === "string" && x.trim()).slice(0, 12) : []};
+    },
+    initiative(ctx){ C = ctx; return C.config.max ? (C.state.on ? {dice: C.config.initDice, note: "Atlas map included"} : {dice: null, note: "No Atlas maps made"}) : null; },
+    sideBox(ctx){ C = ctx; return atlasBox(); },
+    restNote(kind, ctx){ return kind === "long" && ctx.config.max ? " If you hold " + ctx.esc(ctx.config.tool || "the tools") + ", you can remake your maps for new holders." : ""; },
+    onAction(act, el, ctx){ if (act !== "atlas-on") return false; ctx.state.on = !ctx.state.on; ctx.changed(); return true; },
+    onInput(el, ctx){ if (!el.dataset.atlas) return false; ctx.state.holders = el.value.split(",").map(x => x.trim()).filter(Boolean); ctx.persist(); return true; },
+    onChange(el, ctx){ if (!el.dataset.atlas) return false; ctx.render(); return true; },
+  });
+})();
+// Tinker's Magic (Artificer): make mundane items from a list, limited by a resource. Config: {res, tool, items}.
+(function(){
+  let C; // ctx of the current call
+  let tinkSel = null;
+  const esc = (s) => C.esc(s);
+  function tinkerHTML(){
+    const T = C.config, r = C.resBy(T.res), left = r ? r.max - (C.S.used[r.id] || 0) : 0;
+    const hasTool = (C.B.inventory || []).some(x => x.name === T.tool);
+    let h = '<div class="sect" id="tinker"><h3>Tinker\'s Magic <span>' + left + ' / ' + (r ? r.max : 0) + ' uses left · Magic action · lasts until your next long rest</span></h3>';
+    if (!hasTool) h += '<p class="small warnline">You need ' + esc(T.tool) + ' in hand to use this, and they aren\'t in your inventory.</p>';
+    if (C.state.made.length) h += '<p class="lbl" style="margin:0 0 6px">Made since your last long rest</p><div class="chips" style="margin-bottom:12px">' + C.state.made.map((n, i) => '<span class="chip tmade">' + esc(n) + (i === C.state.made.length - 1 ? '<button class="linkbtn" data-act="tink-undo" title="Made it by mistake? Removes it and gives the use back">Undo</button>' : '<button class="linkbtn" data-act="tink-drop" data-i="' + i + '" aria-label="Remove ' + esc(n) + '">Gone</button>') + '</span>').join("") + '</div>';
+    h += '<p class="small muted" style="margin:0 0 8px">Pick an item to see what it does.</p><div class="tgrid" role="group" aria-label="Tinker\'s Magic items">' +
+      T.items.map(n => '<button class="filt" data-act="tink-sel" data-name="' + esc(n) + '" aria-pressed="' + (tinkSel === n) + '">' + esc(n) + '</button>').join("") + '</div>';
+    if (tinkSel){ const k = "item:" + C.slug(tinkSel);
+      h += '<div class="tdet"><div class="tdh"><b>' + esc(tinkSel) + '</b><button class="btn primary" data-act="tink-make" data-name="' + esc(tinkSel) + '"' + (left > 0 ? "" : " disabled") + '>' + (left > 0 ? "Make it (" + left + " left)" : "No uses left") + '</button></div>' + C.rulesHTML(k) + '</div>'; }
+    return h + '</div>';
+  }
+  SheetModules.register({
+    id: "tinker",
+    normalize(own, legacy, ctx){
+      const items = (ctx.config && ctx.config.items) || [];
+      const made = own && Array.isArray(own.made) ? own.made : Array.isArray(legacy.tinkered) ? legacy.tinkered : [];
+      return {made: made.filter(x => items.includes(x))};
+    },
+    inventorySection(ctx){ C = ctx; return ctx.config.items ? tinkerHTML() : ""; },
+    onAction(act, el, ctx){
+      const st = ctx.state, r = ctx.resBy(ctx.config.res);
+      if (act === "tink-sel"){ tinkSel = tinkSel === el.dataset.name ? null : el.dataset.name; ctx.render(); return true; }
+      if (act === "tink-make"){ if (r && (ctx.S.used[r.id] || 0) < r.max){ ctx.S.used[r.id] = (ctx.S.used[r.id] || 0) + 1; st.made.push(el.dataset.name); ctx.changed(); } return true; }
+      if (act === "tink-undo"){ if (st.made.length){ st.made.pop(); if (r) ctx.S.used[r.id] = Math.max(0, (ctx.S.used[r.id] || 0) - 1); ctx.changed(); } return true; }
+      if (act === "tink-drop"){ st.made.splice(+el.dataset.i, 1); ctx.changed(); return true; }
+      return false;
+    },
+    onRest(kind, ctx){ if (kind === "long") ctx.state.made = []; },
+    restNote(kind, ctx){ const n = ctx.state.made.length; return kind === "long" && n ? " Your " + n + " Tinker's Magic item" + (n > 1 ? "s vanish." : " vanishes.") : ""; },
+  });
+})();
+</script>
+<script>
 (function(){
 /* Per-character config: injected by scripts/build.mjs from characters/<slug>.json. */
 const CONFIG = /*@CONFIG*/{"slug":"bob","name":"Bob Loblaw II","mode":"live","modules":["atlas","tinker"],"notion":{"character":"411fe8ecae8f8129b870e69b9ae5962e","sheetData":null,"state":"411fe8ecae8f81d9bc82f52d489db246","plays":"411fe8ecae8f8103857bf11506d2f453"}}/*CONFIG@*/;
 // Data comes only from the store (src/stores/*.js, inlined by the build): Notion for live sheets, the page itself
 // for standalone ones. The sheet reads sheet-data/1 (docs/sheet-data.md) and adapts it with toEngine() below.
 const STORE = window.SheetStore;
-const EXTRAS_ID = (CONFIG.modules || []).includes("mounts") ? "mounts" : null;
+// Character-specific features are modules (src/modules/*.js, docs/modules.md) inlined by the build.
+const MODS = ((window.SheetModules && window.SheetModules.list) || []).filter(m => (CONFIG.modules || []).includes(m.id));
+const ctxCache = {};
+function ctxOf(m){
+  return ctxCache[m.id] || (ctxCache[m.id] = {
+    id: m.id, get B(){ return B; }, get S(){ return S; }, get SD(){ return SD; },
+    get config(){ return (SD && SD.modules && SD.modules[m.id] && SD.modules[m.id].config) || {}; },
+    get state(){ return S.modules[m.id]; },
+    changed: () => changed(), persist: () => persist(), render: () => render(),
+    esc: (x) => esc(x), sgn: (n) => sgn(n), slug: (x) => slug(x), resBy: (id) => resBy(id), rulesHTML: (k) => rulesHTML(k),
+    rollD20: (...a) => rollD20(...a), rollDamage: (...a) => rollDamage(...a), ABIL,
+  });
+}
+const modSlot = (name) => MODS.map(m => m[name] ? m[name](ctxOf(m)) || "" : "").join("");
+const modInitiative = () => { for (const m of MODS){ const r = m.initiative && m.initiative(ctxOf(m)); if (r) return r; } return null; };
 const CACHE_KEY = CONFIG.slug + "-sheet-cache-v1";
 const ABIL = ["STR","DEX","CON","INT","WIS","CHA"];
 const ABIL_NAME = {STR:"Strength",DEX:"Dexterity",CON:"Constitution",INT:"Intelligence",WIS:"Wisdom",CHA:"Charisma"};
@@ -478,6 +565,10 @@ const CONDITIONS = ["Blinded","Charmed","Deafened","Exhaustion","Frightened","Gr
 const ORD = ["Cantrip","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
 
 let B = null, S = null, SD = null;
+// Standalone sheets: the friend's edits (sheet-edits/1) sit on top of the embedded Sheet Data (SD_BASE).
+const EDITABLE = !!(STORE && STORE.mode === "standalone" && STORE.loadEdits);
+const INTENTS = ["Damage","Control","Buff","Debuff","Protect","Heal","Move","Reveal","Utility"];
+let SD_BASE = null, EDITS = null, ORPHANS = [];
 let tab = load("tab2") || "turn";
 let filt = "all";
 let castOpen = -1;
@@ -575,12 +666,11 @@ function normalizeState(st){
   n.deathSaves = Object.assign({s:0,f:0}, st.deathSaves || {});
   n.conditions = Array.isArray(st.conditions) ? st.conditions : [];
   const pl = st.plan || {};
-  n.extras = (st.extras && typeof st.extras === "object") ? st.extras : {};
-  n.tinkered = (Array.isArray(st.tinkered) && B.tinker) ? st.tinkered.filter(x => B.tinker.items.includes(x)) : [];
   n.coins = {}; COINS.forEach(k => { const v = (st.coins && typeof st.coins === "object" ? st.coins : (B.currency || {}))[k]; n.coins[k] = Math.max(0, Math.floor(+v || 0)); });
   n.eq = {}; Object.keys(st.eq || {}).forEach(k => { if ((B.inventory || []).some(x => x.name === k && x.canEq)) n.eq[k] = !!st.eq[k]; });
   n.effects = {}; (B.effects || []).forEach(x => { if ((st.effects || {})[x.id]) n.effects[x.id] = true; });
-  const at = st.atlas || {}; n.atlas = {on: !!at.on, holders: Array.isArray(at.holders) ? at.holders.filter(x => typeof x === "string" && x.trim()).slice(0, 12) : []};
+  n.modules = {}; MODS.forEach(m => { const own = (st.modules || {})[m.id]; n.modules[m.id] = m.normalize ? m.normalize(own, st, ctxOf(m)) : (own || {}); });
+  delete n.atlas; delete n.tinkered; delete n.extras;
   n.plan = {steps: Array.isArray(pl.steps) ? pl.steps.filter(x => x && x.k).map(x => ({id: x.id || newId(), k: x.k, lvl: x.lvl, amt: x.amt, done: !!x.done, spent: x.spent || null})) : [], vsDragon: !!pl.vsDragon, from: pl.from || null};
   return n;
 }
@@ -611,15 +701,11 @@ function toEngine(sd){
   const b = Object.assign({}, sd);
   delete b.entries;
   const by = (k) => sd.entries.filter(e => e.kind === k);
-  b.attacks = by("attack").map(e => Object.assign({}, e.attack, {name: e.name, key: e.key, intent: e.intent, legacy: e.legacy, time: (e.attack && e.attack.time) || (e.timing === "Attack" ? "Action" : e.timing)}));
-  b.actions = by("action").map(e => Object.assign({}, e.planner, e.action, {name: e.name, key: e.key, time: e.timing, intent: e.intent, legacy: e.legacy, desc: (e.action && e.action.desc) || ""}));
-  b.spells = by("spell").map(e => Object.assign({}, e.planner, e.spell, {name: e.name, key: e.key, time: e.timing, intent: e.intent, src: e.src, legacy: e.legacy}));
+  b.attacks = by("attack").map(e => Object.assign({}, e.attack, {name: e.name, key: e.key, intent: e.intent, legacy: e.legacy, time: (e.overridden || []).includes("timing") || !(e.attack && e.attack.time) ? (e.timing === "Attack" ? "Action" : e.timing) : e.attack.time}));
+  b.actions = by("action").map(e => Object.assign({}, e.planner, e.action, {name: e.name, key: e.key, time: e.timing, intent: e.intent, legacy: e.legacy, desc: e.note != null ? e.note : (e.action && e.action.desc) || ""}));
+  b.spells = by("spell").map(e => Object.assign({}, e.planner, e.spell, {name: e.name, key: e.key, time: e.timing, intent: e.intent, src: e.src, legacy: e.legacy}, e.note != null ? {note: e.note} : {}));
   const passive = by("feature").map(e => ({name: e.name, key: e.key, kind: "class", src: e.src, desc: (e.feature && e.feature.desc) || e.rules.text, passive: true, intent: e.intent, legacy: e.legacy}));
   b.features = (sd.features || []).filter(f => !passive.some(p => p.name === f.name)).concat(passive);
-  const mod = (id) => sd.modules && sd.modules[id] && sd.modules[id].config;
-  if (mod("atlas")) b.atlas = mod("atlas");
-  if (mod("tinker")) b.tinker = mod("tinker");
-  if (mod("mounts") && mod("mounts").companions) b.companions = mod("mounts").companions;
   return b;
 }
 function rulesFrom(sd){
@@ -629,9 +715,89 @@ function rulesFrom(sd){
 }
 function useSheetData(sd){
   SD = sd; B = toEngine(sd); buildIndex(); RT = rulesFrom(sd); rulesErr = null;
-  const mx = sd.modules && sd.modules.mounts && sd.modules.mounts.config;
-  X = mx && Array.isArray(mx.extras) ? mx.extras : null; extrasErr = null;
   const c = document.getElementById("compiled"); if (c) c.textContent = "Compiled " + new Date(sd.compiledAt).toLocaleDateString([], {month: "short", day: "numeric"});
+}
+
+// Apply the edits overlay to a copy of SD_BASE. Edits equal to what SD_BASE already says are dropped (they were
+// baked in by a rebuild); edits for keys SD_BASE no longer has are kept and listed as orphaned.
+function applyEdits(){
+  const sd = JSON.parse(JSON.stringify(SD_BASE));
+  ORPHANS = [];
+  if (!EDITS) return sd;
+  const byKey = {}; sd.entries.forEach(e => { byKey[e.key] = e; });
+  let dropped = false;
+  Object.keys(EDITS.overrides).forEach(k => {
+    const o = EDITS.overrides[k], e = byKey[k];
+    if (!e){ ORPHANS.push(k); return; }
+    const same = (o.intent === undefined || JSON.stringify(o.intent) === JSON.stringify(e.intent)) && (o.timing === undefined || o.timing === e.timing) && (o.note === undefined || o.note === e.note);
+    if (same){ delete EDITS.overrides[k]; dropped = true; return; }
+    if (o.intent) e.intent = o.intent.slice();
+    if (o.timing){ e.timing = o.timing; e.overridden = (e.overridden || []).concat(["timing"]); }
+    if (o.note !== undefined) e.note = o.note;
+  });
+  if (dropped) saveEdits();
+  return sd;
+}
+function saveEdits(){ if (EDITABLE && EDITS) STORE.saveEdits(EDITS); }
+function editOverride(k, fn){
+  const o = EDITS.overrides[k] || (EDITS.overrides[k] = {});
+  fn(o);
+  if (!Object.keys(o).length) delete EDITS.overrides[k];
+  saveEdits(); useSheetData(applyEdits()); render();
+}
+// Same as src/import/play-hash.mjs (tests check they agree): lets the merge tell who changed which play.
+function playHash(p){
+  const canon = JSON.stringify({name: p.name || "", note: p.note || "", vsDragon: !!p.vsDragon,
+    steps: (p.steps || []).map(s => ({k: s.k, lvl: s.lvl == null ? null : s.lvl, amt: s.amt ? String(s.amt) : ""}))});
+  let h = 5381;
+  for (let i = 0; i < canon.length; i++) h = ((h << 5) + h + canon.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+}
+function editsExport(){
+  const built = (window.SHEET_PLAYS && window.SHEET_PLAYS.plays) || [];
+  return {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: EDITS.overrides, plays: P ? P.plays : [],
+    basePlays: built.map(p => ({id: p.id, hash: playHash(p)})), state: S};
+}
+function editorHTML(e){
+  if (!EDITABLE || e.k.indexOf("uni:") === 0) return "";
+  return '<div class="editor"><span class="lbl">Your tags</span><div class="filters" role="group" aria-label="Intent for ' + esc(e.name) + '">' +
+    INTENTS.map(i => '<button class="filt" data-act="ed-intent" data-k="' + esc(e.k) + '" data-v="' + i + '" aria-pressed="' + (e.intent || []).includes(i) + '">' + i + '</button>').join("") + '</div>' +
+    '<label class="lbl" for="edt-' + esc(e.k) + '">Timing</label><select id="edt-' + esc(e.k) + '" data-ed-timing="' + esc(e.k) + '">' + TIME_ORDER.map(t => '<option' + (t === e.time ? " selected" : "") + '>' + t + '</option>').join("") + '</select>' +
+    '<label class="lbl" for="edn-' + esc(e.k) + '">Your note</label><input id="edn-' + esc(e.k) + '" class="capq" data-ed-note="' + esc(e.k) + '" value="' + esc((EDITS.overrides[e.k] || {}).note || "") + '" placeholder="How you use it" autocomplete="off"></div>';
+}
+function orphansHTML(){
+  if (!ORPHANS.length) return "";
+  return '<div class="sect" id="orphans"><h3>Your changes that no longer apply <span>These point at things your sheet doesn\u2019t have any more</span></h3>' +
+    ORPHANS.map(k => '<div class="row"><code>' + esc(k) + '</code><button class="linkbtn" data-act="orphan-drop" data-k="' + esc(k) + '">Remove</button></div>').join("") + '</div>';
+}
+async function exportChanges(){
+  const data = JSON.stringify(editsExport(), null, 1);
+  const filename = CONFIG.slug + "-changes-" + new Date().toISOString().slice(0, 10) + ".json";
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch(e){ dl = null; }
+  if (dl){
+    try { await dl.save({filename, data}); setSync("saved", "Exported " + filename + ". Send it to Ian."); return; }
+    catch(e){ if (e && e.code === "declined"){ setSync("dirty", "Export cancelled. Nothing was saved."); return; } }
+  }
+  showExportText(data);
+}
+function showExportText(data){
+  let el = document.getElementById("exportPanel");
+  if (!el){ el = document.createElement("div"); el.id = "exportPanel"; el.className = "exportpanel"; document.body.appendChild(el); }
+  el.innerHTML = '<div role="dialog" aria-label="Your changes"><p><b>Your changes.</b> Copy this and send it to Ian.</p><textarea id="exportText" readonly rows="10"></textarea>' +
+    '<div class="row"><button class="btn primary" data-act="export-copy">Copy</button><button class="btn" data-act="export-close">Close</button></div></div>';
+  document.getElementById("exportText").value = data;
+}
+async function importBackup(file){
+  try {
+    const v = JSON.parse(await file.text());
+    if (!v || v.schema !== "sheet-edits/1" || v.slug !== CONFIG.slug) throw new Error("That file isn't a backup of this sheet.");
+    EDITS = {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: v.builtAt, overrides: v.overrides || {}, plays: []};
+    saveEdits();
+    if (Array.isArray(v.plays)){ P = {schema: "sheet-plays/1", plays: v.plays}; await STORE.savePlays(P); }
+    if (v.state){ await STORE.saveState(v.state); }
+    loadData(false);
+  } catch(e){ setSync("error", "Couldn't import: " + (e.message || "the file didn't read.")); }
 }
 
 async function loadData(refresh){
@@ -640,7 +806,13 @@ async function loadData(refresh){
     const [dR, sR, pR] = await Promise.allSettled([STORE.loadSheetData(refresh), STORE.loadState(refresh), STORE.loadPlays(refresh)]);
     if (dR.status === "rejected") throw dR.reason;
     if (sR.status === "rejected") throw sR.reason;
-    useSheetData(dR.value);
+    SD_BASE = dR.value;
+    if (EDITABLE){
+      const e = await STORE.loadEdits();
+      EDITS = e && e.schema === "sheet-edits/1" ? e : {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: {}, plays: []};
+      EDITS.overrides = EDITS.overrides || {};
+    }
+    useSheetData(EDITABLE ? applyEdits() : SD_BASE);
     S = normalizeState(sR.value);
     if (pR.status === "fulfilled"){
       const pp = pR.value || {plays: []};
@@ -678,7 +850,6 @@ async function saveNow(){
 }
 
 /* ---------- Turn tab: index, planner, plays ---------- */
-let X = null, extrasErr = null, xAmt = {};
 const RULE_ALIAS = {"act:paladin-s-smite-divine-smite": "spell:divine-smite"};
 let RT = null, rulesErr = null, openK = {};
 function rulesHTML(k){
@@ -794,13 +965,13 @@ function analyzePlan(){
         if (e.conc) concs.push(e.name);
       }
       if (e.atk){
-        anyAtk = true; const w = e.atk, dragon = S.plan.vsDragon && w.vsDragon;
-        const from = []; if (adv) from.push(adv); if (dragon && w.vsDragon.adv) from.push("vs Dragon");
+        anyAtk = true; const w = e.atk, deco = MODS.map(m => m.attack && m.attack(w, ctxOf(m))).filter(Boolean);
+        const from = []; if (adv) from.push(adv); deco.forEach(d => { if (d.adv) from.push(d.adv); });
         v.adv = from.length > 0; v.advFrom = from.join(" + "); adv = false;
         v.hit = atkHit(w); v.critMin = w.critRange;
-        const ex = (w.extra || []).map(x => x.dice); if (dragon) ex.push(w.vsDragon.dmg);
+        const ex = (w.extra || []).map(x => x.dice); deco.forEach(d => ex.push(...(d.extraDice || [])));
         v.dmg = dmgFormula(w) + ex.map(d => "+" + d).join("");
-        v.types = uniq([w.type].concat((w.extra || []).map(x => x.type)).concat(dragon ? [w.vsDragon.type] : []));
+        v.types = uniq([w.type].concat((w.extra || []).map(x => x.type)).concat(...deco.map(d => d.types || [])));
         avg += avgOf(v.dmg); mx += maxOf(v.dmg);
       }
       if (e.grantsAdv) adv = e.name;
@@ -885,7 +1056,7 @@ function turnPanel(){
   const A = analyzePlan(), steps = S.plan.steps;
   let n = 0;
   let h = '<div class="turn"><section class="plan" id="plan" aria-label="Turn plan"><div class="planhead"><h3>Turn plan</h3><div class="planbtns">' +
-    (B.attacks.some(w => w.vsDragon) ? '<button class="filt" data-act="plan-dragon" aria-pressed="' + !!S.plan.vsDragon + '">Target is a Dragon</button>' : "") +
+    modSlot("planButtons") +
     '<button class="btn" data-act="plan-sep"' + (steps.length ? "" : " disabled") + '>+ Next round</button>' +
     '<button class="btn" data-act="plan-reset"' + (steps.some(s => s.done) ? "" : " disabled") + ' title="Clear the Done checks, keep the plan">Reset checks</button>' +
     '<button class="btn" data-act="plan-clear"' + (steps.length ? "" : " disabled") + '>Clear</button>' +
@@ -928,7 +1099,7 @@ function playsHTML(){
   const p = P.plays.find(x => x.id === openPlay);
   if (p){
     const chips = p.steps.map(s => { if (s.k === "sep:round") return '<span class="cost">Next round</span>'; const e = idx[s.k]; return e ? '<span class="pstep ' + TIME_CLS[e.time] + '">' + esc(e.name) + (s.lvl ? " (" + (s.lvl === "free" ? "free" : ORD[s.lvl]) + ")" : "") + '</span>' : '<span class="pstep miss">' + esc(s.k) + '</span>'; }).join('<span class="arrow" aria-hidden="true">→</span>');
-    h += '<div class="playcard"><div class="srow"><span class="nm">' + esc(p.name) + '</span>' + (p.vsDragon ? '<span class="cost">vs Dragon</span>' : "") + '<span class="sub">' + esc(p.origin === "You" ? "Saved by you" : p.origin === "Starter" ? "Starter play" : "From your " + (p.origin || "notes")) + '</span></div>' +
+    h += '<div class="playcard"><div class="srow"><span class="nm">' + esc(p.name) + '</span>' + MODS.map(m => m.playChip ? m.playChip(p, ctxOf(m)) : "").join("") + '<span class="sub">' + esc(p.origin === "You" ? "Saved by you" : p.origin === "Starter" ? "Starter play" : "From your " + (p.origin || "notes")) + '</span></div>' +
       (p.note ? '<p>' + esc(p.note) + '</p>' : "") + '<div class="pchain">' + chips + '</div><div class="row">' +
       '<button class="btn primary" data-act="play-load" data-id="' + esc(p.id) + '">' + (S.plan.steps.length ? "Replace plan" : "Load into plan") + '</button>' +
       (S.plan.steps.length ? '<button class="btn" data-act="play-append" data-id="' + esc(p.id) + '">Add as next round</button>' : "") +
@@ -953,7 +1124,7 @@ function capsHTML(){
     return '<div class="cap ' + TIME_CLS[e.time] + (ready ? "" : " spent") + '"><div class="capmain"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) +
       costBits(e).map(c => '<span class="cost">' + esc(c) + '</span>').join("") + (ready ? "" : '<span class="cost out">Used up</span>') + (e.legacy ? '<span class="chip legacy" title="2014 rules version">2014</span>' : "") + '</div>' +
       '<div class="intents">' + (e.intent || []).map(i => '<span>' + esc(i) + '</span>').join("") + '<span class="sub">' + esc(e.src) + '</span></div>' +
-      (open && e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (open && e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") + '</div>' +
+      (open && e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (open && e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") + (open ? editorHTML(e) : "") + '</div>' +
       (e.passive ? '<span class="sub alw">Always on</span>' : '<button class="addbtn" data-act="cap-add" data-k="' + esc(e.k) + '">+ Plan' + (inPlan[e.k] ? ' <b>' + inPlan[e.k] + '</b>' : "") + '</button>') + '</div>';
   }).join("");
   return h;
@@ -985,7 +1156,6 @@ function turnClick(act, b){
     case "rules": openK[b.dataset.k] = !openK[b.dataset.k]; if (b.closest("#capwrap")) renderCaps(); else render(); return true;
     case "cap-add": { const e = idx[b.dataset.k]; if (!e) return true; const st = {id: newId(), k: e.k, done: false}; if (e.lvl > 0) st.lvl = defaultLvl(e); if (e.res && resBy(e.res) && resBy(e.res).type === "pool") st.amt = ""; S.plan.steps.push(st); changed(); return true; }
     case "to-plan": { const p = document.getElementById("plan"); if (p) p.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); return true; }
-    case "plan-dragon": S.plan.vsDragon = !S.plan.vsDragon; changed(); return true;
     case "plan-sep": if (S.plan.steps.length && S.plan.steps[S.plan.steps.length-1].k !== "sep:round") S.plan.steps.push({id: newId(), k: "sep:round"}); changed(); return true;
     case "plan-reset": S.plan.steps.forEach(s => { s.done = false; s.spent = null; }); changed(); return true;
     case "plan-clear": S.plan.steps = []; S.plan.from = null; saveForm = null; changed(); return true;
@@ -1054,9 +1224,9 @@ function render(){
     '</section>';
 
   const lb = (long, short) => '<span class="lbl"><span class="long">' + long + '</span><span class="short">' + short + '</span></span>';
-  const acNote = acNoteTxt();
+  const acNote = acNoteTxt(), ini = modInitiative();
   $("#vitals").innerHTML =
-    '<div class="vt">' + lb("Initiative", "Init") + rollBtn("Initiative", initBonus(), atlasOn() ? B.atlas.initDice : null) + '<span class="sub">' + esc(atlasOn() ? "Atlas map included" : B.atlas ? "No Atlas maps made" : (B.initiativeNote || "Roll")) + '</span></div>' +
+    '<div class="vt">' + lb("Initiative", "Init") + rollBtn("Initiative", initBonus(), ini ? ini.dice : null) + '<span class="sub">' + esc(ini ? ini.note : (B.initiativeNote || "Roll")) + '</span></div>' +
     '<div class="vt" title="' + esc(acNote) + '">' + lb("Armor Class", "AC") + '<div class="acshape num">' + acTotal() + '</div>' + (armorOn() ? "" : '<span class="sub">No armor</span>') + '</div>' +
     '<div class="vt">' + lb("Speed", "Speed") + '<span class="val">' + B.speed.walk + '<small> ft</small></span><span class="sub">' + (B.speed.climb ? "Climb " + B.speed.climb + " ft" : "Walking") + '</span></div>' +
     '<div class="vt">' + lb("Proficiency", "Prof") + '<span class="val">' + sgn(B.prof) + '</span><span class="sub">Bonus</span></div>' +
@@ -1065,19 +1235,10 @@ function render(){
       '<button class="tempchip" data-act="temp" title="Set temp HP from the amount box">Temp<b>' + (S.temp || "–") + '</b></button></div><div class="hpbar' + (hpPct <= 25 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></div></div>' +
       '<div class="hpctl"><input id="hpAmt" type="number" inputmode="numeric" min="0" value="' + esc(hpAmt) + '" aria-label="HP amount" placeholder="0"><button class="btn good" data-act="heal">Heal</button><button class="btn bad" data-act="damage">Damage</button></div>' +
       (S.hp <= 0 ? '<div class="death"><span class="lbl">Death saves</span><span><span class="lbl">Successes</span> ' + pips("ds", "s", 3, S.deathSaves.s) + '</span><span><span class="lbl">Failures</span> ' + pips("ds", "f", 3, S.deathSaves.f) + '</span><button class="btn" data-act="deathroll">Roll save</button></div>' : "") + '</div>';
-  const colA = '<div class="col colA">' + savesBox() + atlasBox() + sensesBox() + trainingBox() + '</div>';
+  const colA = '<div class="col colA">' + savesBox() + modSlot("sideBox") + sensesBox() + trainingBox() + '</div>';
   const skills = skillRowBox();
   const colC = '<div class="col colC">' + combatRow() + concBar() + effBar() + tabsBox() + '</div>';
   $("#app").innerHTML = '<div class="wrap">' + strip + skills + '<section class="main">' + colA + colC + '</section></div>';
-}
-const atlasOn = () => !!(B && B.atlas && S && S.atlas && S.atlas.on);
-function atlasBox(){
-  const A = B.atlas; if (!A) return "";
-  const hs = S.atlas.holders, over = hs.length > A.max;
-  return '<section class="box atlas"><h2>' + esc(A.name) + '</h2><div class="boxbody">' +
-    '<div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="filt" data-act="atlas-on" aria-pressed="' + !!S.atlas.on + '">' + (S.atlas.on ? "Maps are out" : "No maps made") + '</button><span class="small muted">' + hs.length + ' / ' + A.max + ' holders' + (over ? " · too many" : "") + '</span></div>' +
-    '<label class="lbl" for="atlasHolders">Map holders</label><input id="atlasHolders" class="capq" data-atlas="1" value="' + esc(hs.join(", ")) + '" placeholder="Names, comma separated" autocomplete="off">' +
-    '<p class="small muted" style="margin:0">' + esc(A.note) + '</p></div></section>';
 }
 function savesBox(){
   const note = (B.saveBonuses || []).map(p => sgn(p.v) + " " + p.src + (p.note ? " (" + p.note + ")" : "")).join(" · ");
@@ -1106,7 +1267,7 @@ function skillRows(){
   return SKILLS.map(([n,a]) => { const l = skillLvl(n); return '<tr><td style="width:18px"><span class="pdot' + (l === 2 ? " ex" : l === 1 ? " on" : "") + '"></span></td><td class="ab">' + a + '</td><td>' + n + (n === "Stealth" && stealthDis() ? '<span class="dis" title="Armor gives disadvantage">D</span>' : "") + '</td><td>' + rollBtn(n, skillBonus(n,a)) + '</td></tr>'; }).join("");
 }
 function combatRow(){
-  const acNote = acNoteTxt();
+  const acNote = acNoteTxt(), ini = modInitiative();
   const imm = (B.defenses.immunities || []).map(x => '<span class="chip imm">' + esc(x) + '</span>').join("");
   const res = (B.defenses.resistances || []).map(x => '<span class="chip">' + esc(x) + ' resist</span>').join("");
   const conds = S.conditions.map(x => '<span class="chip cond">' + esc(x) + '</span>').join("");
@@ -1121,7 +1282,7 @@ function concBar(){
   if (!S.concentration) return "";
   return '<div class="concbar" role="status"><b>Concentrating</b><span>' + esc(S.concentration) + '</span><button class="btn" data-act="d20" data-label="Concentration save' + (B.concAdvantage ? " (adv, " + esc(B.concAdvantage) + ")" : "") + '" data-b="' + saveBonus("CON") + '"' + (B.concAdvantage ? ' data-adv="1"' : "") + '>Roll CON save</button><button class="linkbtn" data-act="end-conc">End</button></div>';
 }
-const TABS = [["turn","Turn"],["skills","Skills",1],["saves","Saves & Senses",1],["actions","Actions"],["spells","Spells"],["inventory","Inventory"],...(EXTRAS_ID ? [["extras","Extras"]] : []),["features","Features & Traits"],["background","Background"]];
+const TABS = [["turn","Turn"],["skills","Skills",1],["saves","Saves & Senses",1],["actions","Actions"],["spells","Spells"],["inventory","Inventory"],...MODS.filter(m => m.tab).map(m => [m.id, m.tab.label]),["features","Features & Traits"],["background","Background"]];
 function tabsBox(){
   const valid = TABS.map(t => t[0]);
   if (!valid.includes(tab)) tab = "turn";
@@ -1132,10 +1293,10 @@ function tabsBox(){
 function panel(){
   if (tab === "turn") return turnPanel();
   if (tab === "skills") return '<table class="skills"><tbody>' + skillRows() + '</tbody></table>';
-  if (tab === "saves") return savesBox() + '<div style="height:12px"></div>' + (B.atlas ? atlasBox() + '<div style="height:12px"></div>' : "") + sensesBox() + '<div style="height:12px"></div>' + trainingBox();
+  if (tab === "saves") return savesBox() + '<div style="height:12px"></div>' + (modSlot("sideBox") ? modSlot("sideBox") + '<div style="height:12px"></div>' : "") + sensesBox() + '<div style="height:12px"></div>' + trainingBox();
   if (tab === "spells") return spellsPanel();
   if (tab === "inventory") return invPanel();
-  if (tab === "extras") return extrasPanel();
+  const mt = MODS.find(m => m.tab && m.id === tab); if (mt) return mt.renderTab(ctxOf(mt));
   if (tab === "features") return featPanel();
   if (tab === "background") return bgPanel();
   return actionsPanel();
@@ -1200,44 +1361,6 @@ function spellsPanel(){
   }
   return h;
 }
-const xMod = (v) => Math.floor((v - 10) / 2);
-const xHP = (x) => { const st = S.extras[x.id]; return st && typeof st.hp === "number" ? Math.max(0, Math.min(x.hp, st.hp)) : x.hp; };
-function extrasPanel(){
-  if (!X) return '<p class="sub">' + esc(extrasErr || "Loading extras from Notion…") + '</p>';
-  if (!X.length) return '<p class="sub">No extras yet.</p>';
-  let h = '<p class="std">A controlled mount moves as you direct and can only Dash, Disengage or Dodge. Mounted Combatant lets you take a hit meant for your mount, and it takes no damage on a successful DEX save.</p>';
-  X.forEach((x, xi) => {
-    const hp = xHP(x), pct = Math.round(hp / x.hp * 100), sp = x.speed || {};
-    h += '<section class="xcard' + (hp <= 0 ? " xdown" : "") + '" aria-label="' + esc(x.name) + '"><div class="xhead"><div><h3>' + esc(x.name) + '</h3><div class="sub">' + esc([x.size, x.type].filter(Boolean).join(" ") + " · " + x.kind + (x.cr ? " · CR " + x.cr : "")) + '</div></div>' +
-      '<div class="xvitals"><div class="xv" title="' + esc(x.acNote || "") + '"><span class="lbl">AC</span><b>' + x.ac + '</b>' + (x.acNote ? '<span class="sub">barding</span>' : "") + '</div>' +
-      '<div class="xv"><span class="lbl">Speed</span><b>' + (sp.walk || 0) + '</b>' + (sp.fly ? '<span class="sub">fly ' + sp.fly + ' ft</span>' : "") + '</div>' +
-      '<div class="xv xhp"><div><span class="lbl">HP</span><div><b>' + hp + '</b> <span class="sub">/ ' + x.hp + '</span></div><div class="hpbar' + (pct <= 25 ? " low" : "") + '" style="width:80px"><i style="width:' + pct + '%"></i></div></div>' +
-      '<div class="hpctl"><input id="xamt-' + esc(x.id) + '" type="number" inputmode="numeric" min="0" data-xamt="' + esc(x.id) + '" value="' + esc(xAmt[x.id] || "") + '" aria-label="' + esc(x.name) + ' HP amount" placeholder="0"><button class="btn good" data-act="x-heal" data-id="' + esc(x.id) + '">Heal</button><button class="btn bad" data-act="x-dmg" data-id="' + esc(x.id) + '">Damage</button></div></div></div></div>' +
-      '<div class="xbody"><div class="xabil">' + ABIL.map(a => { const v = (x.abilities || {})[a] || 10, sv = xMod(v) + ((x.saves || []).includes(a) ? (x.pb || 2) : 0);
-        return '<div class="xab"><span class="lbl">' + a + '</span><button class="rb" data-act="d20" data-label="' + esc(x.name + " " + a + " check") + '" data-b="' + xMod(v) + '">' + sgn(xMod(v)) + '</button><div class="sc">' + v + ((x.saves || []).includes(a) ? " · save " + sgn(sv) : "") + '</div></div>'; }).join("") + '</div>' +
-      '<div class="xline">' + ((x.saves || []).length ? '<span><b>Saves</b>' + x.saves.map(a => a + " " + sgn(xMod(x.abilities[a]) + (x.pb || 2))).join(", ") + '</span>' : "") +
-        ((x.skills || []).length ? '<span><b>Skills</b>' + x.skills.map(k => esc(k.name) + " " + sgn(k.v)).join(", ") + '</span>' : "") +
-        (x.senses ? '<span><b>Senses</b>' + esc(x.senses) + '</span>' : "") + (x.languages ? '<span><b>Languages</b>' + esc(x.languages) + '</span>' : "") + '<span><b>Hit Dice</b>' + esc(x.hpDice || "") + '</span></div>' +
-      ((x.traits || []).length ? '<div class="xsec"><span class="lbl">Traits</span>' + x.traits.map(t => '<div class="xact"><span class="nm">' + esc(t.name) + '.</span><span>' + esc(t.text) + '</span></div>').join("") + '</div>' : "") +
-      '<div class="xsec"><span class="lbl">Actions</span>' + (x.actions || []).map((a, ai) => '<div class="xact"><span class="nm">' + esc(a.name) + '</span>' +
-        (a.hit != null ? '<span class="sub">' + esc(a.range || "") + '</span><button class="rb" data-act="x-hit" data-x="' + xi + '" data-a="' + ai + '">' + sgn(a.hit) + '</button><button class="rb" data-act="x-roll" data-x="' + xi + '" data-a="' + ai + '">' + esc(a.dmg + (a.extra ? "+" + a.extra : "")) + '</button><span class="sub">' + esc(a.type + (a.extraType ? " + " + a.extraType : "")) + '</span>' : '<span>' + esc(a.text || "") + '</span>') + '</div>').join("") + '</div>' +
-      ((x.notes || []).length ? '<ul class="xnotes">' + x.notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>' : "") + '</div></section>';
-  });
-  return h;
-}
-let tinkSel = null;
-function tinkerHTML(){
-  const T = B.tinker, r = resBy(T.res), left = r ? r.max - (S.used[r.id] || 0) : 0;
-  const hasTool = (B.inventory || []).some(x => x.name === T.tool);
-  let h = '<div class="sect" id="tinker"><h3>Tinker\'s Magic <span>' + left + ' / ' + (r ? r.max : 0) + ' uses left · Magic action · lasts until your next long rest</span></h3>';
-  if (!hasTool) h += '<p class="small warnline">You need ' + esc(T.tool) + ' in hand to use this, and they aren\'t in your inventory.</p>';
-  if (S.tinkered.length) h += '<p class="lbl" style="margin:0 0 6px">Made since your last long rest</p><div class="chips" style="margin-bottom:12px">' + S.tinkered.map((n, i) => '<span class="chip tmade">' + esc(n) + (i === S.tinkered.length - 1 ? '<button class="linkbtn" data-act="tink-undo" title="Made it by mistake? Removes it and gives the use back">Undo</button>' : '<button class="linkbtn" data-act="tink-drop" data-i="' + i + '" aria-label="Remove ' + esc(n) + '">Gone</button>') + '</span>').join("") + '</div>';
-  h += '<p class="small muted" style="margin:0 0 8px">Pick an item to see what it does.</p><div class="tgrid" role="group" aria-label="Tinker\'s Magic items">' +
-    T.items.map(n => '<button class="filt" data-act="tink-sel" data-name="' + esc(n) + '" aria-pressed="' + (tinkSel === n) + '">' + esc(n) + '</button>').join("") + '</div>';
-  if (tinkSel){ const k = "item:" + slug(tinkSel);
-    h += '<div class="tdet"><div class="tdh"><b>' + esc(tinkSel) + '</b><button class="btn primary" data-act="tink-make" data-name="' + esc(tinkSel) + '"' + (left > 0 ? "" : " disabled") + '>' + (left > 0 ? "Make it (" + left + " left)" : "No uses left") + '</button></div>' + rulesHTML(k) + '</div>'; }
-  return h + '</div>';
-}
 const COINS = ["cp","sp","ep","gp","pp"];
 let coinAmt = "", coinDen = "gp", coinMsg = "";
 function coinAdjHTML(){
@@ -1266,14 +1389,14 @@ function invPanel(){
   const eqL = B.inventory.filter(isEq), bagL = B.inventory.filter(x => !isEq(x));
   h += '<div class="sect"><h3>Equipment <span>Worn, wielded or held</span></h3>' + (eqL.length ? table(eqL) : '<p class="small muted">Nothing equipped.</p>') + '</div>';
   h += '<div class="sect"><h3>Backpack</h3>' + table(bagL) + '</div>';
-  if (B.tinker) h += tinkerHTML();
+  h += modSlot("inventorySection");
   if (B.otherPossessions && B.otherPossessions.length) h += '<div class="sect"><h3>Other Possessions</h3><div class="chips">' + B.otherPossessions.map(x => '<span class="chip">' + esc(x) + '</span>').join("") + '</div></div>';
   return h;
 }
 function featPanel(){
   const kindOf = (f) => f.kind || (/^(Paladin|Oath|Fighting)/.test(f.src) ? "class" : "feat");
   const blk = (list) => list.map(f => { const rk = "feat:" + slug(f.name); return '<div class="item"><div class="row">' + nameBtn(rk, f.name) + '<span class="sub">' + esc(f.src) + '</span></div><p>' + esc(f.desc) + '</p>' + (openK[rk] ? rulesHTML(rk) : "") + '</div>'; }).join("");
-  return '<div class="sect"><h3>Class Features <span>' + esc(B.identity.classLine || (B.identity.class + " " + B.identity.level + " · " + B.identity.subclass)) + '</span></h3>' + blk(B.features.filter(f => kindOf(f) === "class")) + '</div>' +
+  return orphansHTML() + '<div class="sect"><h3>Class Features <span>' + esc(B.identity.classLine || (B.identity.class + " " + B.identity.level + " · " + B.identity.subclass)) + '</span></h3>' + blk(B.features.filter(f => kindOf(f) === "class")) + '</div>' +
     '<div class="sect"><h3>Feats</h3>' + blk(B.features.filter(f => kindOf(f) === "feat")) + '</div>' +
     '<div class="sect"><h3>Species Traits <span>' + esc(B.identity.species) + '</span></h3>' + (B.features.some(f => kindOf(f) === "species") ? blk(B.features.filter(f => kindOf(f) === "species")) : '<p class="small muted">Folded into the feats and skills above.</p>') + '</div>';
 }
@@ -1292,7 +1415,7 @@ function renderRest(){
     el.innerHTML = '<div class="restpanel" role="region" aria-label="Short rest"><p><b>Short Rest.</b> Spend Hit Dice to heal (each die ' + sgn(M("CON")) + '). ' + pools.map(d => (d.n - (S.hdUsed[d.die] || 0)) + ' of ' + d.n + ' d' + d.die).join(", ") + ' left.' + (srNames.length ? ' Finishing restores ' + esc(srNames.join(" and ")) + '.' : "") + '</p>' +
       pools.map(d => '<button class="btn good" data-act="spend-hd" data-die="' + d.die + '"' + ((S.hdUsed[d.die] || 0) < d.n ? "" : " disabled") + '>Spend a d' + d.die + '</button>').join("") + '<button class="btn primary" data-act="finish-short">Finish Short Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
   } else {
-    el.innerHTML = '<div class="restpanel" role="region" aria-label="Long rest"><p><b>Long Rest?</b> Restores HP to ' + B.hp.max + ', all spell slots, Hit Dice and daily uses. Clears temp HP, death saves and concentration' + (X && X.length ? ', and heals your companions' : '') + '.' + (B.inspirationOnLR ? ' You gain Heroic Inspiration.' : '') + (B.tinker && S.tinkered.length ? ' Your ' + S.tinkered.length + ' Tinker\'s Magic item' + (S.tinkered.length > 1 ? 's vanish.' : ' vanishes.') : '') + (B.atlas ? ' If you hold ' + esc(B.atlas.tool || "the tools") + ', you can remake your maps for new holders.' : '') + (B.longRestNote ? ' ' + esc(B.longRestNote) : '') + '</p><button class="btn primary" data-act="finish-long">Take Long Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
+    el.innerHTML = '<div class="restpanel" role="region" aria-label="Long rest"><p><b>Long Rest?</b> Restores HP to ' + B.hp.max + ', all spell slots, Hit Dice and daily uses. Clears temp HP, death saves and concentration' + '.' + (B.inspirationOnLR ? ' You gain Heroic Inspiration.' : '') + MODS.map(m => m.restNote ? m.restNote("long", ctxOf(m)) || "" : "").join("") + (B.longRestNote ? ' ' + esc(B.longRestNote) : '') + '</p><button class="btn primary" data-act="finish-long">Take Long Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
   }
 }
 
@@ -1304,9 +1427,8 @@ document.addEventListener("input", (e) => {
   if (t.id === "coinDen") coinDen = t.value;
   if (t.dataset && t.dataset.coin && S){ S.coins[t.dataset.coin] = Math.max(0, Math.floor(+t.value || 0)); persist(); }
   if (t.dataset && t.dataset.pool) poolAmt[t.dataset.pool] = t.value;
-  if (t.dataset && t.dataset.xamt) xAmt[t.dataset.xamt] = t.value;
   if (t.id === "capq"){ capQ = t.value; renderCaps(); }
-  if (t.dataset && t.dataset.atlas && S){ S.atlas.holders = t.value.split(",").map(x => x.trim()).filter(Boolean); persist(); }
+  if (S) for (const m of MODS) if (m.onInput && m.onInput(t, ctxOf(m))) break;
   if (t.id === "playName" && saveForm){ saveForm.name = t.value; t.removeAttribute("aria-invalid"); }
   if (t.id === "playNote" && saveForm) saveForm.note = t.value;
   if (t.dataset && t.dataset.amt && S){ const st = S.plan.steps.find(x => x.id === t.dataset.amt); if (st){ st.amt = t.value; persist(); } }
@@ -1315,13 +1437,23 @@ document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.dataset && t.dataset.step && S){ const st = S.plan.steps.find(x => x.id === t.dataset.step); if (st){ st.lvl = t.value === "free" ? "free" : parseInt(t.value, 10); changed(); } }
   if (t.dataset && t.dataset.amt && S) render();
-  if (t.dataset && t.dataset.atlas && S) render();
+  if (S) for (const m of MODS) if (m.onChange && m.onChange(t, ctxOf(m))) break;
+  if (EDITABLE && t.dataset && t.dataset.edTiming){ const k = t.dataset.edTiming, v = t.value; editOverride(k, o => { o.timing = v; }); }
+  if (EDITABLE && t.dataset && t.dataset.edNote !== undefined && t.dataset.edNote){ const k = t.dataset.edNote, v = t.value.trim(); editOverride(k, o => { if (v) o.note = v; else delete o.note; }); }
+  if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
 });
 document.addEventListener("click", (e) => {
   const m = e.target.closest(".mode[data-mode]");
   if (m){ setMode(m.dataset.mode); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, i = parseInt(b.dataset.i, 10);
+  if (B && S && MODS.some(m => m.onAction && m.onAction(act, b, ctxOf(m)))) return;
+  if (act === "ed-intent" && EDITABLE){ const k = b.dataset.k, v = b.dataset.v, cur = (idx[k] && idx[k].intent) || []; editOverride(k, o => { o.intent = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat([v]); }); return; }
+  if (act === "orphan-drop" && EDITABLE){ delete EDITS.overrides[b.dataset.k]; saveEdits(); useSheetData(applyEdits()); render(); return; }
+  if (act === "export-changes"){ exportChanges(); return; }
+  if (act === "export-copy"){ const t = document.getElementById("exportText"); try { navigator.clipboard.writeText(t.value).then(() => setSync("saved", "Copied. Paste it into a message to Ian."), () => { t.select(); }); } catch(err){ t.select(); } return; }
+  if (act === "export-close"){ const el = document.getElementById("exportPanel"); if (el) el.remove(); return; }
+  if (act === "import-backup"){ const f = document.getElementById("importFile"); if (f) f.click(); return; }
   if (B && S && turnClick(act, b)) return;
   const shiftMode = () => { if (e.shiftKey) setMode("adv"); else if (e.altKey || e.ctrlKey || e.metaKey) setMode("dis"); };
   switch (act){
@@ -1338,17 +1470,9 @@ document.addEventListener("click", (e) => {
     case "insp": S.inspiration = !S.inspiration; changed(); break;
     case "coin-gain": coinApply(1); break;
     case "coin-spend": coinApply(-1); break;
-    case "tink-sel": tinkSel = tinkSel === b.dataset.name ? null : b.dataset.name; render(); break;
-    case "tink-make": { const r = resBy(B.tinker.res); if (!r || (S.used[r.id] || 0) >= r.max) break; S.used[r.id] = (S.used[r.id] || 0) + 1; S.tinkered.push(b.dataset.name); changed(); break; }
-    case "tink-undo": { if (!S.tinkered.length) break; S.tinkered.pop(); const r = resBy(B.tinker.res); if (r) S.used[r.id] = Math.max(0, (S.used[r.id] || 0) - 1); changed(); break; }
-    case "tink-drop": S.tinkered.splice(+b.dataset.i, 1); changed(); break;
     case "equip": { const it = itemBy(b.dataset.name); if (it && it.canEq){ S.eq[it.name] = !isEq(it); changed(); } break; }
-    case "atlas-on": S.atlas.on = !S.atlas.on; changed(); break;
     case "heal": { const n = parseInt(hpAmt, 10); if (n > 0){ S.hp = Math.min(B.hp.max, S.hp + n); if (S.hp > 0) S.deathSaves = {s:0,f:0}; hpAmt = ""; changed(); } break; }
     case "damage": { let n = parseInt(hpAmt, 10); if (n > 0){ const fromTemp = Math.min(S.temp || 0, n); S.temp = (S.temp||0) - fromTemp; n -= fromTemp; S.hp = Math.max(0, S.hp - n); hpAmt = ""; changed(); } break; }
-    case "x-heal": case "x-dmg": { const x = (X || []).find(z => z.id === b.dataset.id); const n = parseInt(xAmt[b.dataset.id], 10); if (x && n > 0){ const cur = xHP(x); S.extras[x.id] = {hp: act === "x-heal" ? Math.min(x.hp, cur + n) : Math.max(0, cur - n)}; xAmt[x.id] = ""; changed(); } break; }
-    case "x-hit": { const x = X[+b.dataset.x], a = x && x.actions[+b.dataset.a]; if (a) rollD20(x.name + ": " + a.name, a.hit, {dmg: a.dmg + (a.extra ? "+" + a.extra : ""), name: x.name + ": " + a.name}); break; }
-    case "x-roll": { const x = X[+b.dataset.x], a = x && x.actions[+b.dataset.a]; if (a) rollDamage(x.name + ": " + a.name, a.dmg + (a.extra ? "+" + a.extra : ""), false); break; }
     case "temp": { const n = parseInt(hpAmt, 10); S.temp = n > 0 ? n : 0; hpAmt = ""; changed(); break; }
     case "res": { const id = b.dataset.id; const used = S.used[id] || 0; S.used[id] = i < used ? i : i + 1; changed(); break; }
     case "slot": { const k = parseInt(b.dataset.id, 10); const used = S.slotsUsed[k]; S.slotsUsed[k] = i < used ? i : i + 1; changed(); break; }
@@ -1377,8 +1501,8 @@ document.addEventListener("click", (e) => {
     case "long-rest": rest = rest === "long" ? null : "long"; renderRest(); break;
     case "cancel-rest": rest = null; renderRest(); break;
     case "spend-hd": { const die = parseInt(b.dataset.die, 10), pool = hdPools().find(d => d.die === die); if (!pool || (S.hdUsed[die] || 0) >= pool.n) break; const r = rollExpr("1d" + die + sgn(M("CON"))); const heal = Math.max(1, r.total); S.hdUsed[die] = (S.hdUsed[die] || 0) + 1; S.hp = Math.min(B.hp.max, S.hp + heal); pushRoll({t: "Hit Die", total: heal, bd: r.bd, dmg: true}); changed(); break; }
-    case "finish-short": B.resources.forEach(r => { if (r.reset === "SR") S.used[r.id] = 0; if (r.srRegain) S.used[r.id] = Math.max(0, S.used[r.id] - r.srRegain); }); S.effects = {}; rest = null; changed(); break;
-    case "finish-long": S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; S.extras = {}; S.tinkered = []; rest = null; changed(); break;
+    case "finish-short": B.resources.forEach(r => { if (r.reset === "SR") S.used[r.id] = 0; if (r.srRegain) S.used[r.id] = Math.max(0, S.used[r.id] - r.srRegain); }); S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("short", ctxOf(m))); rest = null; changed(); break;
+    case "finish-long": S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
   }
 });
 
@@ -1391,6 +1515,10 @@ document.addEventListener("click", (e) => {
     setSync("error", c.msg + (B ? " Showing your last loaded copy." : ""));
     if (!B) renderFatal(c);
     return;
+  }
+  if (EDITABLE){
+    const sync = document.getElementById("sync");
+    sync.insertAdjacentHTML("beforeend", '<button class="linkbtn" data-act="export-changes">Export my changes</button><button class="linkbtn" data-act="import-backup">Import a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden>');
   }
   loadData(false);
 })();
