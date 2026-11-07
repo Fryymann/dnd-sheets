@@ -1,0 +1,249 @@
+// DDB character export → {definitions, ddb, checks}.
+//   definitions: rules data by game-data database key, unique by DDB definitionKey, with the raw definition.
+//   ddb:         the `ddb` half of character-build/1 — what this character has, by reference.
+// Field logic ported from toki_sheet/distill.py, including its fixes for DDB's misleading fields
+// (isGranted, spellSlots.available, prepared, magic bonuses in names). See src/ddb/checks.mjs.
+import { runChecks } from "./checks.mjs";
+
+const STAT = { 1: "STR", 2: "DEX", 3: "CON", 4: "INT", 5: "WIS", 6: "CHA" };
+const LONG = { STR: "strength", DEX: "dexterity", CON: "constitution", INT: "intelligence", WIS: "wisdom", CHA: "charisma" };
+const SKILLS = {
+  Acrobatics: "DEX", "Animal Handling": "WIS", Arcana: "INT", Athletics: "STR", Deception: "CHA", History: "INT", Insight: "WIS",
+  Intimidation: "CHA", Investigation: "INT", Medicine: "WIS", Nature: "INT", Perception: "WIS", Performance: "CHA",
+  Persuasion: "CHA", Religion: "INT", "Sleight of Hand": "DEX", Stealth: "DEX", Survival: "WIS",
+};
+const RESET = { 1: "SR", 2: "LR", 3: "Day", 4: "Special" };
+// DDB activationType → sheet timing
+const ACTIVATION = { 1: "Action", 2: "Free", 3: "Bonus Action", 4: "Reaction", 6: "Other", 7: "Other", 8: "Other" };
+const SCHOOLS_FROM_TEXT = (s) => s || null;
+// Full-caster slots by caster level (multiclass pooling).
+const SLOT_TABLE = [
+  [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
+];
+const mod = (score) => Math.floor((score - 10) / 2);
+const slugish = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function sourceText(sources) {
+  return (sources || []).filter((s) => s.sourceType === 1).map((s) => `DDB source ${s.sourceId}${s.pageNumber ? " p." + s.pageNumber : ""}`).join(", ");
+}
+function timingOf(activation) {
+  return activation && activation.activationType ? ACTIVATION[activation.activationType] || "Other" : null;
+}
+function castingTime(activation) {
+  if (!activation || !activation.activationType) return "";
+  const t = activation.activationTime || 1;
+  const unit = { 1: "Action", 2: "No Action", 3: "Bonus Action", 4: "Reaction", 6: "Minute", 7: "Hour", 8: "Special" }[activation.activationType] || "Special";
+  return (activation.activationType === 6 || activation.activationType === 7) ? `${t} ${unit}${t > 1 ? "s" : ""}` : unit;
+}
+function rangeText(r) {
+  if (!r) return "";
+  const base = r.origin === "Ranged" ? `${r.rangeValue} ft` : r.origin || "";
+  return r.aoeType ? `${base} (${r.aoeValue} ft ${r.aoeType})` : base;
+}
+function stripNested(def, ...keys) {
+  const copy = { ...def };
+  for (const k of keys) delete copy[k];
+  return copy;
+}
+
+export function parseExport(envelope) {
+  if (!envelope || envelope.source !== "dndbeyond-character-v5") {
+    throw new Error(`Unknown export source "${envelope && envelope.source}"; expected "dndbeyond-character-v5".`);
+  }
+  const c = envelope.character;
+  const definitions = { spells: [], items: [], classes: [], subclasses: [], features: [], species: [], feats: [], backgrounds: [] };
+  const seen = new Map(); // db -> Map(ddbKey -> definition)
+  function add(db, raw, props) {
+    if (!seen.has(db)) seen.set(db, new Map());
+    const m = seen.get(db);
+    const key = raw.definitionKey;
+    if (m.has(key)) {
+      Object.assign(m.get(key).props, Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined && v !== null)));
+      return m.get(key);
+    }
+    const d = { ddbKey: key, name: raw.name || raw.fullName, legacy: raw.isLegacy === true, homebrew: raw.isHomebrew === true, source: sourceText(raw.sources), props, raw };
+    m.set(key, d);
+    definitions[db].push(d);
+    return d;
+  }
+
+  // ---- modifiers (all apply; isGranted only says whether DDB or the player chose it) ----
+  const mods = Object.values(c.modifiers || {}).flatMap((g) => g || []);
+  const by = (type, sub) => mods.filter((m) => m.type === type && (sub === undefined || m.subType === sub));
+  const bonus = (sub) => by("bonus", sub).reduce((t, m) => t + (typeof (m.fixedValue ?? m.value) === "number" ? (m.fixedValue ?? m.value) : 0), 0);
+
+  // ---- abilities ----
+  const abilities = {};
+  for (const s of c.stats) abilities[STAT[s.id]] = s.value || 10;
+  for (const s of c.bonusStats || []) if (s.value) abilities[STAT[s.id]] += s.value;
+  for (const s of c.overrideStats || []) if (s.value) abilities[STAT[s.id]] = s.value;
+  for (const a of Object.keys(LONG)) abilities[a] += bonus(`${LONG[a]}-score`);
+
+  const level = c.classes.reduce((t, k) => t + k.level, 0);
+  const prof = 2 + Math.floor((level - 1) / 4);
+
+  // ---- classes, subclasses, features ----
+  const classes = [];
+  const features = [];
+  for (const k of c.classes) {
+    const cd = add("classes", stripNested(k.definition, "classFeatures"), {
+      hitDie: k.definition.hitDice, spellcastingAbility: STAT[k.definition.spellCastingAbilityId] || null,
+    });
+    let sub = null;
+    if (k.subclassDefinition) {
+      // Its classFeatures are keyless summaries of entries in k.classFeatures; the full ones are used below.
+      sub = add("subclasses", stripNested(k.subclassDefinition, "classFeatures"), { classKey: cd.ddbKey });
+    }
+    for (const cf of k.classFeatures || []) {
+      const f = cf.definition;
+      if (f.requiredLevel > k.level) continue;
+      const isSub = !!(k.subclassDefinition && f.classId === k.subclassDefinition.id);
+      const fd = add("features", f, { kind: isSub ? "Subclass" : "Class", level: f.requiredLevel, classKey: cd.ddbKey, subclassKey: isSub ? sub.ddbKey : null, timing: timingOf(f.activation) });
+      features.push({ key: fd.ddbKey, level: f.requiredLevel });
+    }
+    classes.push({ name: k.definition.name, level: k.level, key: cd.ddbKey, subclass: sub ? sub.name : null, subclassKey: sub ? sub.ddbKey : null, hitDie: k.definition.hitDice, hitDiceUsed: k.hitDiceUsed || 0 });
+  }
+
+  // ---- species ----
+  const race = c.race;
+  const sp = add("species", stripNested(race, "racialTraits"), { size: race.size || null, speed: race.weightSpeeds && race.weightSpeeds.normal ? race.weightSpeeds.normal.walk : null });
+  for (const t of race.racialTraits || []) {
+    const f = t.definition;
+    const fd = add("features", f, { kind: "Species", level: f.requiredLevel || 1, speciesKey: sp.ddbKey, timing: timingOf(f.activation) });
+    features.push({ key: fd.ddbKey, level: f.requiredLevel || 1 });
+  }
+
+  // ---- feats ----
+  const featById = new Map();
+  const feats = [];
+  for (const f of c.feats || []) {
+    const d = f.definition;
+    const fd = add("feats", d, { category: (d.categories || []).map((x) => x.tagName).filter(Boolean).join(", ") || null, repeatable: !!d.isRepeatable, timing: timingOf(d.activation) });
+    featById.set(d.id, fd);
+    feats.push({ key: fd.ddbKey });
+  }
+
+  // ---- background ----
+  let background = null;
+  if (c.background && c.background.definition) {
+    const bd = c.background.definition;
+    const featIds = (bd.grantedFeats || []).flatMap((g) => g.featIds || []);
+    const origin = featIds.map((id) => featById.get(id)).find(Boolean);
+    background = add("backgrounds", bd, { originFeatKey: origin ? origin.ddbKey : null });
+  }
+
+  // ---- spells ----
+  const spells = new Map();
+  function addSpell(entry, source) {
+    const d = entry.definition;
+    if (!d || !d.definitionKey) return;
+    const sd = add("spells", d, {
+      level: d.level, school: SCHOOLS_FROM_TEXT(d.school), castingTime: castingTime(d.activation), range: rangeText(d.range),
+      concentration: !!d.concentration, ritual: !!d.ritual, timing: timingOf(d.activation), classes: [],
+    });
+    if (/^[A-Z]/.test(source) && !sd.props.classes.includes(source) && c.classes.some((k) => k.definition.name === source)) sd.props.classes.push(source);
+    const prev = spells.get(sd.ddbKey);
+    if (prev) { prev.alwaysPrepared = prev.alwaysPrepared || !!entry.alwaysPrepared; return; }
+    spells.set(sd.ddbKey, { key: sd.ddbKey, source, prepared: !!entry.prepared, alwaysPrepared: !!entry.alwaysPrepared });
+  }
+  const classById = new Map(c.classes.map((k) => [k.id, k.definition.name]));
+  for (const g of c.classSpells || []) for (const s of g.spells || []) addSpell(s, classById.get(g.characterClassId) || "Class");
+  for (const [group, list] of Object.entries(c.spells || {})) {
+    for (const s of list || []) {
+      let source = group[0].toUpperCase() + group.slice(1);
+      if (group === "feat") { const f = featById.get(s.componentId); if (f) source = "Feat: " + f.name; }
+      if (group === "class") source = c.classes[0] ? c.classes[0].definition.name : "Class";
+      addSpell(s, source);
+    }
+  }
+
+  // ---- inventory ----
+  const cv = {};
+  for (const v of c.characterValues || []) {
+    if ((v.typeId === 8 || v.typeId === 9) && v.value) (cv[String(v.valueId)] ||= {})[v.typeId === 8 ? "name" : "note"] = v.value;
+  }
+  const items = [];
+  for (const i of c.inventory || []) {
+    const d = i.definition;
+    const dmg = d.damage && d.damage.diceString ? `${d.damage.diceString} ${d.damageType || ""}`.trim() : d.fixedDamage ? String(d.fixedDamage) : "";
+    const idf = add("items", d, {
+      category: d.filterType || d.type || null, rarity: d.rarity || null, attunement: !!d.canAttune, weight: d.weight ?? null,
+      damage: dmg, properties: (d.properties || []).map((p) => p.name),
+    });
+    const custom = cv[String(i.id)] || {};
+    items.push({ key: idf.ddbKey, id: i.id, qty: i.quantity, equipped: !!i.equipped, attuned: !!i.isAttuned, customName: custom.name || null, note: custom.note || null });
+  }
+
+  // ---- proficiencies ----
+  const saveProf = Object.keys(LONG).filter((a) => by("proficiency", `${LONG[a]}-saving-throws`).length);
+  const skills = {};
+  for (const name of Object.keys(SKILLS)) {
+    const sub = slugish(name);
+    const rank = by("expertise", sub).length ? 2 : by("proficiency", sub).length ? 1 : by("half-proficiency", sub).length ? 0.5 : 0;
+    if (rank) skills[name] = rank;
+  }
+  const profNames = (type) => [...new Set(by(type).map((m) => m.friendlySubtypeName).filter(Boolean))];
+  const skillSlugs = new Set(Object.keys(SKILLS).map(slugish));
+  const training = {
+    proficiencies: profNames("proficiency").filter((n) => !/Saving Throws$/.test(n) && !skillSlugs.has(slugish(n))),
+    languages: profNames("language"),
+  };
+  const masteries = profNames("weapon-mastery");
+  const bonuses = by("bonus").filter((m) => typeof (m.fixedValue ?? m.value) === "number").map((m) => ({ subType: m.subType, value: m.fixedValue ?? m.value, src: m.friendlyTypeName || null, componentId: m.componentId }));
+  const senses = mods.filter((m) => m.type === "set-base" || m.type === "sense").filter((m) => /vision|sight|tremorsense/.test(m.subType || "")).map((m) => ({ type: m.friendlySubtypeName || m.subType, ft: m.fixedValue ?? m.value }));
+
+  // ---- HP, speed, slots ----
+  const hpMax = (c.overrideHitPoints || (c.baseHitPoints + mod(abilities.CON) * level + bonus("hit-points-per-level") * level)) + (c.bonusHitPoints || 0);
+  const hp = { max: hpMax, base: c.baseHitPoints, removed: c.removedHitPoints || 0, temp: c.temporaryHitPoints || 0, dice: classes.map((k) => ({ die: k.hitDie, n: k.level })) };
+  const speed = { walk: ((race.weightSpeeds && race.weightSpeeds.normal && race.weightSpeeds.normal.walk) || 30) + bonus("speed") + bonus("innate-speed-walking") };
+
+  const slots = (() => {
+    const recorded = (c.spellSlots || []).filter((s) => s.available).map((s) => s.available);
+    if (recorded.length) return recorded;
+    const casters = c.classes.filter((k) => k.definition.spellRules && (k.definition.spellRules.levelSpellSlots || []).length);
+    if (!casters.length) return [];
+    if (casters.length === 1) {
+      const t = casters[0].definition.spellRules.levelSpellSlots;
+      return (t[Math.min(casters[0].level, t.length - 1)] || []).filter((n) => n);
+    }
+    let caster = 0;
+    for (const k of casters) {
+      const r = k.definition.spellRules;
+      const div = r.multiClassSpellSlotDivisor || 1;
+      caster += r.multiClassSpellSlotRounding === 2 ? Math.ceil(k.level / div) : Math.floor(k.level / div);
+    }
+    return caster ? SLOT_TABLE[Math.min(caster, 20) - 1].slice() : [];
+  })();
+
+  // ---- limited-use actions → resources ----
+  const actions = [];
+  for (const [group, list] of Object.entries(c.actions || {})) {
+    for (const a of list || []) {
+      const lu = a.limitedUse;
+      actions.push({
+        name: a.name, group, timing: timingOf(a.activation), componentId: a.componentId,
+        limitedUse: lu ? { max: (lu.maxUses || 0) + (lu.useProficiencyBonus ? prof : 0), reset: RESET[lu.resetType] || "Special" } : null,
+      });
+    }
+  }
+
+  const ddb = {
+    characterId: Number(envelope.characterId || c.id),
+    exportedAt: envelope.exportedAt,
+    identity: {
+      name: c.name, level, species: race.fullName, background: background ? background.name : null,
+      classLine: classes.map((k) => `${k.name} ${k.level}${k.subclass ? " (" + k.subclass + ")" : ""}`).join(" · "),
+      xp: c.currentXp || 0, age: c.age ?? "", height: c.height ?? "", weight: c.weight ?? "", eyes: c.eyes ?? "", hair: c.hair ?? "", skin: c.skin ?? "", gender: c.gender ?? "", faith: c.faith ?? "",
+    },
+    abilities, prof, classes, hp, speed, saveProf, skills, training, masteries, bonuses, senses, slots,
+    spells: [...spells.values()], items, feats, features,
+    background: background ? { key: background.ddbKey } : null,
+    species: { key: sp.ddbKey },
+    actions, customizations: cv,
+    currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0, ...(c.currencies || {}) },
+    inspiration: !!c.inspiration,
+  };
+  return { definitions, ddb, checks: runChecks(ddb, c) };
+}
