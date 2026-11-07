@@ -1,0 +1,26 @@
+{
+  "dndPage": "e169cacb8abe470b88906f1325cd63bb",
+  "gameDataPage": "411fe8ec-ae8f-81c6-99e5-efb443c3023f",
+  "characters": "2e4fe8ec-ae8f-805f-b4f6-000b1148ad99",
+  "itemsArtifacts": "224c3b30-1f8a-4274-838e-d6830af836e6",
+  "databases": {
+    "spells": "55f651df-76fe-40ce-a5a9-8cdd84b057e9",
+    "items": "f52726af-0466-410f-8a46-5e876673a00a",
+    "classes": "8e6296d1-968a-44af-87c8-4c914248c1f2",
+    "subclasses": "3f319e1a-b5f5-4316-af6f-24048a5278bd",
+    "features": "eeeb14a6-7be2-45bb-ad96-49dd0e9d25f2",
+    "species": "2dc23e77-96ea-4987-9e88-f14268d7b314",
+    "feats": "9ab6ce92-1585-48ff-a79f-8fd6a5b6ae66",
+    "backgrounds": "27a75479-f181-4b97-853f-33376702fa0c"
+  },
+  "dataSources": {
+    "spells": "f31b7b8f-e42d-4516-b836-e6a216b5f4fa",
+    "items": "4e7a8b13-ba68-40da-902c-c27367bb6507",
+    "classes": "f5689687-6b03-4ef0-a1b7-486af0acea72",
+    "subclasses": "fe7135a4-ee0d-48b0-82ac-5ddf4611842b",
+    "features": "76cfb4a3-efd9-4b53-9365-7e09849a9d33",
+    "species": "e4217ae1-e7fa-408f-8194-c5c63abac32d",
+    "feats": "12b7d963-d13c-4525-b709-afd50259ea81",
+    "backgrounds": "725bca04-e720-43d1-9ed8-6855623f3f9e"
+  }
+}
