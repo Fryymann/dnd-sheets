@@ -1,20 +1,10 @@
 // Loads built sheets with the Notion connector mocked from tests/fixtures/<slug>/. Nothing here touches Notion.
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { buildPage } from "../scripts/build.mjs";
+import { json, openLive } from "./helpers.js";
 import { validate } from "../src/schema/validate.mjs";
 
-const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 // Steps already missing on the prototype sheets (removed from DDB, per the Toki handoff).
 const KNOWN_MISSING = { toki: ["act:inspired-strike", "act:war-caster-opportunity-spell"], bob: [] };
-
-function setupFor(slug) {
-  const character = json(`characters/${slug}.json`);
-  const ids = { sheetData: `sd-${slug}`, state: `st-${slug}`, plays: `pl-${slug}` };
-  const html = buildPage({ ...character, notion: { ...character.notion, ...ids } }, { mode: "live" });
-  const pages = { [ids.sheetData]: json(`tests/fixtures/${slug}/sheet-data.json`), [ids.state]: json(`tests/fixtures/${slug}/state.json`), [ids.plays]: json(`tests/fixtures/${slug}/plays.json`) };
-  return { character, ids, html, pages };
-}
 
 // Effects a play relies on but doesn't turn on itself (Thunder Leap assumes Jump is already on).
 function assumedEffects(sd, play) {
@@ -26,35 +16,8 @@ function assumedEffects(sd, play) {
 }
 
 async function open(page, slug, { effectsOn = [], sheetData } = {}) {
-  const { html, pages } = setupFor(slug);
-  if (sheetData) pages[`sd-${slug}`] = sheetData;
-  pages[`st-${slug}`] = { ...pages[`st-${slug}`], effects: Object.fromEntries(effectsOn.map((e) => [e, true])), plan: { steps: [], vsDragon: false, from: null } };
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
-  await page.route("**/*", (r) => (r.request().url().startsWith("http://sheet.test/") ? r.fulfill({ contentType: "text/html", body: html }) : r.abort()));
-  await page.addInitScript((pages) => {
-    window.__writes = [];
-    const fenced = (o) => ({ content: [], payload: { text: "Page\n```json\n" + JSON.stringify(o, null, 1) + "\n```\n" } });
-    const mcp = {
-      async callTool(server, tool, input) {
-        if (server !== "Notion") throw { code: "server_not_connected" };
-        if (tool === "notion-fetch") {
-          if (!(input.id in pages)) throw { code: "tool_error", message: "unknown page " + input.id };
-          return fenced(pages[input.id]);
-        }
-        if (tool === "notion-update-page") {
-          window.__writes.push(input);
-          pages[input.page_id] = JSON.parse(input.new_str.match(/```json\n([\s\S]*?)\n```/)[1]);
-          return { content: [], payload: { ok: true } };
-        }
-        throw { code: "not_in_manifest" };
-      },
-    };
-    window.claude = { use: async (n) => (n === "mcp" ? mcp : null) };
-  }, pages);
-  await page.goto("http://sheet.test/");
-  await expect(page.locator("#syncText")).toContainText("Synced with Notion");
-  return errors;
+  const state = { ...json(`tests/fixtures/${slug}/state.json`), effects: Object.fromEntries(effectsOn.map((e) => [e, true])), plan: { steps: [], vsDragon: false, from: null } };
+  return openLive(page, slug, { state, ...(sheetData ? { sheetData } : {}) });
 }
 
 for (const slug of ["bob", "toki"]) {

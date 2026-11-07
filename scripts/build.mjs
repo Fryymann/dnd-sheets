@@ -19,9 +19,13 @@ export function buildPage(character, { mode = character.mode || "live", sheetDat
   if (mode === "standalone" && !sheetData) throw new Error(`${character.slug}: a standalone sheet needs its Sheet Data embedded`);
   const config = { slug: character.slug, name: character.name, mode, modules: character.modules || [], notion: { character: n.character || null, sheetData: n.sheetData || null, state: n.state || null, plays: n.plays || null } };
   const store = read(mode === "live" ? "src/stores/notion-store.js" : "src/stores/local-store.js");
+  const modules = (character.modules || []).map((id) => {
+    if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`${character.slug}: bad module id "${id}"`);
+    return read(`src/modules/${id}.js`);
+  }).join("");
   const head = `<script>window.SHEET_CONFIG = ${scriptJson(config)};` +
     (mode === "standalone" ? `\nwindow.SHEET_DATA = ${scriptJson(sheetData)};\nwindow.SHEET_PLAYS = ${scriptJson(plays || { schema: "sheet-plays/1", plays: [] })};` : "") +
-    `</script>\n<script>\n${store}</script>`;
+    `</script>\n<script>\n${store}</script>\n<script>\n${read("src/modules/registry.js")}${modules}</script>`;
   const out = read("src/sheet.html")
     .replace("{{TITLE}}", escHtml(character.title || character.name + " Sheet"))
     .replace("{{NAME}}", escHtml(character.name))
