@@ -13,5 +13,8 @@
     saveState: async (s) => put("state", s),
     loadPlays: async () => get("plays") || JSON.parse(JSON.stringify(window.SHEET_PLAYS || {schema: "sheet-plays/1", plays: []})),
     savePlays: async (p) => put("plays", p),
+    // The friend's own changes (sheet-edits/1), applied on top of the embedded Sheet Data.
+    loadEdits: async () => get("edits"),
+    saveEdits: async (e) => put("edits", e),
   };
 })();

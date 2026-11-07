@@ -255,6 +255,11 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 .cost.out{background:transparent;border:1px solid var(--bad);color:var(--bad)}
 .chip.legacy{font-family:var(--f-label);font-size:12px;font-weight:600;padding:0 6px;border-radius:3px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap}
 .compiled{font-family:var(--f-label);font-size:12px;color:var(--muted)}
+.editor{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.editor select{max-width:220px}
+.exportpanel{position:fixed;inset:auto max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));z-index:20;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow-lg);padding:12px;max-width:640px;margin-inline:auto}
+.exportpanel textarea{width:100%;box-sizing:border-box;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--panel-2);color:var(--fg);border:1px solid var(--line)}
+#orphans code{font-size:12px}
 .compiled:not(:empty)::before{content:"·";margin-right:6px}
 .turn{display:grid;gap:18px}
 .plan{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel-2)}
@@ -445,6 +450,10 @@ const CONDITIONS = ["Blinded","Charmed","Deafened","Exhaustion","Frightened","Gr
 const ORD = ["Cantrip","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
 
 let B = null, S = null, SD = null;
+// Standalone sheets: the friend's edits (sheet-edits/1) sit on top of the embedded Sheet Data (SD_BASE).
+const EDITABLE = !!(STORE && STORE.mode === "standalone" && STORE.loadEdits);
+const INTENTS = ["Damage","Control","Buff","Debuff","Protect","Heal","Move","Reveal","Utility"];
+let SD_BASE = null, EDITS = null, ORPHANS = [];
 let tab = load("tab2") || "turn";
 let filt = "all";
 let castOpen = -1;
@@ -578,8 +587,8 @@ function toEngine(sd){
   delete b.entries;
   const by = (k) => sd.entries.filter(e => e.kind === k);
   b.attacks = by("attack").map(e => Object.assign({}, e.attack, {name: e.name, key: e.key, intent: e.intent, legacy: e.legacy, time: (e.attack && e.attack.time) || (e.timing === "Attack" ? "Action" : e.timing)}));
-  b.actions = by("action").map(e => Object.assign({}, e.planner, e.action, {name: e.name, key: e.key, time: e.timing, intent: e.intent, legacy: e.legacy, desc: (e.action && e.action.desc) || ""}));
-  b.spells = by("spell").map(e => Object.assign({}, e.planner, e.spell, {name: e.name, key: e.key, time: e.timing, intent: e.intent, src: e.src, legacy: e.legacy}));
+  b.actions = by("action").map(e => Object.assign({}, e.planner, e.action, {name: e.name, key: e.key, time: e.timing, intent: e.intent, legacy: e.legacy, desc: e.note != null ? e.note : (e.action && e.action.desc) || ""}));
+  b.spells = by("spell").map(e => Object.assign({}, e.planner, e.spell, {name: e.name, key: e.key, time: e.timing, intent: e.intent, src: e.src, legacy: e.legacy}, e.note != null ? {note: e.note} : {}));
   const passive = by("feature").map(e => ({name: e.name, key: e.key, kind: "class", src: e.src, desc: (e.feature && e.feature.desc) || e.rules.text, passive: true, intent: e.intent, legacy: e.legacy}));
   b.features = (sd.features || []).filter(f => !passive.some(p => p.name === f.name)).concat(passive);
   return b;
@@ -594,13 +603,91 @@ function useSheetData(sd){
   const c = document.getElementById("compiled"); if (c) c.textContent = "Compiled " + new Date(sd.compiledAt).toLocaleDateString([], {month: "short", day: "numeric"});
 }
 
+// Apply the edits overlay to a copy of SD_BASE. Edits equal to what SD_BASE already says are dropped (they were
+// baked in by a rebuild); edits for keys SD_BASE no longer has are kept and listed as orphaned.
+function applyEdits(){
+  const sd = JSON.parse(JSON.stringify(SD_BASE));
+  ORPHANS = [];
+  if (!EDITS) return sd;
+  const byKey = {}; sd.entries.forEach(e => { byKey[e.key] = e; });
+  let dropped = false;
+  Object.keys(EDITS.overrides).forEach(k => {
+    const o = EDITS.overrides[k], e = byKey[k];
+    if (!e){ ORPHANS.push(k); return; }
+    const same = (o.intent === undefined || JSON.stringify(o.intent) === JSON.stringify(e.intent)) && (o.timing === undefined || o.timing === e.timing) && (o.note === undefined || o.note === e.note);
+    if (same){ delete EDITS.overrides[k]; dropped = true; return; }
+    if (o.intent) e.intent = o.intent.slice();
+    if (o.timing) e.timing = o.timing;
+    if (o.note !== undefined) e.note = o.note;
+  });
+  if (dropped) saveEdits();
+  return sd;
+}
+function saveEdits(){ if (EDITABLE && EDITS) STORE.saveEdits(EDITS); }
+function editOverride(k, fn){
+  const o = EDITS.overrides[k] || (EDITS.overrides[k] = {});
+  fn(o);
+  if (!Object.keys(o).length) delete EDITS.overrides[k];
+  saveEdits(); useSheetData(applyEdits()); render();
+}
+function editsExport(){
+  return {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: EDITS.overrides, plays: P ? P.plays : [], state: S};
+}
+function editorHTML(e){
+  if (!EDITABLE || e.k.indexOf("uni:") === 0) return "";
+  return '<div class="editor"><span class="lbl">Your tags</span><div class="filters" role="group" aria-label="Intent for ' + esc(e.name) + '">' +
+    INTENTS.map(i => '<button class="filt" data-act="ed-intent" data-k="' + esc(e.k) + '" data-v="' + i + '" aria-pressed="' + (e.intent || []).includes(i) + '">' + i + '</button>').join("") + '</div>' +
+    '<label class="lbl" for="edt-' + esc(e.k) + '">Timing</label><select id="edt-' + esc(e.k) + '" data-ed-timing="' + esc(e.k) + '">' + TIME_ORDER.map(t => '<option' + (t === e.time ? " selected" : "") + '>' + t + '</option>').join("") + '</select>' +
+    '<label class="lbl" for="edn-' + esc(e.k) + '">Your note</label><input id="edn-' + esc(e.k) + '" class="capq" data-ed-note="' + esc(e.k) + '" value="' + esc((EDITS.overrides[e.k] || {}).note || "") + '" placeholder="How you use it" autocomplete="off"></div>';
+}
+function orphansHTML(){
+  if (!ORPHANS.length) return "";
+  return '<div class="sect" id="orphans"><h3>Your changes that no longer apply <span>These point at things your sheet doesn\u2019t have any more</span></h3>' +
+    ORPHANS.map(k => '<div class="row"><code>' + esc(k) + '</code><button class="linkbtn" data-act="orphan-drop" data-k="' + esc(k) + '">Remove</button></div>').join("") + '</div>';
+}
+async function exportChanges(){
+  const data = JSON.stringify(editsExport(), null, 1);
+  const filename = CONFIG.slug + "-changes-" + new Date().toISOString().slice(0, 10) + ".json";
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch(e){ dl = null; }
+  if (dl){
+    try { await dl.save({filename, data}); setSync("saved", "Exported " + filename + ". Send it to Ian."); return; }
+    catch(e){ if (e && e.code === "declined"){ setSync("dirty", "Export cancelled. Nothing was saved."); return; } }
+  }
+  showExportText(data);
+}
+function showExportText(data){
+  let el = document.getElementById("exportPanel");
+  if (!el){ el = document.createElement("div"); el.id = "exportPanel"; el.className = "exportpanel"; document.body.appendChild(el); }
+  el.innerHTML = '<div role="dialog" aria-label="Your changes"><p><b>Your changes.</b> Copy this and send it to Ian.</p><textarea id="exportText" readonly rows="10"></textarea>' +
+    '<div class="row"><button class="btn primary" data-act="export-copy">Copy</button><button class="btn" data-act="export-close">Close</button></div></div>';
+  document.getElementById("exportText").value = data;
+}
+async function importBackup(file){
+  try {
+    const v = JSON.parse(await file.text());
+    if (!v || v.schema !== "sheet-edits/1" || v.slug !== CONFIG.slug) throw new Error("That file isn't a backup of this sheet.");
+    EDITS = {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: v.builtAt, overrides: v.overrides || {}, plays: []};
+    saveEdits();
+    if (Array.isArray(v.plays)){ P = {schema: "sheet-plays/1", plays: v.plays}; await STORE.savePlays(P); }
+    if (v.state){ await STORE.saveState(v.state); }
+    loadData(false);
+  } catch(e){ setSync("error", "Couldn't import: " + (e.message || "the file didn't read.")); }
+}
+
 async function loadData(refresh){
   setSync("saving", STORE.mode === "live" ? "Loading from Notion…" : "Loading…");
   try {
     const [dR, sR, pR] = await Promise.allSettled([STORE.loadSheetData(refresh), STORE.loadState(refresh), STORE.loadPlays(refresh)]);
     if (dR.status === "rejected") throw dR.reason;
     if (sR.status === "rejected") throw sR.reason;
-    useSheetData(dR.value);
+    SD_BASE = dR.value;
+    if (EDITABLE){
+      const e = await STORE.loadEdits();
+      EDITS = e && e.schema === "sheet-edits/1" ? e : {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: {}, plays: []};
+      EDITS.overrides = EDITS.overrides || {};
+    }
+    useSheetData(EDITABLE ? applyEdits() : SD_BASE);
     S = normalizeState(sR.value);
     if (pR.status === "fulfilled"){
       const pp = pR.value || {plays: []};
@@ -912,7 +999,7 @@ function capsHTML(){
     return '<div class="cap ' + TIME_CLS[e.time] + (ready ? "" : " spent") + '"><div class="capmain"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) +
       costBits(e).map(c => '<span class="cost">' + esc(c) + '</span>').join("") + (ready ? "" : '<span class="cost out">Used up</span>') + (e.legacy ? '<span class="chip legacy" title="2014 rules version">2014</span>' : "") + '</div>' +
       '<div class="intents">' + (e.intent || []).map(i => '<span>' + esc(i) + '</span>').join("") + '<span class="sub">' + esc(e.src) + '</span></div>' +
-      (open && e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (open && e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") + '</div>' +
+      (open && e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (open && e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") + (open ? editorHTML(e) : "") + '</div>' +
       (e.passive ? '<span class="sub alw">Always on</span>' : '<button class="addbtn" data-act="cap-add" data-k="' + esc(e.k) + '">+ Plan' + (inPlan[e.k] ? ' <b>' + inPlan[e.k] + '</b>' : "") + '</button>') + '</div>';
   }).join("");
   return h;
@@ -1184,7 +1271,7 @@ function invPanel(){
 function featPanel(){
   const kindOf = (f) => f.kind || (/^(Paladin|Oath|Fighting)/.test(f.src) ? "class" : "feat");
   const blk = (list) => list.map(f => { const rk = "feat:" + slug(f.name); return '<div class="item"><div class="row">' + nameBtn(rk, f.name) + '<span class="sub">' + esc(f.src) + '</span></div><p>' + esc(f.desc) + '</p>' + (openK[rk] ? rulesHTML(rk) : "") + '</div>'; }).join("");
-  return '<div class="sect"><h3>Class Features <span>' + esc(B.identity.classLine || (B.identity.class + " " + B.identity.level + " · " + B.identity.subclass)) + '</span></h3>' + blk(B.features.filter(f => kindOf(f) === "class")) + '</div>' +
+  return orphansHTML() + '<div class="sect"><h3>Class Features <span>' + esc(B.identity.classLine || (B.identity.class + " " + B.identity.level + " · " + B.identity.subclass)) + '</span></h3>' + blk(B.features.filter(f => kindOf(f) === "class")) + '</div>' +
     '<div class="sect"><h3>Feats</h3>' + blk(B.features.filter(f => kindOf(f) === "feat")) + '</div>' +
     '<div class="sect"><h3>Species Traits <span>' + esc(B.identity.species) + '</span></h3>' + (B.features.some(f => kindOf(f) === "species") ? blk(B.features.filter(f => kindOf(f) === "species")) : '<p class="small muted">Folded into the feats and skills above.</p>') + '</div>';
 }
@@ -1226,6 +1313,9 @@ document.addEventListener("change", (e) => {
   if (t.dataset && t.dataset.step && S){ const st = S.plan.steps.find(x => x.id === t.dataset.step); if (st){ st.lvl = t.value === "free" ? "free" : parseInt(t.value, 10); changed(); } }
   if (t.dataset && t.dataset.amt && S) render();
   if (S) for (const m of MODS) if (m.onChange && m.onChange(t, ctxOf(m))) break;
+  if (EDITABLE && t.dataset && t.dataset.edTiming){ const k = t.dataset.edTiming, v = t.value; editOverride(k, o => { o.timing = v; }); }
+  if (EDITABLE && t.dataset && t.dataset.edNote !== undefined && t.dataset.edNote){ const k = t.dataset.edNote, v = t.value.trim(); editOverride(k, o => { if (v) o.note = v; else delete o.note; }); }
+  if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
 });
 document.addEventListener("click", (e) => {
   const m = e.target.closest(".mode[data-mode]");
@@ -1233,6 +1323,12 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, i = parseInt(b.dataset.i, 10);
   if (B && S && MODS.some(m => m.onAction && m.onAction(act, b, ctxOf(m)))) return;
+  if (act === "ed-intent" && EDITABLE){ const k = b.dataset.k, v = b.dataset.v, cur = (idx[k] && idx[k].intent) || []; editOverride(k, o => { o.intent = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat([v]); }); return; }
+  if (act === "orphan-drop" && EDITABLE){ delete EDITS.overrides[b.dataset.k]; saveEdits(); useSheetData(applyEdits()); render(); return; }
+  if (act === "export-changes"){ exportChanges(); return; }
+  if (act === "export-copy"){ const t = document.getElementById("exportText"); try { navigator.clipboard.writeText(t.value).then(() => setSync("saved", "Copied. Paste it into a message to Ian."), () => { t.select(); }); } catch(err){ t.select(); } return; }
+  if (act === "export-close"){ const el = document.getElementById("exportPanel"); if (el) el.remove(); return; }
+  if (act === "import-backup"){ const f = document.getElementById("importFile"); if (f) f.click(); return; }
   if (B && S && turnClick(act, b)) return;
   const shiftMode = () => { if (e.shiftKey) setMode("adv"); else if (e.altKey || e.ctrlKey || e.metaKey) setMode("dis"); };
   switch (act){
@@ -1294,6 +1390,10 @@ document.addEventListener("click", (e) => {
     setSync("error", c.msg + (B ? " Showing your last loaded copy." : ""));
     if (!B) renderFatal(c);
     return;
+  }
+  if (EDITABLE){
+    const sync = document.getElementById("sync");
+    sync.insertAdjacentHTML("beforeend", '<button class="linkbtn" data-act="export-changes">Export my changes</button><button class="linkbtn" data-act="import-backup">Import a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden>');
   }
   loadData(false);
 })();
