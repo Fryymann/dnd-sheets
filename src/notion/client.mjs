@@ -4,7 +4,11 @@
 import { Client } from "@notionhq/client";
 import { existsSync } from "node:fs";
 
-const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+// 429/529: the server refused the work, so any call may be repeated. 5xx: the work may have happened, so only
+// reads are repeated (a repeated create or append would leave a duplicate row or block).
+const RETRY_ALWAYS = new Set([429, 529]);
+const RETRY_READS = new Set([500, 502, 503, 504]);
+const isRead = (path) => /(^|\.)(retrieve|list|query|search)$/.test(path);
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function loadToken(env = process.env) {
@@ -20,12 +24,13 @@ function retryAfterMs(err) {
   return Number.isFinite(s) ? s * 1000 : null;
 }
 
-export async function withRetry(fn, { retries = 4, baseMs = 500, sleep = realSleep } = {}) {
+export async function withRetry(fn, { retries = 4, baseMs = 500, sleep = realSleep, read = true } = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
     } catch (err) {
-      if (attempt >= retries || !RETRY_STATUS.has(err && err.status)) throw err;
+      const st = err && err.status;
+      if (attempt >= retries || !(RETRY_ALWAYS.has(st) || (read && RETRY_READS.has(st)))) throw err;
       await sleep(retryAfterMs(err) ?? baseMs * 2 ** attempt);
     }
   }
@@ -44,12 +49,13 @@ export function makeThrottle({ perSecond = 3, now = Date.now, sleep = realSleep 
   };
 }
 
-function wrap(target, call) {
+function wrap(target, call, path = "") {
   return new Proxy(target, {
     get(obj, key) {
       const v = obj[key];
-      if (typeof v === "function") return (...args) => call(() => v.apply(obj, args));
-      if (v && typeof v === "object") return wrap(v, call);
+      const here = path ? path + "." + String(key) : String(key);
+      if (typeof v === "function") return (...args) => call(() => v.apply(obj, args), here);
+      if (v && typeof v === "object") return wrap(v, call, here);
       return v;
     },
   });
@@ -60,11 +66,12 @@ export function makeClient({ token, fetchImpl } = {}) {
     if (existsSync(".env")) process.loadEnvFile(".env");
     token = loadToken();
   }
-  return wrapClient(new Client({ auth: token, ...(fetchImpl ? { fetch: fetchImpl } : {}) }));
+  // The SDK's own retries are off: they would stack with these and run outside the throttle.
+  return wrapClient(new Client({ auth: token, retry: false, ...(fetchImpl ? { fetch: fetchImpl } : {}) }));
 }
 
 // Wraps any client-shaped object (the real one, or a test fake) with the shared throttle and retries.
 export function wrapClient(api, { sleep = realSleep, perSecond = 3 } = {}) {
   const throttle = makeThrottle({ perSecond, sleep });
-  return wrap(api, (fn) => withRetry(() => throttle(fn), { sleep }));
+  return wrap(api, (fn, path) => withRetry(() => throttle(fn), { sleep, read: isRead(path) }));
 }

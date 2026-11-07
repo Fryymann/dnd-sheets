@@ -4,7 +4,8 @@
 import { parseExport } from "../ddb/parse-export.mjs";
 import { readJson, writeJson, toRichTextChunks } from "../notion/pages.mjs";
 import { rowProps, changedProps, hashOf, plainValue } from "./rows.mjs";
-import { buildEntryKeys, alwaysResolves } from "../compile/keys.mjs";
+import { alwaysResolves } from "../compile/keys.mjs";
+import { compileEntries } from "../compile/compile.mjs";
 
 // Order matters: rows referenced by relations are upserted first.
 const ORDER = ["classes", "species", "feats", "subclasses", "features", "backgrounds", "spells", "items"];
@@ -43,6 +44,7 @@ export async function importCharacter(notion, { character, envelope, now = new D
 
   // ---- game-data rows ----
   const rowIds = {}; // db -> Map(ddbKey -> pageId)
+  const compileRows = {}; // ddbKey -> the row as the compiler sees it (for the orphan check)
   const rowId = (db, key) => (key && rowIds[db] ? rowIds[db].get(key) : null) || null;
   for (const db of ORDER) {
     const dsId = ids.dataSources[db];
@@ -52,6 +54,9 @@ export async function importCharacter(notion, { character, envelope, now = new D
     report.created[db] = report.updated[db] = report.unchanged[db] = 0;
     for (const def of parsed.definitions[db]) {
       const have = existing.get(def.ddbKey);
+      compileRows[def.ddbKey] = { db, ddbKey: def.ddbKey, name: def.name, legacy: def.legacy, raw: def.raw, sheetDefaults: {},
+        defaultTiming: have ? plainValue(have.properties["Default Timing"]) : null,
+        defaultIntent: have && have.properties["Default Intent"] ? have.properties["Default Intent"].multi_select.map((o) => o.name) : [] };
       if (!have) {
         const props = rowProps(db, def, rowId, now);
         const created = await write(() => notion.pages.create({
@@ -121,16 +126,13 @@ export async function importCharacter(notion, { character, envelope, now = new D
   const rowChanged = changedProps(wantRow, row.properties);
   if (rowChanged.length) await write(() => notion.pages.update({ page_id: charId, properties: Object.fromEntries(rowChanged.map((k) => [k, wantRow[k]])) }));
 
-  // ---- orphans ----
-  const byKey = new Map(Object.values(parsed.definitions).flat().map((d) => [d.ddbKey, d]));
-  const keys = buildEntryKeys(ddb, nextBuild.custom, {
-    nameOf: (k) => (byKey.get(k) || {}).name,
-    isWeapon: (k) => /weapon/i.test(((byKey.get(k) || {}).props || {}).category || ""),
-  });
-  const orphans = new Set(Object.keys(nextBuild.custom.overrides || {}).filter((k) => !keys.has(k)));
+  // ---- orphans: checked against exactly the keys the compiled sheet will have ----
+  const compiled = compileEntries(nextBuild, compileRows);
+  const keys = new Set(compiled.entries.map((e) => e.key));
+  const orphans = new Set(compiled.warnings.filter((w) => w.code === "orphaned-override").map((w) => w.key));
   if (character.notion.plays) {
     const plays = await readJson(notion, character.notion.plays);
-    for (const p of plays.plays || []) for (const s of p.steps || []) if (!alwaysResolves(s.k) && !keys.has(s.k)) orphans.add(s.k);
+    for (const p of plays.plays || []) for (const st of p.steps || []) if (!alwaysResolves(st.k) && !keys.has(st.k)) orphans.add(st.k);
   }
   report.orphans = [...orphans].sort();
   return report;

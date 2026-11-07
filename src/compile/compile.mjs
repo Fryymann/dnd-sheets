@@ -38,11 +38,12 @@ function applyOverride(e, o) {
   return [...new Set(changed)];
 }
 
-export function compile({ build, rows, character, now = new Date() }) {
+// The entries a character's sheet will have, with overrides applied. The single source of entry keys: the
+// importer's and the merge's orphan checks use it too. Returns {entries, warnings}.
+export function compileEntries(build, rows) {
   const ddb = build.ddb;
   const custom = build.custom || {};
   const row = (k) => rows[k] || null;
-  const nameOf = (k) => (row(k) ? row(k).name : null);
   const entries = [];
 
   // ---- spells ----
@@ -108,6 +109,15 @@ export function compile({ build, rows, character, now = new Date() }) {
   // Duplicate keys (e.g. an extra entry shadowing a DDB one): keep the last, which is the hand-made one.
   const unique = [...new Map(entries.map((e) => [e.key, e])).values()];
 
+  return { entries: unique, warnings };
+}
+
+export function compile({ build, rows, character, now = new Date() }) {
+  const ddb = build.ddb;
+  const custom = build.custom || {};
+  const row = (k) => rows[k] || null;
+  const nameOf = (k) => (row(k) ? row(k).name : null);
+  const { entries: unique, warnings } = compileEntries(build, rows);
   // ---- base values ----
   const items = (ddb.items || []).map((i) => ({ i, r: row(i.key) })).filter((x) => x.r);
   const armor = items.find(({ i, r }) => i.equipped && [1, 2, 3].includes(r.raw.armorTypeId));

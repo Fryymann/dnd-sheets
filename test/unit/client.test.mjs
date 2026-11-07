@@ -56,3 +56,26 @@ test("throttle lets at most 3 calls start per second", async () => {
   for (let i = 3; i < 7; i++) assert.ok(starts[i] - starts[i - 3] >= 1000, `calls ${i - 3} and ${i} start <1 s apart: ${starts}`);
   assert.ok(starts[6] >= 2000, "7th call must start no earlier than 2 s: " + starts.join(","));
 });
+
+test("a 5xx on a write is not retried (it may have gone through); on a read it is", async () => {
+  const { wrapClient } = await import("../../src/notion/client.mjs");
+  let creates = 0, queries = 0;
+  const api = {
+    pages: { create: async () => { creates++; throw httpError(502); } },
+    dataSources: { query: async () => { if (++queries === 1) throw httpError(502); return { results: [] }; } },
+  };
+  const c = wrapClient(api, { sleep: async () => {}, perSecond: 1000 });
+  await assert.rejects(c.pages.create({}), /HTTP 502/);
+  assert.equal(creates, 1);
+  assert.deepEqual(await c.dataSources.query({}), { results: [] });
+  assert.equal(queries, 2);
+});
+
+test("429 and 529 are retried for writes too (the server didn't do the work)", async () => {
+  const { wrapClient } = await import("../../src/notion/client.mjs");
+  let n = 0;
+  const api = { blocks: { children: { append: async () => { n++; if (n === 1) throw httpError(429); if (n === 2) throw httpError(529); return "ok"; } } } };
+  const c = wrapClient(api, { sleep: async () => {}, perSecond: 1000 });
+  assert.equal(await c.blocks.children.append({}), "ok");
+  assert.equal(n, 3);
+});

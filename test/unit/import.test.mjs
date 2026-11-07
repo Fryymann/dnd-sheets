@@ -143,3 +143,21 @@ test("a 429 mid-import is retried and the import completes", async () => {
   const r = await importCharacter(client, { character, envelope: envelope(), now, ids });
   assert.ok(r.created.spells > 0);
 });
+
+test("orphan check uses the compiled keys: renamed keys and item actions are not orphans", async () => {
+  const n = setup();
+  n.seedPage("plays-toki", { page_id: "char-toki" });
+  const character2 = { slug: "toki", notion: { character: "char-toki", plays: "plays-toki" } };
+  await writeJson(n, "plays-toki", { schema: "sheet-plays/1", plays: [] });
+  const r1 = await importCharacter(n, { character: character2, envelope: envelope(), now, ids });
+  const horn = rowByName(n, ids.dataSources.items, "Horn of Valhalla (Silver)");
+  await n.pages.update({ page_id: horn.id, properties: { "Default Timing": { select: { name: "Action" } } } });
+  const loh = rowByName(n, ids.dataSources.features, "Lay On Hands"); // migration gives it a Default Timing
+  await n.pages.update({ page_id: loh.id, properties: { "Default Timing": { select: { name: "Bonus Action" } } } });
+  const build = await readJson(n, r1.buildPageId);
+  build.custom.overrides["act:lay-on-hands"] = { key: "act:lay-on-hands-pool" };
+  await writeJson(n, r1.buildPageId, build);
+  await writeJson(n, "plays-toki", { schema: "sheet-plays/1", plays: [{ id: "p", name: "P", steps: [{ k: "act:lay-on-hands-pool" }, { k: "act:horn-of-valhalla-silver" }, { k: "act:lay-on-hands" }] }] });
+  const r = await importCharacter(n, { character: character2, envelope: envelope(), now, ids });
+  assert.deepEqual(r.orphans, ["act:lay-on-hands"], "only the pre-rename key is gone");
+});
