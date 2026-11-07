@@ -1,0 +1,39 @@
+{
+ "schema": "toki-state/1",
+ "hp": 191,
+ "temp": 0,
+ "hitDiceUsed": 0,
+ "slotsUsed": [
+  1,
+  0,
+  1,
+  0
+ ],
+ "used": {
+  "loh": 0,
+  "cd": 0,
+  "precise": 0,
+  "rally": 0,
+  "smite-free": 0,
+  "steed": 0,
+  "mi": 0,
+  "guarded": 0,
+  "horn": 0,
+  "scroll-gb": 0,
+  "scroll-sg": 0
+ },
+ "deathSaves": {
+  "s": 0,
+  "f": 0
+ },
+ "inspiration": true,
+ "concentration": "",
+ "conditions": [],
+ "updatedAt": "2026-11-06T05:42:36.733Z",
+ "plan": {
+  "steps": [],
+  "vsDragon": false,
+  "from": null
+ },
+ "extras": {}
+}

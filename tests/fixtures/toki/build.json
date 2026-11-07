@@ -1,0 +1,1367 @@
+{
+ "schema": "toki-sheet/2",
+ "identity": {
+  "name": "Toki Ironlung",
+  "species": "Human",
+  "class": "Paladin",
+  "subclass": "Oath of the Crown",
+  "level": 15,
+  "background": "Knight of Solamnia",
+  "alignment": "Neutral Good",
+  "xp": 48000,
+  "age": 21,
+  "height": "6 ft 4 in",
+  "weight": "227 lb",
+  "eyes": "Green / Grey",
+  "hair": "Dark Brown / Black",
+  "skin": "Olive skinned"
+ },
+ "abilities": {
+  "STR": 20,
+  "DEX": 18,
+  "CON": 16,
+  "INT": 10,
+  "WIS": 14,
+  "CHA": 17
+ },
+ "prof": 5,
+ "saveProf": [
+  "WIS",
+  "CHA"
+ ],
+ "saveBonuses": [
+  {
+   "src": "Cloak of Protection",
+   "v": 1
+  },
+  {
+   "src": "Aura of Protection",
+   "v": 3,
+   "note": "while conscious"
+  }
+ ],
+ "saveAdv": "Advantage vs Paralyzed and Stunned (Unyielding Spirit).",
+ "skills": {
+  "Perception": 2,
+  "Intimidation": 1,
+  "Persuasion": 1,
+  "Athletics": 1,
+  "Survival": 1
+ },
+ "ac": {
+  "armor": "Plate +1",
+  "base": 18,
+  "parts": [
+   {
+    "src": "Plate +1 (magic)",
+    "v": 1
+   },
+   {
+    "src": "Animated Shield",
+    "v": 2
+   },
+   {
+    "src": "Cloak of Protection",
+    "v": 1
+   }
+  ]
+ },
+ "initiative": [
+  {
+   "src": "Alert",
+   "v": 5
+  }
+ ],
+ "speed": {
+  "walk": 30,
+  "climb": 30
+ },
+ "hp": {
+  "max": 221,
+  "hitDie": 10,
+  "hitDice": 15
+ },
+ "senses": [
+  {
+   "name": "Blindsight",
+   "ft": 10
+  },
+  {
+   "name": "Darkvision",
+   "ft": 60,
+   "note": "Goggles of Night"
+  }
+ ],
+ "stealthDisadvantage": true,
+ "defenses": {
+  "immunities": [
+   "Frightened"
+  ],
+  "resistances": []
+ },
+ "training": {
+  "armor": "Light, Medium, Heavy, Shields",
+  "weapons": "Simple, Martial",
+  "tools": "None listed",
+  "languages": "Common, Common Sign Language, Elvish, Kenderspeak"
+ },
+ "spellcasting": {
+  "ability": "CHA",
+  "slots": [
+   4,
+   3,
+   3,
+   2
+  ]
+ },
+ "resources": [
+  {
+   "id": "loh",
+   "name": "Lay on Hands",
+   "type": "pool",
+   "max": 75,
+   "reset": "LR"
+  },
+  {
+   "id": "cd",
+   "name": "Channel Divinity",
+   "max": 3,
+   "reset": "LR",
+   "srRegain": 1
+  },
+  {
+   "id": "precise",
+   "name": "Precise Strike",
+   "max": 5,
+   "reset": "LR"
+  },
+  {
+   "id": "rally",
+   "name": "Commanding Rally",
+   "max": 5,
+   "reset": "LR"
+  },
+  {
+   "id": "smite-free",
+   "name": "Free Divine Smite",
+   "max": 1,
+   "reset": "LR"
+  },
+  {
+   "id": "steed",
+   "name": "Free Find Steed",
+   "max": 1,
+   "reset": "LR"
+  },
+  {
+   "id": "mi",
+   "name": "Free Healing Word",
+   "max": 1,
+   "reset": "LR"
+  },
+  {
+   "id": "guarded",
+   "name": "Guarded Mind",
+   "max": 1,
+   "reset": "SR"
+  },
+  {
+   "id": "horn",
+   "name": "Horn of Valhalla",
+   "max": 1,
+   "reset": "7 days"
+  },
+  {
+   "id": "scroll-gb",
+   "name": "Scroll: Guiding Bolt (6th)",
+   "max": 1,
+   "reset": "Consumable"
+  },
+  {
+   "id": "scroll-sg",
+   "name": "Scroll: Spirit Guardians (6th)",
+   "max": 1,
+   "reset": "Consumable"
+  }
+ ],
+ "attacks": [
+  {
+   "name": "Dragonlance",
+   "sub": "The Legendary Dragonlance (Pike +3)",
+   "time": "Action",
+   "ability": "STR",
+   "magic": 3,
+   "dmgBonus": 2,
+   "critRange": 18,
+   "range": "10 ft reach",
+   "dmg": "1d10",
+   "type": "Piercing",
+   "extra": [
+    {
+     "dice": "1d8",
+     "type": "Radiant",
+     "label": "Radiant Strikes"
+    }
+   ],
+   "tags": [
+    "Push",
+    "Heavy",
+    "Reach",
+    "Two-Handed"
+   ],
+   "note": "Crits on 18-20. Advantage and +3d6 Force vs Dragons. Dragon Ally: after you attack, a dragon ally can attack with its reaction. Death to Dragons: a crit on a dragon also deals damage equal to your current HP. DDB adds +2 damage.",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "vsDragon": {
+    "dmg": "3d6",
+    "type": "Force",
+    "adv": true
+   }
+  },
+  {
+   "name": "Pole Strike",
+   "sub": "Polearm Master, Dragonlance butt end",
+   "time": "Bonus Action",
+   "ability": "STR",
+   "magic": 3,
+   "dmgBonus": 2,
+   "critRange": 18,
+   "range": "10 ft reach",
+   "dmg": "1d4",
+   "type": "Bludgeoning",
+   "extra": [
+    {
+     "dice": "1d8",
+     "type": "Radiant",
+     "label": "Radiant Strikes"
+    }
+   ],
+   "tags": [
+    "Polearm Master"
+   ],
+   "intent": [
+    "Damage"
+   ],
+   "needsAttack": true
+  },
+  {
+   "name": "Crownguard",
+   "sub": "Longsword +1, not equipped in DDB",
+   "time": "Action",
+   "ability": "STR",
+   "magic": 1,
+   "range": "5 ft",
+   "dmg": "1d8",
+   "versatile": "1d10",
+   "type": "Slashing",
+   "extra": [
+    {
+     "dice": "1d8",
+     "type": "Radiant",
+     "label": "Radiant Strikes"
+    }
+   ],
+   "tags": [
+    "Sap",
+    "Versatile"
+   ],
+   "note": "Blessed to guard and protect. Use reaction to impose disadvantage on enemy attacking homie.",
+   "intent": [
+    "Damage",
+    "Protect"
+   ]
+  },
+  {
+   "name": "Throwing Axe",
+   "sub": "Handaxe",
+   "time": "Action",
+   "ability": "STR",
+   "magic": 0,
+   "range": "5 ft or 20/60 ft thrown",
+   "dmg": "1d6",
+   "type": "Slashing",
+   "extra": [
+    {
+     "dice": "1d8",
+     "type": "Radiant",
+     "label": "Radiant Strikes"
+    }
+   ],
+   "tags": [
+    "Light",
+    "Thrown"
+   ],
+   "note": "Vex mastery isn't active (you picked Push and Sap). Radiant Strikes counts thrown Melee weapons under 2024 wording.",
+   "intent": [
+    "Damage"
+   ]
+  },
+  {
+   "name": "Javelin",
+   "sub": "10 carried",
+   "time": "Action",
+   "ability": "STR",
+   "magic": 0,
+   "range": "5 ft or 30/120 ft thrown",
+   "dmg": "1d6",
+   "type": "Piercing",
+   "extra": [
+    {
+     "dice": "1d8",
+     "type": "Radiant",
+     "label": "Radiant Strikes"
+    }
+   ],
+   "tags": [
+    "Thrown"
+   ],
+   "note": "Slow mastery isn't active. Your ranged answer to fliers.",
+   "intent": [
+    "Damage"
+   ]
+  },
+  {
+   "name": "Unarmed Strike",
+   "sub": "",
+   "time": "Action",
+   "ability": "STR",
+   "magic": 0,
+   "range": "5 ft",
+   "dmg": "1",
+   "type": "Bludgeoning",
+   "extra": [
+    {
+     "dice": "1d8",
+     "type": "Radiant",
+     "label": "Radiant Strikes"
+    }
+   ],
+   "tags": [],
+   "intent": [
+    "Damage"
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "name": "Paladin's Smite (Divine Smite)",
+   "time": "Bonus Action",
+   "turn": false,
+   "intent": [
+    "Damage"
+   ],
+   "desc": "After a hit with a melee weapon or unarmed strike: 2d8 Radiant +1d8 per slot level above 1st, +1d8 vs Undead or Fiends. Once per long rest you can cast it without a slot."
+  },
+  {
+   "name": "Lay on Hands",
+   "time": "Bonus Action",
+   "res": "loh",
+   "intent": [
+    "Heal",
+    "Protect"
+   ],
+   "desc": "Touch a creature and restore HP from the pool (75 per long rest), or spend 5 to cure Poisoned. Restoring Touch: 5 per condition to end Blinded, Charmed, Deafened, Frightened, Paralyzed or Stunned."
+  },
+  {
+   "name": "Champion Challenge",
+   "time": "Bonus Action",
+   "res": "cd",
+   "intent": [
+    "Control"
+   ],
+   "desc": "Channel Divinity. Creatures of your choice within 30 ft make a WIS save (DC 16) or can't willingly move more than 30 ft from you."
+  },
+  {
+   "name": "Turn the Tide",
+   "time": "Bonus Action",
+   "res": "cd",
+   "intent": [
+    "Heal"
+   ],
+   "desc": "Channel Divinity. Creatures of your choice within 30 ft at half HP or less regain 1d6+3. Your note: targets within 30 ft can also use Healing Surge."
+  },
+  {
+   "name": "Divine Sense",
+   "time": "Bonus Action",
+   "res": "cd",
+   "intent": [
+    "Reveal"
+   ],
+   "desc": "Channel Divinity. For 10 minutes, sense Celestials, Fiends and Undead within 60 ft, plus consecrated or desecrated ground."
+  },
+  {
+   "name": "Abjure Foes",
+   "time": "Action",
+   "res": "cd",
+   "intent": [
+    "Control",
+    "Debuff"
+   ],
+   "desc": "Channel Divinity, Magic action. Up to 3 creatures within 60 ft make a WIS save (DC 16) or are Frightened for 1 minute or until they take damage; while Frightened they can only move, act, or bonus-act on a turn."
+  },
+  {
+   "name": "Commanding Rally",
+   "time": "Bonus Action",
+   "res": "rally",
+   "intent": [
+    "Damage",
+    "Buff"
+   ],
+   "desc": "Knight of the Crown. An ally within 30 ft who can see or hear you makes one weapon attack as a reaction; on a hit they add 1d8."
+  },
+  {
+   "name": "Animated Shield",
+   "time": "Bonus Action",
+   "intent": [
+    "Protect"
+   ],
+   "desc": "The shield hovers and protects you for 1 minute, freeing your hands."
+  },
+  {
+   "name": "Healing Surge",
+   "time": "Bonus Action",
+   "intent": [
+    "Heal"
+   ],
+   "desc": "Your custom action. Heal using up to half of your Hit Dice."
+  },
+  {
+   "name": "Quick Search",
+   "time": "Bonus Action",
+   "intent": [
+    "Reveal"
+   ],
+   "desc": "Observant. Take the Search action as a Bonus Action."
+  },
+  {
+   "name": "Divine Allegiance",
+   "time": "Reaction",
+   "intent": [
+    "Protect"
+   ],
+   "desc": "Oath of the Crown. When a creature within 5 ft of you takes damage, you take it instead. Your note: you have resistance to that damage."
+  },
+  {
+   "name": "Reactive Strike",
+   "time": "Reaction",
+   "attackAs": "Dragonlance",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "desc": "Polearm Master. Opportunity attack when a creature enters your reach."
+  },
+  {
+   "name": "Save-a-Homie",
+   "time": "Reaction",
+   "intent": [
+    "Protect",
+    "Move"
+   ],
+   "desc": "When a willing creature you can see is targeted by an attack or spell, move up to your speed into its space without provoking and become the target. You can spend a Hit Die and add the roll to your or their AC or saves until the start of your next turn."
+  },
+  {
+   "name": "Precise Strike",
+   "time": "Rider",
+   "res": "precise",
+   "once": true,
+   "grantsAdv": true,
+   "dice": "1d8",
+   "diceType": "weapon type",
+   "intent": [
+    "Damage"
+   ],
+   "desc": "Squire of Solamnia. Once per turn, give a weapon attack advantage. On a hit add 1d8. Spent only on a hit."
+  },
+  {
+   "name": "Charger",
+   "time": "Rider",
+   "once": true,
+   "dice": "1d8",
+   "diceType": "weapon type",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "desc": "Once per turn, after moving 10+ ft in a straight line toward a target and hitting it with a melee attack as part of the Attack action: +1d8 damage, or push it 10 ft (Large or smaller)."
+  },
+  {
+   "name": "Guarded Mind",
+   "time": "Free",
+   "res": "guarded",
+   "intent": [
+    "Protect"
+   ],
+   "desc": "Mage Slayer. Turn a failed INT, WIS or CHA save into a success."
+  },
+  {
+   "name": "Mount Up",
+   "time": "Movement",
+   "intent": [
+    "Move"
+   ],
+   "desc": "Mounting or dismounting costs only 5 ft of movement."
+  },
+  {
+   "name": "Horn of Valhalla",
+   "time": "Action",
+   "res": "horn",
+   "intent": [
+    "Damage",
+    "Protect"
+   ],
+   "desc": "2d4+2 Berserker spirits appear within 60 ft for 1 hour. 7-day recharge."
+  },
+  {
+   "name": "Scroll: Guiding Bolt (6th)",
+   "time": "Action",
+   "res": "scroll-gb",
+   "spellAttack": true,
+   "dice": "9d6",
+   "diceType": "Radiant",
+   "intent": [
+    "Damage",
+    "Buff"
+   ],
+   "desc": "One use. Ranged spell attack, 120 ft. On a hit 9d6 Radiant and the next attack against the target has advantage."
+  },
+  {
+   "name": "Scroll: Spirit Guardians (6th)",
+   "time": "Action",
+   "res": "scroll-sg",
+   "conc": true,
+   "dice": "6d8",
+   "diceType": "Radiant",
+   "noAvg": true,
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "desc": "One use. 15 ft aura for 10 minutes: enemies entering or starting a turn there make a WIS save (DC 16) or take 6d8 Radiant (half on a save), and their speed is halved."
+  },
+  {
+   "name": "Bolstering Performance",
+   "time": "Other",
+   "intent": [
+    "Buff",
+    "Protect"
+   ],
+   "desc": "Inspiring Leader. When you finish a short or long rest, up to six allies within 30 ft (you can include yourself) gain 18 temporary HP."
+  }
+ ],
+ "spells": [
+  {
+   "name": "Light",
+   "lvl": 0,
+   "time": "Action",
+   "range": "Touch",
+   "src": "Blessed by Paladine",
+   "intent": [
+    "Utility"
+   ]
+  },
+  {
+   "name": "Resistance",
+   "lvl": 0,
+   "time": "Action",
+   "range": "Touch",
+   "src": "Magic Initiate",
+   "intent": [
+    "Protect"
+   ],
+   "conc": true
+  },
+  {
+   "name": "Spare the Dying",
+   "lvl": 0,
+   "time": "Action",
+   "range": "15 ft",
+   "src": "Magic Initiate",
+   "intent": [
+    "Heal"
+   ]
+  },
+  {
+   "name": "Bless",
+   "lvl": 1,
+   "time": "Action",
+   "range": "30 ft",
+   "src": "Blessed by Paladine",
+   "intent": [
+    "Buff"
+   ],
+   "conc": true
+  },
+  {
+   "name": "Command",
+   "lvl": 1,
+   "time": "Action",
+   "range": "60 ft",
+   "src": "Oath",
+   "intent": [
+    "Control"
+   ],
+   "save": "WIS"
+  },
+  {
+   "name": "Compelled Duel",
+   "lvl": 1,
+   "time": "Bonus Action",
+   "range": "30 ft",
+   "src": "Oath",
+   "intent": [
+    "Control",
+    "Protect"
+   ],
+   "conc": true,
+   "save": "WIS"
+  },
+  {
+   "name": "Cure Wounds",
+   "lvl": 1,
+   "time": "Action",
+   "range": "Touch",
+   "src": "Paladin",
+   "intent": [
+    "Heal"
+   ],
+   "dice": {
+    "base": "2d8",
+    "per": "2d8",
+    "mod": "CHA",
+    "kind": "heal"
+   }
+  },
+  {
+   "name": "Divine Favor",
+   "lvl": 1,
+   "time": "Bonus Action",
+   "range": "Self",
+   "src": "Blessed by Paladine",
+   "intent": [
+    "Damage",
+    "Buff"
+   ],
+   "dice": {
+    "base": "1d4",
+    "type": "Radiant",
+    "kind": "dmg"
+   }
+  },
+  {
+   "name": "Divine Smite",
+   "lvl": 1,
+   "time": "Bonus Action",
+   "range": "Self",
+   "src": "Paladin",
+   "intent": [
+    "Damage"
+   ],
+   "dice": {
+    "base": "2d8",
+    "per": "1d8",
+    "type": "Radiant",
+    "kind": "dmg",
+    "onHit": true
+   },
+   "note": "Cast right after a hit. Free once per long rest.",
+   "free": "smite-free"
+  },
+  {
+   "name": "Guiding Bolt",
+   "lvl": 1,
+   "time": "Action",
+   "range": "120 ft",
+   "src": "Blessed by Paladine",
+   "intent": [
+    "Damage",
+    "Buff"
+   ],
+   "attack": true,
+   "dice": {
+    "base": "4d6",
+    "per": "1d6",
+    "type": "Radiant",
+    "kind": "dmg",
+    "onHit": true
+   }
+  },
+  {
+   "name": "Healing Word",
+   "lvl": 1,
+   "time": "Bonus Action",
+   "range": "60 ft",
+   "src": "Magic Initiate",
+   "intent": [
+    "Heal"
+   ],
+   "dice": {
+    "base": "2d4",
+    "per": "2d4",
+    "mod": "CHA",
+    "kind": "heal"
+   },
+   "note": "Free once per long rest (Magic Initiate).",
+   "free": "mi"
+  },
+  {
+   "name": "Protection from Evil and Good",
+   "lvl": 1,
+   "time": "Action",
+   "range": "Touch",
+   "src": "Blessed by Paladine",
+   "intent": [
+    "Protect"
+   ],
+   "conc": true
+  },
+  {
+   "name": "Searing Smite",
+   "lvl": 1,
+   "time": "Bonus Action",
+   "range": "Self",
+   "src": "Paladin",
+   "intent": [
+    "Damage"
+   ],
+   "save": "CON",
+   "dice": {
+    "base": "1d6",
+    "per": "1d6",
+    "type": "Fire",
+    "kind": "dmg",
+    "onHit": true
+   }
+  },
+  {
+   "name": "Shield",
+   "lvl": 1,
+   "time": "Reaction",
+   "range": "Self",
+   "src": "Blessed by Paladine",
+   "intent": [
+    "Protect"
+   ]
+  },
+  {
+   "name": "Shield of Faith",
+   "lvl": 1,
+   "time": "Bonus Action",
+   "range": "60 ft",
+   "src": "Paladin",
+   "intent": [
+    "Protect"
+   ],
+   "conc": true,
+   "note": "+2 AC to one creature."
+  },
+  {
+   "name": "Wrathful Smite",
+   "lvl": 1,
+   "time": "Bonus Action",
+   "range": "Self",
+   "src": "Paladin",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "save": "WIS",
+   "dice": {
+    "base": "1d6",
+    "per": "1d6",
+    "type": "Necrotic",
+    "kind": "dmg",
+    "onHit": true
+   },
+   "note": "WIS save or Frightened."
+  },
+  {
+   "name": "Aid",
+   "lvl": 2,
+   "time": "Action",
+   "range": "30 ft",
+   "src": "Blessed by Paladine",
+   "intent": [
+    "Heal",
+    "Buff"
+   ]
+  },
+  {
+   "name": "Find Steed",
+   "lvl": 2,
+   "time": "Action",
+   "range": "30 ft",
+   "src": "Paladin",
+   "intent": [
+    "Move",
+    "Utility"
+   ],
+   "note": "Free once per long rest (Faithful Steed). Your steed is Braegor, a pegasus in plate barding (AC 18). Cast at 4th for a flying steed.",
+   "free": "steed"
+  },
+  {
+   "name": "Searing Orb",
+   "lvl": 2,
+   "time": "Action",
+   "range": "60 ft",
+   "src": "Paladin",
+   "intent": [
+    "Damage",
+    "Debuff"
+   ],
+   "save": "CON",
+   "attack": true,
+   "dice": {
+    "base": "3d4",
+    "per": "1d4",
+    "type": "Radiant",
+    "kind": "dmg",
+    "onHit": true
+   },
+   "note": "Then everyone within 10 ft of the target makes a CON save or is Blinded until the end of its next turn."
+  },
+  {
+   "name": "Shining Smite",
+   "lvl": 2,
+   "time": "Bonus Action",
+   "range": "Self",
+   "src": "Paladin",
+   "intent": [
+    "Damage",
+    "Buff"
+   ],
+   "conc": true,
+   "dice": {
+    "base": "2d6",
+    "per": "1d6",
+    "type": "Radiant",
+    "kind": "dmg",
+    "onHit": true
+   },
+   "note": "Attacks against the target have advantage while it lasts."
+  },
+  {
+   "name": "Warding Bond",
+   "lvl": 2,
+   "time": "Action",
+   "range": "Touch",
+   "src": "Oath",
+   "intent": [
+    "Protect"
+   ]
+  },
+  {
+   "name": "Zone of Truth",
+   "lvl": 2,
+   "time": "Action",
+   "range": "60 ft",
+   "src": "Oath",
+   "intent": [
+    "Reveal",
+    "Control"
+   ],
+   "save": "CHA"
+  },
+  {
+   "name": "Aura of Vitality",
+   "lvl": 3,
+   "time": "Action",
+   "range": "Self",
+   "src": "Oath",
+   "intent": [
+    "Heal"
+   ],
+   "conc": true,
+   "dice": {
+    "base": "2d6",
+    "kind": "heal"
+   }
+  },
+  {
+   "name": "Dispel Magic",
+   "lvl": 3,
+   "time": "Action",
+   "range": "120 ft",
+   "src": "Paladin",
+   "intent": [
+    "Utility",
+    "Control"
+   ]
+  },
+  {
+   "name": "Revivify",
+   "lvl": 3,
+   "time": "Action",
+   "range": "Touch",
+   "src": "Paladin",
+   "intent": [
+    "Heal"
+   ],
+   "note": "Needs a 300 gp diamond."
+  },
+  {
+   "name": "Spirit Guardians",
+   "lvl": 3,
+   "time": "Action",
+   "range": "Self (15 ft)",
+   "src": "Oath",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "conc": true,
+   "save": "WIS",
+   "dice": {
+    "base": "3d8",
+    "per": "1d8",
+    "type": "Radiant",
+    "kind": "dmg"
+   }
+  },
+  {
+   "name": "Aura of Purity",
+   "lvl": 4,
+   "time": "Action",
+   "range": "Self",
+   "src": "Paladin",
+   "intent": [
+    "Protect"
+   ],
+   "conc": true,
+   "note": "Allies in 30 ft resist Poison and have advantage on saves against most conditions."
+  },
+  {
+   "name": "Banishment",
+   "lvl": 4,
+   "time": "Action",
+   "range": "30 ft",
+   "src": "Oath",
+   "intent": [
+    "Control"
+   ],
+   "conc": true,
+   "save": "CHA",
+   "note": "Incapacitates the target in a demiplane while you concentrate."
+  },
+  {
+   "name": "Find Greater Steed",
+   "lvl": 4,
+   "time": "10 Minutes",
+   "range": "30 ft",
+   "src": "Paladin",
+   "intent": [
+    "Move",
+    "Utility"
+   ]
+  },
+  {
+   "name": "Guardian of Faith",
+   "lvl": 4,
+   "time": "Action",
+   "range": "30 ft",
+   "src": "Oath",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "save": "DEX",
+   "note": "Enemies moving within 10 ft make a DEX save or take 20 Radiant (half on a save); it vanishes after dealing 60."
+  },
+  {
+   "name": "Staggering Smite",
+   "lvl": 4,
+   "time": "Bonus Action",
+   "range": "Self",
+   "src": "Paladin",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "save": "WIS",
+   "dice": {
+    "base": "4d6",
+    "per": "1d6",
+    "type": "Psychic",
+    "kind": "dmg",
+    "onHit": true
+   },
+   "note": "WIS save or Stunned until the end of your next turn."
+  }
+ ],
+ "features": [
+  {
+   "name": "Lay on Hands",
+   "src": "Paladin 1",
+   "desc": "Healing pool of 5 x Paladin level (75). Restoring Touch (14) also ends conditions for 5 points each."
+  },
+  {
+   "name": "Weapon Mastery",
+   "src": "Paladin 1",
+   "desc": "Two mastery properties, swappable on a long rest. Currently Push (Pike, so the Dragonlance) and Sap (Longsword).",
+   "passive": true,
+   "intent": [
+    "Control"
+   ]
+  },
+  {
+   "name": "Blind Fighting",
+   "src": "Fighting Style",
+   "desc": "Blindsight 10 ft.",
+   "passive": true,
+   "intent": [
+    "Reveal"
+   ]
+  },
+  {
+   "name": "Paladin's Smite",
+   "src": "Paladin 2",
+   "desc": "Divine Smite always prepared, and once per long rest you can cast it without a slot."
+  },
+  {
+   "name": "Channel Divinity",
+   "src": "Paladin 3",
+   "desc": "3 uses per long rest, regain 1 on a short rest. Options: Divine Sense, Abjure Foes, Champion Challenge, Turn the Tide."
+  },
+  {
+   "name": "Extra Attack",
+   "src": "Paladin 5",
+   "desc": "Attack twice when you take the Attack action."
+  },
+  {
+   "name": "Faithful Steed",
+   "src": "Paladin 5",
+   "desc": "Find Steed always prepared; cast it once per long rest without a slot. Your steed is Braegor (pegasus, plate barding AC 18)."
+  },
+  {
+   "name": "Aura of Protection",
+   "src": "Paladin 6",
+   "desc": "You and allies within 10 ft add +3 (CHA) to saving throws.",
+   "passive": true,
+   "intent": [
+    "Protect"
+   ]
+  },
+  {
+   "name": "Divine Allegiance",
+   "src": "Oath of the Crown 7",
+   "desc": "Reaction: take the damage an ally within 5 ft would take. Your note: you resist that damage."
+  },
+  {
+   "name": "Aura of Courage",
+   "src": "Paladin 10",
+   "desc": "You and allies in your aura are immune to Frightened.",
+   "passive": true,
+   "intent": [
+    "Protect"
+   ]
+  },
+  {
+   "name": "Radiant Strikes",
+   "src": "Paladin 11",
+   "desc": "Melee weapon and unarmed hits deal +1d8 Radiant.",
+   "passive": true,
+   "intent": [
+    "Damage"
+   ]
+  },
+  {
+   "name": "Restoring Touch",
+   "src": "Paladin 14",
+   "desc": "Lay on Hands can end Blinded, Charmed, Deafened, Frightened, Paralyzed or Stunned for 5 points each."
+  },
+  {
+   "name": "Unyielding Spirit",
+   "src": "Oath of the Crown 15",
+   "desc": "Advantage on saving throws to avoid being Paralyzed or Stunned.",
+   "passive": true,
+   "intent": [
+    "Protect"
+   ]
+  },
+  {
+   "name": "Alert",
+   "src": "Feat",
+   "desc": "+5 initiative. Can't be surprised while conscious. Unseen creatures don't get advantage against you.",
+   "passive": true,
+   "intent": [
+    "Utility"
+   ]
+  },
+  {
+   "name": "Tough",
+   "src": "Feat",
+   "desc": "+2 HP per level (included in max HP)."
+  },
+  {
+   "name": "Magic Initiate (Cleric)",
+   "src": "Feat",
+   "desc": "Spare the Dying, Resistance, and Healing Word once per long rest without a slot."
+  },
+  {
+   "name": "Squire of Solamnia",
+   "src": "Background Feat",
+   "desc": "Mount Up and Precise Strike (5 per long rest)."
+  },
+  {
+   "name": "Knight of the Crown",
+   "src": "Feat",
+   "desc": "Commanding Rally (5 per long rest)."
+  },
+  {
+   "name": "Inspiring Leader",
+   "src": "Feat",
+   "desc": "Bolstering Performance: after a rest, up to six allies gain 18 temporary HP."
+  },
+  {
+   "name": "Athlete",
+   "src": "Feat",
+   "desc": "Climb speed equals speed. Stand from prone with 5 ft. Running jumps after 5 ft.",
+   "passive": true,
+   "intent": [
+    "Move"
+   ]
+  },
+  {
+   "name": "Charger",
+   "src": "Feat",
+   "desc": "+10 ft when you Dash. After moving 10+ ft straight at a target and hitting: +1d8 damage or push 10 ft."
+  },
+  {
+   "name": "Mage Slayer",
+   "src": "Feat",
+   "desc": "Concentrating creatures you damage save with disadvantage. Guarded Mind once per short or long rest.",
+   "passive": true,
+   "intent": [
+    "Control"
+   ]
+  },
+  {
+   "name": "Mounted Combatant",
+   "src": "Feat",
+   "desc": "Advantage vs unmounted smaller creatures near your mount. Mount takes no damage on a successful DEX save. Redirect hits on your mount to yourself.",
+   "passive": true,
+   "intent": [
+    "Protect"
+   ]
+  },
+  {
+   "name": "Observant",
+   "src": "Feat",
+   "desc": "Expertise in Perception. Quick Search as a Bonus Action."
+  },
+  {
+   "name": "Polearm Master",
+   "src": "Feat",
+   "desc": "Pole Strike as a Bonus Action after the Attack action. Reactive Strike when a creature enters your reach."
+  },
+  {
+   "name": "Blessed by Paladine",
+   "src": "DM",
+   "desc": "Grants Bless, Command, Compelled Duel, Protection from Evil and Good, Shield, Divine Favor, Guiding Bolt, Aid, Warding Bond, Zone of Truth and Light."
+  }
+ ],
+ "inventory": [
+  {
+   "name": "Animated Shield",
+   "qty": 1,
+   "eq": true,
+   "att": true,
+   "magic": true,
+   "rarity": "Very Rare",
+   "wt": 6
+  },
+  {
+   "name": "Cloak of Protection",
+   "qty": 1,
+   "eq": true,
+   "att": true,
+   "magic": true,
+   "rarity": "Uncommon",
+   "wt": 0
+  },
+  {
+   "name": "The Legendary Dragonlance",
+   "qty": 1,
+   "base": "Dragonlance (Pike)",
+   "eq": true,
+   "att": true,
+   "magic": true,
+   "rarity": "Legendary",
+   "wt": 18,
+   "note": "Crits on 18-20. Dragon Ally. Death to Dragons."
+  },
+  {
+   "name": "Goggles of Night",
+   "qty": 1,
+   "eq": true,
+   "magic": true,
+   "rarity": "Uncommon",
+   "wt": 0
+  },
+  {
+   "name": "Ironlung Solamnic Armor",
+   "qty": 1,
+   "base": "Plate, +1",
+   "eq": true,
+   "magic": true,
+   "rarity": "Rare",
+   "wt": 65
+  },
+  {
+   "name": "Backpack",
+   "qty": 1,
+   "eq": true,
+   "wt": 5
+  },
+  {
+   "name": "Bucket",
+   "qty": 1,
+   "eq": true,
+   "wt": 2
+  },
+  {
+   "name": "Throwing Axe",
+   "qty": 1,
+   "base": "Handaxe",
+   "eq": true,
+   "wt": 2
+  },
+  {
+   "name": "Javelin",
+   "qty": 10,
+   "eq": true,
+   "wt": 2
+  },
+  {
+   "name": "Horn of Valhalla (Silver)",
+   "qty": 1,
+   "magic": true,
+   "rarity": "Rare",
+   "wt": 0
+  },
+  {
+   "name": "Armor of Paladine",
+   "qty": 1,
+   "base": "Splint, +1",
+   "magic": true,
+   "rarity": "Rare",
+   "wt": 60,
+   "note": "The symbol of the Knights of the Crown is on the chest."
+  },
+  {
+   "name": "Chest",
+   "qty": 1,
+   "wt": 25
+  },
+  {
+   "name": "Climber's Kit",
+   "qty": 1,
+   "wt": 12
+  },
+  {
+   "name": "Crowbar",
+   "qty": 1,
+   "wt": 5
+  },
+  {
+   "name": "Dagger",
+   "qty": 1,
+   "wt": 1
+  },
+  {
+   "name": "A Holy-as-Fuck Symbol",
+   "qty": 1,
+   "base": "Holy Symbol",
+   "wt": 0,
+   "note": "Not marked equipped in DDB. Confirm your spellcasting focus."
+  },
+  {
+   "name": "Holy Water",
+   "qty": 4,
+   "wt": 1
+  },
+  {
+   "name": "Crownguard",
+   "qty": 1,
+   "base": "Longsword",
+   "wt": 3,
+   "note": "Blessed to guard and protect. Use reaction to impose disadvantage on enemy attacking homie."
+  },
+  {
+   "name": "Rations (1 day)",
+   "qty": 10,
+   "wt": 2
+  },
+  {
+   "name": "Shovel",
+   "qty": 1,
+   "wt": 5
+  },
+  {
+   "name": "Tinderbox",
+   "qty": 1,
+   "wt": 1
+  },
+  {
+   "name": "Waterskin",
+   "qty": 1,
+   "wt": 5
+  },
+  {
+   "name": "Spell Scroll: Guiding Bolt (6th)",
+   "qty": 1,
+   "magic": true,
+   "wt": 0,
+   "note": "From your DDB notes."
+  },
+  {
+   "name": "Spell Scroll: Spirit Guardians (6th)",
+   "qty": 1,
+   "magic": true,
+   "wt": 0,
+   "note": "From your DDB notes."
+  }
+ ],
+ "otherPossessions": [
+  "Copy of script on brass of door",
+  "Stack of Clay Pre-Cataclysm Discs",
+  "Horn of Cryonisis",
+  "Haskasorian Artifact",
+  "5,000 gold worth of treasure",
+  "Red Dust",
+  "Knight of the Sword Pendant"
+ ],
+ "currency": {
+  "cp": 2000,
+  "sp": 4000,
+  "ep": 0,
+  "gp": 99690,
+  "pp": 0
+ },
+ "companions": [
+  {
+   "name": "Alduin",
+   "kind": "Wasteland Dragonnel",
+   "ac": 13,
+   "hp": 65
+  },
+  {
+   "name": "Braegor",
+   "kind": "Pegasus (Find Steed), plate barding",
+   "ac": 18
+  }
+ ],
+ "traits": {
+  "personality": "Quiet and awkward when not in trusted company. Loves battle, the chatter in his mind is silent and he can live in moment, free from his failures and worries.",
+  "ideals": "Duty, Integrity He believes the Knights can redeem The Order only through action. No words can assuage people's concerns and distrusts of them, only by living up to the ideals will the people wholly accept them again.",
+  "bonds": "Cidriel gave me a seal stamp that reminds me of his determination to be great at something he isn't naturally talented in. Inspires me to become the best me.",
+  "flaws": "Prone to episodes of anger when met with frustration. He is embarrassed of these episodes and tries to avoid situations where he could lose his shit. Lacks confidence in himself and will constantly second guess his decisions.",
+  "appearance": "A tall figure, lean yet solid. His long light brown hair is pulled back into a ball at the back of his head. His beard is cut short and rather unkempt. Light grey eyes gaze out and seem to watching nothing, yet everything at the same time.",
+  "backstory": "From a long line of Solamnic Knights dating back generations. Our ancestor developed a breathing technique that boosted his capabilities in combat. He was given the surname Ironlung. My father was tyrannical Knight who treated his people and family poorly. He was a violent man prone to aggressive episodes of anger. In order to survive my childhood I became keenly observant of people and situations. I shielded my brother as much as I could from my father and felt it my duty to keep him safe. One day, the peasants revolted and slaughter our household. In the attempt to escape with my brother a large beam struck me on the head and knocked me out. When I awoke, the house was a smoldering ruin and my brother was no where to be found.",
+  "allies": "Becklyn, Cudgel, Derrett",
+  "enemies": "Captain of enemy army"
+ },
+ "sourceNote": "Built from the DDB export of 2026-11-05 (level 15). Intent tags (Damage, Protect, Heal, Control, Buff, Debuff, Move, Reveal, Utility) are hand-made; fix any that are wrong."
+}

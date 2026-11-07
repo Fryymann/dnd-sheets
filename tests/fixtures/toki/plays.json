@@ -1,0 +1,197 @@
+{
+ "schema": "toki-plays/1",
+ "plays": [
+  {
+   "id": "p-a",
+   "name": "Alpha Strike",
+   "origin": "Gameplay Reference",
+   "note": "Boss fight or an ambush you started. Pre-cast Bless if you had a round. Pole Strike competes with Smite for the Bonus Action.",
+   "steps": [
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "act:precise-strike"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "act:inspired-strike"
+    },
+    {
+     "k": "spell:divine-smite",
+     "lvl": 4
+    }
+   ]
+  },
+  {
+   "id": "p-b",
+   "name": "Lockdown Engine",
+   "origin": "Gameplay Reference",
+   "note": "Default for 3+ enemies. Round 2 walks through them inside the aura. Reaction priority: Divine Allegiance, then Reactive Strike, then War Caster.",
+   "steps": [
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "spell:spirit-guardians",
+     "lvl": 3
+    },
+    {
+     "k": "act:animated-shield"
+    },
+    {
+     "k": "sep:round"
+    },
+    {
+     "k": "act:champion-challenge"
+    },
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "act:divine-allegiance"
+    }
+   ]
+  },
+  {
+   "id": "p-c",
+   "name": "Bodyguard Mode",
+   "origin": "Gameplay Reference",
+   "note": "Warding Bond lasts 1 hour, so pre-cast it before the fight when you can. Keep allies inside 10 ft for Aura of Protection.",
+   "steps": [
+    {
+     "k": "spell:warding-bond",
+     "lvl": 2
+    },
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "act:lay-on-hands",
+     "amt": "10"
+    },
+    {
+     "k": "act:divine-allegiance"
+    }
+   ]
+  },
+  {
+   "id": "p-d",
+   "name": "Dragonslayer",
+   "origin": "Gameplay Reference",
+   "vsDragon": true,
+   "note": "Mounted, Dragonlance in hand. Move 10+ ft straight for Charger. Push won't move Huge or bigger dragons.",
+   "steps": [
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "act:charger"
+    },
+    {
+     "k": "act:precise-strike"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "act:inspired-strike"
+    },
+    {
+     "k": "spell:divine-smite",
+     "lvl": 4
+    }
+   ]
+  },
+  {
+   "id": "p-e",
+   "name": "Spellcaster Disruption",
+   "origin": "Gameplay Reference",
+   "note": "Damage forces concentration saves at disadvantage (Mage Slayer). Swap Champion Challenge for Abjure Foes if one caster is the whole threat; that costs your Action.",
+   "steps": [
+    {
+     "k": "act:champion-challenge"
+    },
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "act:war-caster-opportunity-spell"
+    }
+   ]
+  },
+  {
+   "id": "p-f",
+   "name": "Sky Lancer",
+   "origin": "Gameplay Reference",
+   "note": "Find Steed at 4th level gives a flying steed. Dive in, strike, fly out. If the steed drops to 0 HP you fall.",
+   "steps": [
+    {
+     "k": "spell:find-steed",
+     "lvl": 4
+    },
+    {
+     "k": "act:mount-up"
+    },
+    {
+     "k": "sep:round"
+    },
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "act:precise-strike"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "uni:move"
+    }
+   ]
+  },
+  {
+   "id": "p-g",
+   "name": "Aura Sweep",
+   "origin": "Gameplay Reference",
+   "note": "Assumes Spirit Guardians is already up. The mount's 60 ft drags the aura through their line.",
+   "steps": [
+    {
+     "k": "uni:move"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "atk:dragonlance"
+    },
+    {
+     "k": "act:champion-challenge"
+    }
+   ]
+  }
+ ]
+}

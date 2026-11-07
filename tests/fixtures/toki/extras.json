@@ -1,0 +1,124 @@
+{
+ "schema": "toki-extras/1",
+ "source": "DDB export 2026-11-05",
+ "extras": [
+  {
+   "id": "alduin",
+   "name": "Alduin",
+   "kind": "Wasteland Dragonnel",
+   "size": "Large",
+   "type": "Dragon",
+   "cr": "3",
+   "pb": 2,
+   "ac": 13,
+   "hp": 65,
+   "hpDice": "10d10+10",
+   "speed": {
+    "walk": 30,
+    "fly": 60
+   },
+   "abilities": {
+    "STR": 16,
+    "DEX": 16,
+    "CON": 12,
+    "INT": 8,
+    "WIS": 13,
+    "CHA": 10
+   },
+   "saves": [],
+   "skills": [
+    {
+     "name": "Perception",
+     "v": 3
+    }
+   ],
+   "senses": "Blindsight 30 ft, Darkvision 120 ft, Passive Perception 13",
+   "languages": "Understands speech but can't speak",
+   "traits": [
+    {
+     "name": "Flyby",
+     "text": "Doesn't provoke Opportunity Attacks when it flies out of an enemy's reach."
+    }
+   ],
+   "actions": [
+    {
+     "name": "Multiattack",
+     "text": "Makes two Rend attacks."
+    },
+    {
+     "name": "Rend",
+     "hit": 5,
+     "dmg": "2d6+3",
+     "type": "Slashing",
+     "range": "Reach 5 ft"
+    },
+    {
+     "name": "Acid Spit",
+     "hit": 5,
+     "dmg": "5d6+3",
+     "type": "Acid",
+     "range": "Range 60 ft"
+    }
+   ],
+   "notes": [
+    "Toki's dragonnel, kin to copper dragons. Your notes use him for overland travel, recon and roleplay, and keep him out of dragon fights.",
+    "DDB also holds an AC 17 and 110 HP customization on a creature that's no longer in your Extras. The sheet uses AC 13 and 65 HP from the current entry; tell me if the bigger numbers are the real ones."
+   ]
+  },
+  {
+   "id": "braegor",
+   "name": "Braegor",
+   "kind": "Pegasus, summoned with Find Steed",
+   "size": "Large",
+   "type": "Celestial",
+   "cr": "2",
+   "pb": 2,
+   "ac": 18,
+   "acNote": "Plate barding (base 12)",
+   "hp": 59,
+   "hpDice": "7d10+21",
+   "speed": {
+    "walk": 60,
+    "fly": 90
+   },
+   "abilities": {
+    "STR": 18,
+    "DEX": 15,
+    "CON": 16,
+    "INT": 10,
+    "WIS": 15,
+    "CHA": 13
+   },
+   "saves": [
+    "DEX",
+    "CON",
+    "WIS",
+    "CHA"
+   ],
+   "skills": [
+    {
+     "name": "Perception",
+     "v": 6
+    }
+   ],
+   "senses": "Passive Perception 16",
+   "languages": "",
+   "traits": [],
+   "actions": [
+    {
+     "name": "Hooves",
+     "hit": 6,
+     "dmg": "1d6+4",
+     "type": "Bludgeoning",
+     "extra": "2d4",
+     "extraType": "Radiant",
+     "range": "Reach 5 ft"
+    }
+   ],
+   "notes": [
+    "Your DDB names Find Steed \"Summon Braegor\" and notes plate barding (AC 18). The first cast each day is free (Faithful Steed).",
+    "Spells Toki casts on himself also affect his steed (2024 Find Steed). If Braegor drops to 0 HP he vanishes and can be re-summoned."
+   ]
+  }
+ ]
+}
