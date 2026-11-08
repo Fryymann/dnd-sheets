@@ -55,15 +55,28 @@ export async function importCharacter(notion, { character, envelope, now = new D
   const rowIds = {}; // db -> Map(ddbKey -> pageId)
   const compileRows = {}; // ddbKey -> the row as the compiler sees it (for the orphan check)
   const rowId = (db, key) => (key && rowIds[db] ? rowIds[db].get(key) : null) || null;
+  // Read every database and check every link decision before the first write.
+  const bare = (id) => String(id).replace(/-/g, "").toLowerCase();
+  const loaded = {};
+  const badLinks = [];
   for (const db of ORDER) {
-    const dsId = ids.dataSources[db];
+    const pages = await queryAll(notion, ids.dataSources[db]);
     const existing = new Map();
-    const pages = await queryAll(notion, dsId);
     for (const p of pages) for (const k of keysOf(p)) existing.set(k, p);
     for (const def of parsed.definitions[db]) { // a link decision names the row that already is this definition
-      const target = link[def.ddbKey] && pages.find((p) => p.id === link[def.ddbKey]);
+      if (!(def.ddbKey in link)) continue;
+      const target = pages.find((p) => bare(p.id) === bare(link[def.ddbKey]));
       if (target) existing.set(def.ddbKey, target);
+      else badLinks.push(`${def.name} (${def.ddbKey}) -> ${link[def.ddbKey]}`);
     }
+    loaded[db] = existing;
+  }
+  if (badLinks.length) throw new Error(`Link decisions name pages that are not rows of the matching database: ${badLinks.join(", ")}`);
+
+  for (const db of ORDER) {
+    const dsId = ids.dataSources[db];
+    const existing = loaded[db];
+    const aliasAdds = new Map(); // page id -> {page, keys}: one DDB Aliases write per page, from the snapshot text plus every new key
     rowIds[db] = new Map([...existing].map(([k, p]) => [k, p.id]));
     report.created[db] = report.updated[db] = report.unchanged[db] = 0;
     for (const def of parsed.definitions[db]) {
@@ -83,8 +96,8 @@ export async function importCharacter(notion, { character, envelope, now = new D
         continue;
       }
       if (!keysOf(have).includes(def.ddbKey)) { // linked by decision: remember the key on the row
-        const aliases = [...keysOf(have).slice(1), def.ddbKey].join(" ");
-        await write(() => notion.pages.update({ page_id: have.id, properties: { "DDB Aliases": { rich_text: toRichTextChunks(aliases) } } }));
+        if (!aliasAdds.has(have.id)) aliasAdds.set(have.id, { page: have, keys: [] });
+        aliasAdds.get(have.id).keys.push(def.ddbKey);
       }
       const want = rowProps(db, def, rowId, null);
       delete want["DDB Key"]; // the row may know this definition by an alias; its own key stays
@@ -103,6 +116,11 @@ export async function importCharacter(notion, { character, envelope, now = new D
         if (changed.includes("DDB Hash")) await writeJson(notion, have.id, def.raw, { heading: "DDB definition" });
       });
       report.updated[db]++;
+    }
+    for (const { page, keys } of aliasAdds.values()) {
+      const have = String(plainValue(page.properties["DDB Aliases"]) || "").split(/\s+/).filter(Boolean);
+      const aliases = [...new Set([...have, ...keys])].join(" ");
+      await write(() => notion.pages.update({ page_id: page.id, properties: { "DDB Aliases": { rich_text: toRichTextChunks(aliases) } } }));
     }
   }
 

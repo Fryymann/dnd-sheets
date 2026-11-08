@@ -127,3 +127,38 @@ test("decisions.link points the definition at the named row and records the key 
   assert.ok(textOf(n.pagesById.get(smite.id), "DDB Aliases").split(/\s+/).includes(key));
   assert.ok(n.pagesById.get("char-toki").properties.Spells.relation.some((x) => x.id === smite.id));
 });
+
+test("a link naming a page that is not a row of that database refuses before any write", async () => {
+  const n = setup();
+  await importCharacter(n, { character, envelope: envelope(), now, ids });
+  const smite = rowByName(n, ids.dataSources.spells, "Divine Smite");
+  const key = textOf(smite, "DDB Key");
+  const start = n.writes().length;
+  await assert.rejects(importCharacter(n, { character, envelope: envelope(), now, ids, decisions: { link: { [key]: "no-such-page" } }, nearMatchKeys: [key] }), (e) => e.message.includes(key) && e.message.includes("no-such-page"));
+  const feat = rowsIn(n, "ds-feats")[0]; // a real page, but in the wrong database
+  await assert.rejects(importCharacter(n, { character, envelope: envelope(), now, ids, decisions: { link: { [key]: feat.id } } }), /Divine Smite/);
+  assert.equal(n.writes().length, start);
+});
+
+test("a link id pasted without dashes still links", async () => {
+  const n = setup();
+  await importCharacter(n, { character, envelope: envelope(), now, ids });
+  const smite = rowByName(n, ids.dataSources.spells, "Divine Smite");
+  const key = textOf(smite, "DDB Key");
+  await n.pages.update({ page_id: smite.id, properties: { "DDB Key": rt("spells|old") } });
+  const before = rowsIn(n, "ds-spells").length;
+  await importCharacter(n, { character, envelope: envelope(), now, ids, decisions: { link: { [key]: smite.id.replace(/-/g, "").toUpperCase() } }, nearMatchKeys: [key] });
+  assert.equal(rowsIn(n, "ds-spells").length, before);
+  assert.ok(textOf(n.pagesById.get(smite.id), "DDB Aliases").split(/\s+/).includes(key));
+});
+
+test("two definitions linked to one row both end up in its DDB Aliases, keeping existing ones", async () => {
+  const n = setup();
+  await importCharacter(n, { character, envelope: envelope(), now, ids });
+  const [a, b, c] = parseExport(envelope()).definitions.spells.map((d) => d.ddbKey);
+  const rowA = rowsIn(n, "ds-spells").find((p) => textOf(p, "DDB Key") === a);
+  await n.pages.update({ page_id: rowA.id, properties: { "DDB Key": rt(""), "DDB Aliases": rt("spells|prior") } });
+  await importCharacter(n, { character, envelope: envelope(), now, ids, decisions: { link: { [a]: rowA.id, [b]: rowA.id, [c]: rowA.id } }, nearMatchKeys: [a, b, c] });
+  const aliases = textOf(n.pagesById.get(rowA.id), "DDB Aliases").split(/\s+/).sort();
+  assert.deepEqual(aliases, ["spells|prior", a, b, c].sort());
+});
