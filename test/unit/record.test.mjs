@@ -122,3 +122,28 @@ test("loadDecisions checks the schema and the slug", () => {
   assert.equal(loadDecisions({ schema: "sync-decisions/1", slug: "toki" }, "toki").slug, "toki");
   assert.equal(loadDecisions({ schema: "sync-decisions/1" }, null).schema, "sync-decisions/1");
 });
+
+test("an object or array answer recorded twice appends once, whatever the key order", async () => {
+  const n = await setup();
+  const a1 = { kind: "conflict", key: "hp", answer: { keep: "ddb", detail: [1, { x: 1, y: 2 }] }, reason: "r" };
+  const a2 = { kind: "conflict", key: "hp", answer: { detail: [1, { y: 2, x: 1 }], keep: "ddb" }, reason: "r" };
+  await recordDecisions(n, { buildId: "build-1", rowPageIds, decisions: { character: [a1] }, now });
+  const start = n.writes().length;
+  const r = await recordDecisions(n, { buildId: "build-1", rowPageIds, decisions: { character: [a1, a2] }, now });
+  assert.equal(r.character, 0);
+  assert.equal(n.writes().length, start);
+  assert.equal((await readJson(n, "build-1")).custom.syncDecisions.length, 1);
+});
+
+test("a Sync Decisions value that is not a JSON list stops everything before any write, naming the row", async () => {
+  const n = await setup();
+  n.seedPage("row-bad", { data_source_id: "ds-features" }, { Name: { title: [{ text: { content: "Odd Row" } }] }, "Sync Decisions": rt("{not json") });
+  n.seedPage("row-obj", { data_source_id: "ds-features" }, { Name: { title: [{ text: { content: "Obj Row" } }] }, "Sync Decisions": rt('{"kind":"accepted"}') });
+  for (const id of ["row-bad", "row-obj"]) {
+    const start = n.writes().length;
+    await assert.rejects(() => recordDecisions(n, { buildId: "build-1", rowPageIds: { ...rowPageIds, "k:bad": id }, decisions: { acceptChanged: [{ ddbKey: "k:b", hash: "h" }, { ddbKey: "k:bad", hash: "h" }] }, now }),
+      (e) => e.message.includes(id === "row-bad" ? "Odd Row" : "Obj Row") && e.message.includes(id) && e.message.includes("ds-features"));
+    assert.equal(n.writes().length, start);
+  }
+  assert.equal(textOf(n, "row-bad", "Sync Decisions"), "{not json");
+});

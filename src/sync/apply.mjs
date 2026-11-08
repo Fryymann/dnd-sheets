@@ -2,7 +2,7 @@
 // the notion client it is given; scripts/sync-apply.mjs reads the files and writes the config and the report.
 import { importCharacter } from "../import/import.mjs";
 import { loadPlan, loadRows } from "./load.mjs";
-import { loadDecisions, recordDecisions, linkHashes } from "./record.mjs";
+import { loadDecisions, recordDecisions, linkHashes, validateDecisions } from "./record.mjs";
 
 const bare = (id) => String(id || "").replace(/-/g, "").toLowerCase();
 
@@ -26,6 +26,7 @@ export async function applySync(notion, { slug, config, envelope, ids, decisions
     throw new Error(`The export belongs to Characters row ${identity.pageId}, but characters/${slug}.json is for ${config.notion.character}. Nothing was changed.`);
   }
 
+  validateDecisions(dec, { parsed, rowsByDb });
   const nearMatchKeys = plan.rows.nearMatch.map((n) => n.ddbKey);
   const report = await importCharacter(notion, { character: config, envelope, ids, dryRun, now, decisions: dec, nearMatchKeys });
 

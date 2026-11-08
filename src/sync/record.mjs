@@ -4,6 +4,7 @@ import { readJson, writeJson, toRichTextChunks } from "../notion/pages.mjs";
 import { hashOf, plainValue } from "../import/rows.mjs";
 
 export const SHEET_SUPPORT = ["Unreviewed", "Nothing needed", "Resource", "Per-turn pool", "Module candidate", "Module built"];
+export const CHARACTER_KINDS = ["conflict", "ddb-mismatch"];
 const PLAN_DBS = ["classes", "species", "feats", "subclasses", "features", "backgrounds", "spells", "items"];
 const bare = (id) => String(id).replace(/-/g, "").toLowerCase();
 
@@ -34,11 +35,38 @@ export function linkHashes({ parsed, rowsByDb, decisions }) {
 }
 
 const sameRow = (a, b) => a.kind === b.kind && (a.hash ?? null) === (b.hash ?? null) && (a.otherKey ?? null) === (b.otherKey ?? null);
-const sameChar = (a, b) => ["kind", "key", "answer", "reason"].every((f) => (a[f] ?? null) === (b[f] ?? null));
+const canon = (v) => JSON.stringify(v ?? null, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
+const sameChar = (a, b) => canon(["kind", "key", "answer", "reason"].map((f) => a[f])) === canon(["kind", "key", "answer", "reason"].map((f) => b[f]));
 
-function parseList(text) {
-  if (!text) return [];
-  try { const v = JSON.parse(text); return Array.isArray(v) ? v : []; } catch { return []; }
+// Empty text is an empty list. Anything else must be a JSON array: replacing text we cannot read would lose decisions.
+function parseList(text, page) {
+  if (!text || !String(text).trim()) return [];
+  let v;
+  try { v = JSON.parse(text); } catch { v = null; }
+  if (!Array.isArray(v)) {
+    const name = plainValue(page.properties.Name) || page.id;
+    const db = (page.parent && (page.parent.data_source_id || page.parent.database_id)) || "unknown database";
+    throw new Error(`The Sync Decisions of "${name}" (${page.id}, database ${db}) is not a JSON list, so it was not changed. Fix or clear it in Notion first. Nothing was written.`);
+  }
+  return v;
+}
+
+/** Refuses a decisions file that names keys nobody knows, before anything is written. Lists every bad entry. */
+export function validateDecisions(decisions, { parsed, rowsByDb }) {
+  const d = decisions || {};
+  const defs = new Set(), reviewable = new Set(), rows = new Set();
+  for (const [db, list] of Object.entries(parsed.definitions)) for (const x of list || []) { defs.add(x.ddbKey); if (db === "features" || db === "feats") reviewable.add(x.ddbKey); }
+  for (const [db, list] of Object.entries(rowsByDb || {})) for (const r of list) for (const k of r.keys || []) { rows.add(k); if (db === "features" || db === "feats") reviewable.add(k); }
+  const known = (k) => defs.has(k) || rows.has(k);
+  const bad = [];
+  const need = (where, k, ok = known) => { if (!ok(k)) bad.push(`${where}: ${k}`); };
+  for (const k of Object.keys(d.link || {})) need("link", k);
+  for (const x of d.separate || []) { need("separate", x.ddbKey); need("separate (otherKey)", x.otherKey); }
+  for (const x of d.acceptChanged || []) need("acceptChanged", x.ddbKey);
+  for (const x of d.declineChanged || []) need("declineChanged", x.ddbKey);
+  for (const k of Object.keys(d.review || {})) need("review (must be a Feature or Feat)", k, (y) => reviewable.has(y));
+  for (const a of d.character || []) if (!CHARACTER_KINDS.includes(a.kind)) bad.push(`character kind: ${a.kind}`);
+  if (bad.length) throw new Error(["The decisions file has entries that match nothing, so nothing was written:", ...bad.map((b) => `- ${b}`)].join("\n"));
 }
 
 /**
@@ -86,7 +114,7 @@ export async function recordDecisions(notion, { buildId, rowPageIds, decisions, 
   const rowWrites = [];
   for (const [pageId, entries] of wanted) {
     const page = await notion.pages.retrieve({ page_id: pageId });
-    const have = parseList(plainValue(page.properties["Sync Decisions"]));
+    const have = parseList(plainValue(page.properties["Sync Decisions"]), page);
     const add = [];
     for (const e of entries) if (![...have, ...add].some((x) => sameRow(x, e))) add.push(e);
     if (add.length) rowWrites.push({ pageId, list: [...have, ...add] });

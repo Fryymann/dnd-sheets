@@ -35,16 +35,36 @@ async function imported({ withUrl = true } = {}) {
 }
 const apply = (n, over = {}) => applySync(n, { slug: "toki", config: character, envelope: envelope(), ids, now, ...over, decisions: over.decisions ? { schema: "sync-decisions/1", slug: "toki", ...over.decisions } : null });
 
+// An export that WOULD write if the import ran: Smite changed, with the change accepted.
+const writing = () => {
+  const def = parseExport(smiteChanged()).definitions.spells.find((d) => d.name === "Divine Smite");
+  return { envelope: smiteChanged(), decisions: { acceptChanged: [{ ddbKey: def.ddbKey, hash: hashOf(def.raw) }] } };
+};
+
 test("refuses when the export is not matched to a Characters row by DDB ID, before any write", async () => {
   const n = await imported({ withUrl: false });
   const start = n.writes().length;
-  await assert.rejects(() => apply(n, {}), /new-character/);
+  await assert.rejects(() => apply(n, writing()), /new-character/);
   assert.equal(n.writes().length, start);
 });
 
-test("refuses when the matched row is not the config's character", async () => {
+test("refuses when the matched row is not the config's character, before any write", async () => {
   const n = await imported();
-  await assert.rejects(() => apply(n, { config: { ...character, notion: { character: "other" } } }), /other|char-toki/);
+  const start = n.writes().length;
+  await assert.rejects(() => apply(n, { ...writing(), config: { ...character, notion: { character: "other" } } }), /other|char-toki/);
+  assert.equal(n.writes().length, start);
+});
+
+test("a decisions file naming unknown keys is refused before any write, listing every bad entry (dry run too)", async () => {
+  const n = await imported();
+  const w = writing();
+  const bad = { ...w.decisions, link: { "nope|1": "x" }, separate: [{ ddbKey: "nope|2", otherKey: "nope|3" }], declineChanged: [{ ddbKey: "nope|4", hash: "h" }],
+    review: { [w.decisions.acceptChanged[0].ddbKey]: "Resource" }, character: [{ kind: "bogus", key: "k", answer: 1, reason: "r" }] };
+  for (const dryRun of [false, true]) {
+    const start = n.writes().length;
+    await assert.rejects(() => apply(n, { envelope: w.envelope, decisions: bad, dryRun }), (e) => ["link: nope|1", "separate: nope|2", "separate (otherKey): nope|3", "declineChanged: nope|4", "review (must be a Feature or Feat)", "character kind: bogus"].every((s) => e.message.includes(s)));
+    assert.equal(n.writes().length, start);
+  }
 });
 
 test("accepted change: import updates the row, then the decision is recorded with its hash", async () => {
