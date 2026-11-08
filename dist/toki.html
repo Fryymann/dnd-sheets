@@ -611,8 +611,8 @@ const acDex = () => B.ac.dex === "none" || !B.ac.dex ? 0 : B.ac.dex === "max2" ?
 const acTotal = () => armorOn() ? B.ac.base + sumParts(B.ac.parts) + acDex() : 10 + M("DEX") + sumParts(B.ac.parts);
 const acNoteTxt = () => (armorOn() ? B.ac.armor + " " + B.ac.base : "No armor: 10 + DEX") + " " + (B.ac.parts||[]).map(p => sgn(p.v) + " " + p.src).join(", ");
 const spellMod = () => M(B.spellcasting.ability);
-const spellDC = () => 8 + B.prof + spellMod();
-const spellAtk = () => B.prof + spellMod();
+const spellDC = () => 8 + B.prof + spellMod() + (B.spellcasting.dcBonus || 0);
+const spellAtk = () => B.prof + spellMod() + (B.spellcasting.attackBonus || 0);
 const atkHit = (w) => M(w.ability) + B.prof + (w.magic||0);
 const atkDmgBonus = (w) => M(w.ability) + (w.magic||0) + (w.dmgBonus||0);
 function dmgFormula(w, dice){ const b = atkDmgBonus(w); const d = dice || w.dmg; return /d/.test(d) ? d + (b ? sgn(b) : "") : String(parseInt(d,10) + b); }

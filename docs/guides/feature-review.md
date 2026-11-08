@@ -53,8 +53,12 @@ apply writes them.
 - **Soulknife psionic energy dice (Dyp): Resource or Module candidate.** Counted dice that reset on rests are a
   Resource; if spending them changes what the character can do, it is a module. Decide with Ian.
 
-Expected but unconfirmed first candidates: Dyp's Cunning Strike and Soulknife dice, and any Order of Scribes feature
-that tracks state. Confirm them from the real run.
+Expected but unconfirmed first candidates: Dyp's Cunning Strike and Soulknife dice. Confirm them from the real run.
+
+Bjorn's run (2026-11-08) settled the Order of Scribes: **Manifest Mind** and **One with the Word** are Module
+candidates (the manifested mind is tracked state; casting from its space and dismissing it to absorb damage depend on
+it), and the Wizard's **Spellcasting** row carries the spellbook Module candidate. Awakened Spellbook, Master Scrivener,
+Arcane Recovery and Signature Spells are Resources.
 
 ## From candidate to design
 

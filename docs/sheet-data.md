@@ -45,8 +45,8 @@ Later wins:
 | `skills` | `{Skill: rank}`, rank 0.5 (half), 1 (proficient) or 2 (expertise). Skills not listed are rank 0. |
 | `ac` | `{armor, armorItem, base, dex: "full"|"max2"|"none", parts: [{src, v}]}` — base value and parts; the sheet totals it. |
 | `initiative` | Bonuses `[{src, v}]` on top of DEX; optional `initiativeNote`. |
-| `speed`, `hp`, `senses`, `defenses`, `training` | As on the prototype sheets. `hp.dice` is `[{die, n}]` per class. |
-| `spellcasting` | `{ability, slots: [n1, n2, …], pact?: {count, level}}`. `slots` are regular slots only. `pact` is Warlock Pact Magic: `count` slots, all of `level`; absent for non-Warlocks. Either kind can cast any of the character's spells: a pact slot casts any spell of `level` or lower, always at `level`, and returns on a Short or Long Rest. |
+| `speed`, `hp`, `senses`, `defenses`, `training` | As on the prototype sheets. `hp.dice` is `[{die, n}]` per class. `defenses` (`{immunities, resistances}`) comes from DDB `immunity` and `resistance` modifiers, a restriction kept in brackets; a `custom.fixes` entry still replaces it. |
+| `spellcasting` | `{ability, slots: [n1, n2, …], attackBonus?, dcBonus?, pact?: {count, level}}`. `attackBonus` and `dcBonus` are added to the spell attack bonus and save DC; they come from DDB `bonus` modifiers (`spell-attacks`, `spell-save-dc`, and the `<class>-` forms for a class the character has) and are absent when 0. `slots` are regular slots only. `pact` is Warlock Pact Magic: `count` slots, all of `level`; absent for non-Warlocks. Either kind can cast any of the character's spells: a pact slot casts any spell of `level` or lower, always at `level`, and returns on a Short or Long Rest. |
 | `resources` | `[{id, name, max, reset, srRegain?, type?: "pool"}]`; `reset` SR or LR resets on rests, anything else ("Consumable", "7 days") is shown as text. |
 | `effects` | Toggles that gate entries, e.g. Jump: `[{id, name, duration, note, castHint?}]`. |
 | `currency`, `inventory` | Starting coins (the sheet then keeps them in state); items `{name, qty, wt, canEq, eq, magic, rarity, note}`. |

@@ -177,6 +177,11 @@ Ian to check against the DDB sheet (the export does not carry DDB's computed tot
 - regular slots and pact slots (count and level);
 - attacks (to hit and damage) and resources with their maximums.
 
+DDB does not wire every item or feature into its own totals. The compile adds what DDB records as modifiers or limited
+uses: spell attack and save DC bonuses (`spellcasting.attackBonus`, `dcBonus`; a `<class>-` bonus only for a class the
+character has), resistances and immunities (`defenses`), and feat, species or background spells cast without a slot
+(a `<spell>-free` resource and `spell.free`). So a sheet number above DDB's can be the correct one; check the rules.
+
 Each mismatch is fixed in code or data, or recorded as Ian's decision (`character` entry of kind `ddb-mismatch`, with
 a reason). Prepared spells are excluded: a prepared caster's sheet lists every spell it has, and that is not a
 mismatch. Do not build or publish a sheet from this step without Ian's explicit OK.
@@ -203,5 +208,7 @@ rows are still Unreviewed, so review items not offered this time are not lost.
   full list) on every import. The write is correct; it is only not skipped.
 - `scripts/import.mjs` is the unguided path: it does not check near-matches (it prints a warning saying so). Use the
   skill.
+- `saveBonuses` is not compiled from DDB: a `saving-throws` bonus (Toki's +1 from an item) reaches the sheet only
+  through a carried `custom.fixes` entry. Item spells with charges are not free casts either (one shared pool).
 - Conflict answers are keyed by entry key only, so an answer about `act:x` also covers a later, different conflict on
   `act:x`.

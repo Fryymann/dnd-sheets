@@ -146,6 +146,14 @@ export function compile({ build, rows, character, now = new Date() }) {
   }
   const casterClass = (ddb.classes || []).map((k) => row(k.key)).find((r) => r && r.raw.spellCastingAbilityId);
   const STAT = { 1: "STR", 2: "DEX", 3: "CON", 4: "INT", 5: "WIS", 6: "CHA" };
+  // Item and feature bonuses DDB gives as modifiers: "spell-attacks" counts for every class, "<class>-spell-attacks"
+  // only for a class the character has (a Bloodwell Vial on a Wizard adds nothing).
+  const classSlugs = new Set((ddb.classes || []).map((k) => slug(k.name)));
+  const spellBonus = (what) => (ddb.bonuses || []).filter((b) => {
+    const m = new RegExp(`^(?:(.+)-)?${what}$`).exec(b.subType || "");
+    return m && (!m[1] || classSlugs.has(m[1]));
+  }).reduce((t, b) => t + b.value, 0);
+  const attackBonus = spellBonus("spell-attacks"), dcBonus = spellBonus("spell-save-dc");
   const training = { armor: [], weapons: [], tools: [], languages: (ddb.training && ddb.training.languages) || [] };
   for (const p of (ddb.training && ddb.training.proficiencies) || []) {
     if (/armor|shields/i.test(p)) training.armor.push(p); else if (/weapon/i.test(p)) training.weapons.push(p); else training.tools.push(p);
@@ -157,9 +165,10 @@ export function compile({ build, rows, character, now = new Date() }) {
     abilities: { ...ddb.abilities }, prof: ddb.prof, saveProf: [...(ddb.saveProf || [])], saveBonuses: [], skills: { ...(ddb.skills || {}) },
     ac, initiative: (ddb.bonuses || []).filter((b) => b.subType === "initiative").map((b) => ({ src: b.src || "Bonus", v: b.value })),
     speed: { ...ddb.speed }, hp: { max: ddb.hp.max, hitDie: (ddb.classes[0] || {}).hitDie, hitDice: ddb.identity.level, dice: ddb.hp.dice },
-    senses: (ddb.senses || []).map((s) => `${s.type} ${s.ft} ft.`), defenses: { immunities: [], resistances: [] },
+    senses: (ddb.senses || []).map((s) => `${s.type} ${s.ft} ft.`), defenses: { immunities: [...((ddb.defenses && ddb.defenses.immunities) || [])], resistances: [...((ddb.defenses && ddb.defenses.resistances) || [])] },
     training: Object.fromEntries(Object.entries(training).map(([k, v]) => [k, v.join(", ")])),
-    spellcasting: { ability: casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null, slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}) },
+    spellcasting: { ability: casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null, slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}),
+      ...(attackBonus ? { attackBonus } : {}), ...(dcBonus ? { dcBonus } : {}) },
     resources: (ddb.actions || []).filter((a) => a.limitedUse && a.limitedUse.max).map((a) => ({ id: slug(a.name), name: a.name, max: a.limitedUse.max, reset: ["SR", "LR", "Day"].includes(a.limitedUse.reset) ? a.limitedUse.reset : "Special" })),
     effects: [], attacksPerAction: (ddb.features || []).some((f) => /^extra attack/i.test(nameOf(f.key) || "")) ? 2 : 1,
     currency: { ...ddb.currency },
@@ -182,6 +191,15 @@ export function compile({ build, rows, character, now = new Date() }) {
       if (canon(now) !== canon(f.ddbWas)) warnings.push({ code: "stale-fix", key: f.path, message: `${f.path}: DDB now says ${JSON.stringify(now)} (it said ${JSON.stringify(f.ddbWas)} when this fix was made); the sheet still uses ${JSON.stringify(f.value)}. Check it and update or remove the fix.` });
     }
     setPath(sheet, f.path, f.value);
+  }
+  // Free casts DDB records on a spell (Fey Touched's Misty Step, once per long rest): a resource and spell.free,
+  // unless an override already gave the spell its own. After the fixes, so a carried resources fix cannot drop one.
+  for (const s of ddb.spells || []) {
+    const e = s.free && sheet.entries.find((x) => x.kind === "spell" && x.ddbKey === s.key);
+    if (!e || e.spell.free) continue;
+    const id = `${e.key.slice("spell:".length)}-free`;
+    if (!sheet.resources.some((r) => r.id === id)) sheet.resources.push({ id, name: `Free ${e.name}`, max: s.free.max, reset: s.free.reset });
+    e.spell.free = id;
   }
 
   const v = validate("sheet-data/1", sheet);

@@ -184,6 +184,14 @@
             "type": "integer"
           }
         },
+        "attackBonus": {
+          "type": "integer",
+          "description": "Added to the spell attack bonus (items such as a Wand of the War Mage). Absent when 0."
+        },
+        "dcBonus": {
+          "type": "integer",
+          "description": "Added to the spell save DC (items such as an Arcane Grimoire). Absent when 0."
+        },
         "pact": {
           "type": "object",
           "description": "Warlock Pact Magic slots: count slots, all of one level. Absent for non-Warlocks.",

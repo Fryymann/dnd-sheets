@@ -168,7 +168,7 @@ export function parseExport(envelope) {
 
   // ---- spells ----
   const spells = new Map();
-  function addSpell(entry, source) {
+  function addSpell(entry, source, group = "class") {
     const d = entry.definition;
     if (!d || !d.definitionKey) return;
     const sd = add("spells", d, {
@@ -176,9 +176,18 @@ export function parseExport(envelope) {
       concentration: !!d.concentration, ritual: !!d.ritual, timing: timingOf(d.activation), classes: [],
     });
     if (/^[A-Z]/.test(source) && !sd.props.classes.includes(source) && c.classes.some((k) => k.definition.name === source)) sd.props.classes.push(source);
+    const free = freeCast(entry, group);
     const prev = spells.get(sd.ddbKey);
-    if (prev) { prev.alwaysPrepared = prev.alwaysPrepared || !!entry.alwaysPrepared; return; }
-    spells.set(sd.ddbKey, { key: sd.ddbKey, source, prepared: !!entry.prepared, alwaysPrepared: !!entry.alwaysPrepared });
+    if (prev) { prev.alwaysPrepared = prev.alwaysPrepared || !!entry.alwaysPrepared; if (free && !prev.free) prev.free = free; return; }
+    spells.set(sd.ddbKey, { key: sd.ddbKey, source, prepared: !!entry.prepared, alwaysPrepared: !!entry.alwaysPrepared, ...(free ? { free } : {}) });
+  }
+  // A spell a feat, species or background lets the character cast without a slot, a counted number of times
+  // (Fey Touched's Misty Step: once per long rest). Item spells are left out: their charges are usually one shared pool.
+  function freeCast(entry, group) {
+    const lu = entry.limitedUse;
+    if (entry.usesSpellSlot !== false || !lu || !["feat", "race", "background"].includes(group)) return null;
+    const max = (lu.maxUses || 0) + (lu.useProficiencyBonus ? prof : 0);
+    return max > 0 ? { max, reset: RESET[lu.resetType] || "Special" } : null;
   }
   // Which class owns a class-group spell: the class whose feature granted it, directly or through a chosen class option.
   const ownerOfFeature = new Map();
@@ -194,7 +203,7 @@ export function parseExport(envelope) {
       let source = group[0].toUpperCase() + group.slice(1);
       if (group === "feat") { const f = featById.get(s.componentId); if (f) source = "Feat: " + f.name; }
       if (group === "class") source = classSource(s.componentId);
-      addSpell(s, source);
+      addSpell(s, source, group);
     }
   }
 
@@ -231,6 +240,10 @@ export function parseExport(envelope) {
   };
   const masteries = profNames("weapon-mastery");
   const bonuses = by("bonus").filter((m) => typeof (m.fixedValue ?? m.value) === "number").map((m) => ({ subType: m.subType, value: m.fixedValue ?? m.value, src: m.friendlyTypeName || null, componentId: m.componentId }));
+  // A restriction ("while in your Aura of Protection.") is kept as a note, since the defense applies only then.
+  const defenseList = (type) => [...new Set(by(type).filter((m) => m.friendlySubtypeName)
+    .map((m) => m.friendlySubtypeName + (m.restriction ? ` (${m.restriction.trim().replace(/\.$/, "")})` : "")))];
+  const defenses = { resistances: defenseList("resistance"), immunities: defenseList("immunity") };
   const senses = mods.filter((m) => m.type === "set-base" || m.type === "sense").filter((m) => /vision|sight|tremorsense/.test(m.subType || "")).map((m) => ({ type: m.friendlySubtypeName || m.subType, ft: m.fixedValue ?? m.value }));
 
   // ---- HP, speed, slots ----
@@ -266,7 +279,7 @@ export function parseExport(envelope) {
       classLine: classes.map((k) => `${k.name} ${k.level}${k.subclass ? " (" + k.subclass + ")" : ""}`).join(" · "),
       xp: c.currentXp || 0, age: c.age ?? "", height: c.height ?? "", weight: c.weight ?? "", eyes: c.eyes ?? "", hair: c.hair ?? "", skin: c.skin ?? "", gender: c.gender ?? "", faith: c.faith ?? "",
     },
-    abilities, prof, classes, hp, speed, saveProf, skills, training, masteries, bonuses, senses, slots, pact,
+    abilities, prof, classes, hp, speed, saveProf, skills, training, masteries, bonuses, senses, defenses, slots, pact,
     spells: [...spells.values()], items, feats, features, lockedFeatures, creatures,
     background: background ? { key: background.ddbKey } : null,
     species: { key: sp.ddbKey },

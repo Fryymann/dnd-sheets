@@ -1,0 +1,14 @@
+{
+  "slug": "bjorn",
+  "name": "Bjorn Flabberhammer",
+  "title": "Bjorn Flabberhammer Sheet",
+  "mode": "live",
+  "modules": [],
+  "notion": {
+    "character": "1f7fe8ec-ae8f-80af-bd5e-cd5316d5a26a",
+    "state": "412fe8ec-ae8f-8181-9acc-c9577dcc2529",
+    "plays": "412fe8ec-ae8f-81f0-b336-cdd2d58faec0",
+    "characterBuild": "412fe8ec-ae8f-8136-ae0d-f25f17deec37",
+    "sheetData": "412fe8ec-ae8f-81cc-b24f-e30eeeca30a7"
+  }
+}

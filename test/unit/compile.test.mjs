@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compile } from "../../src/compile/compile.mjs";
+import { entryKey } from "../../src/compile/keys.mjs";
 import { parseExport } from "../../src/ddb/parse-export.mjs";
 import { planMigration, buildIndex } from "../../src/import/migrate.mjs";
 import { validate } from "../../src/schema/validate.mjs";
@@ -153,4 +154,41 @@ test("locked features never appear in entries or features", () => {
   assert.ok(!withLocked.entries.some((e) => lockedKeys.has(e.ddbKey)));
   assert.deepEqual(withLocked.entries, without.entries);
   assert.deepEqual(withLocked.features, without.features);
+});
+
+test("ddb.defenses become defenses; an older ddb without them compiles to empty lists; a fix still wins", () => {
+  const noFixes = () => ({ ...custom(), fixes: [] });
+  const runNoFixes = (ddb) => compile({ build: { schema: "character-build/1", ddb, custom: noFixes() }, rows, character, now });
+  const sd = runNoFixes({ ...parsed.ddb, defenses: { resistances: ["Poison"], immunities: ["Charmed"] } });
+  assert.deepEqual(sd.defenses, { resistances: ["Poison"], immunities: ["Charmed"] });
+  assert.deepEqual(runNoFixes({ ...parsed.ddb, defenses: undefined }).defenses, { resistances: [], immunities: [] });
+  assert.deepEqual(runDdb({ ...parsed.ddb, defenses: { resistances: ["Poison"], immunities: [] } }).defenses, proto.defenses); // Toki's carried fix
+});
+
+test("spell attack and save DC bonuses: generic ones and the character's own class count, another class's do not", () => {
+  const bonuses = [...parsed.ddb.bonuses,
+    { subType: "spell-attacks", value: 1 }, { subType: "paladin-spell-attacks", value: 1 }, { subType: "paladin-spell-save-dc", value: 1 },
+    { subType: "sorcerer-spell-attacks", value: 1 }, { subType: "sorcerer-spell-save-dc", value: 1 }];
+  const sd = runDdb({ ...parsed.ddb, bonuses });
+  assert.equal(sd.spellcasting.attackBonus, 2);
+  assert.equal(sd.spellcasting.dcBonus, 1);
+  assert.deepEqual(validate("sheet-data/1", sd), { ok: true });
+  const none = run();
+  assert.ok(!("attackBonus" in none.spellcasting) && !("dcBonus" in none.spellcasting));
+});
+
+test("a free-cast spell gets a resource and spell.free; an override's own free is kept; a resources fix does not drop it", () => {
+  const key = parsed.ddb.spells[0].key;
+  const name = rows[key].name;
+  const id = `${entryKey("spell", name).slice("spell:".length)}-free`;
+  const ddb = { ...parsed.ddb, spells: parsed.ddb.spells.map((s, i) => (i ? s : { ...s, free: { max: 1, reset: "LR" } })) };
+  const sd = runDdb(ddb); // Toki's custom replaces resources with a fix
+  assert.deepEqual(sd.resources.find((r) => r.id === id), { id, name: `Free ${name}`, max: 1, reset: "LR" });
+  assert.equal(sd.entries.find((e) => e.ddbKey === key).spell.free, id);
+  assert.deepEqual(validate("sheet-data/1", sd), { ok: true });
+  const c = custom(); c.overrides[entryKey("spell", name)] = { spell: { free: "my-pool" } };
+  const own = compile({ build: { schema: "character-build/1", ddb, custom: c }, rows, character, now });
+  assert.equal(own.entries.find((e) => e.ddbKey === key).spell.free, "my-pool");
+  assert.ok(!own.resources.some((r) => r.id === id));
+  assert.deepEqual(run().resources, runDdb(parsed.ddb).resources); // no free spells, nothing added
 });

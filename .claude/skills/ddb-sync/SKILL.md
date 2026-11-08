@@ -62,7 +62,8 @@ Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scra
    A refusal about the decisions file ("...so nothing was written:", "Near-match definitions need a link or separate
    decision first:", "acceptChanged names a hash that is not this export's definition") means fix the decisions file
    (or re-plan), not the code. "Run node scripts/setup-notion.mjs first" means the Notion schema is behind: ask Ian
-   before running it. A relation over 100 rows is a real limit: stop and tell Ian.
+   before running it. A relation over 100 rows is a real limit: stop and tell Ian. In a dry run, "no row yet for"
+   lists review keys whose rows the apply will create; the real apply re-reads rows before recording, so that is fine.
 9. **Apply.** `node scripts/sync-apply.mjs <slug> <export.json> <run>-decisions.json`. It imports, records the answers
    and writes `docs/imports/<date>-<slug>.md` (a re-run the same day appends a "Re-run" section).
 10. **Compile.** `node scripts/compile.mjs <slug>`. Report entry count and warnings. For a new character it also

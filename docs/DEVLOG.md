@@ -6,7 +6,19 @@ Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](
 
 ---
 
-## 2026-11-08: guided DDB sync (Clyde)
+## 2026-11-08: Bjorn synced, first live run of the sync (Clyde)
+
+- **Notion schema and re-hash applied** with Ian's OK: `setup-notion.mjs` (additions only, `notion-ids.json`
+  unchanged), then `rehash-rows.mjs` (159 checked, 28 rewritten, 0 skipped). Toki and Bob re-plan clean.
+- **Bjorn** (Wizard 13, Order of Scribes): matched by DDB ID; slug `bjorn`; 143 rows created, 5 spells gained Wizard in
+  `Classes`; no near-matches, changed rows or conflicts. 34 Sheet Support values (3 Module candidate, 8 Resource,
+  23 Nothing needed). Compiled: 93 entries, 0 warnings. Report: `docs/imports/2026-11-08-bjorn.md`.
+- **Matches-DDB found three engine gaps, fixed** (Ian: DDB doesn't wire every item into its formulas; that is our job):
+  item spell bonuses (`spellcasting.attackBonus` / `dcBonus`, sheet adds them), `defenses` from DDB modifiers (was
+  always empty), and free casts from feat, species or background spells (`<spell>-free` resource, `spell.free`).
+  All additive to `sheet-data/1`. Toki (free Healing Word, his aura immunity) and Dyp (free Faerie Fire and Darkness,
+  poison resistance) pick these up on their next sync; Toki's carried `defenses` fix still wins.
+- **Still open:** `saveBonuses` is not compiled (Toki's item +1 lives in a fix); Dyp's sync.
 
 ### What was built
 

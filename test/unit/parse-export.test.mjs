@@ -202,3 +202,18 @@ test("Toki: active feature keys are unchanged from before locked features (hardc
   const before = ["class-feature:10292281","class-feature:10292282","class-feature:10292283","class-feature:10292284","class-feature:10292285","class-feature:10292286","class-feature:10292287","class-feature:10292288","class-feature:10292289","class-feature:10292290","class-feature:10292291","class-feature:10292292","class-feature:10292293","class-feature:10292294","class-feature:10292295","class-feature:10292296","class-feature:10292297","class-feature:10292298","class-feature:10292703","class-feature:10292704","class-feature:10292705","racial-trait:13856143","racial-trait:13856144","racial-trait:13856145","racial-trait:13856146","racial-trait:13856147","racial-trait:13856148","racial-trait:13856149","racial-trait:13856150"];
   assert.deepEqual(toki.ddb.features.map((f) => f.key).sort(), before);
 });
+
+test("resistance and immunity modifiers become ddb.defenses, with a restriction kept as a note", () => {
+  const bjorn = parseExport(load("bjorn-2026-11-08"));
+  assert.deepEqual(bjorn.ddb.defenses, { resistances: ["Poison"], immunities: [] });
+  const t = parseExport(load("toki-2026-11-08"));
+  assert.deepEqual(t.ddb.defenses.immunities, ["Frightened (while in your Aura of Protection)"]);
+});
+
+test("a feat spell cast without a slot a limited number of times carries free: {max, reset}; other spells do not", () => {
+  const bjorn = parseExport(load("bjorn-2026-11-08"));
+  const byName = (n) => bjorn.ddb.spells.find((s) => bjorn.definitions.spells.find((d) => d.ddbKey === s.key).name === n);
+  assert.deepEqual(byName("Silvery Barbs").free, { max: 1, reset: "LR" });
+  assert.deepEqual(byName("Misty Step").free, { max: 1, reset: "LR" }); // also in his spellbook and listed again with a slot
+  assert.ok(!("free" in byName("Chromatic Orb")));
+});
