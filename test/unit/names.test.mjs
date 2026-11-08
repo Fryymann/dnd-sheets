@@ -26,3 +26,9 @@ test("normName drops a leading number prefix", () => {
 test("normName treats curly and straight apostrophes as equal", () => {
   assert.equal(normName("Paladin’s Smite"), normName("Paladin's Smite"));
 });
+
+test("normName removes apostrophes rather than splitting on them", () => {
+  assert.equal(normName("Hunter's Mark"), "hunters mark");
+  assert.equal(normName("Hunter’s Mark"), "hunters mark");
+  assert.equal(normName("Hunters Mark"), "hunters mark");
+});

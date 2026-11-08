@@ -8,6 +8,7 @@ export function normName(name) {
     .replace(/^\d+:\s*/, "")
     .replace(/\s*\([^()]*\)\s*$/, "")
     .replace(/\s+-\s+[^-]*$/, "")
+    .replace(/['’]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
