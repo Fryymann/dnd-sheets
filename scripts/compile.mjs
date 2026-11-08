@@ -5,12 +5,14 @@ import { makeClient } from "../src/notion/client.mjs";
 import { readJson, writeJson, PageTooLargeError } from "../src/notion/pages.mjs";
 import { plainValue, keysOf } from "../src/import/rows.mjs";
 import { compile } from "../src/compile/compile.mjs";
+import { setNotionId } from "../src/character-config.mjs";
 
 const args = process.argv.slice(2);
 const slug = args.find((a) => !a.startsWith("--"));
 const outIdx = args.indexOf("--out");
 const out = outIdx >= 0 ? args[outIdx + 1] : null;
-const character = JSON.parse(readFileSync(`characters/${slug}.json`, "utf8"));
+const configPath = `characters/${slug}.json`;
+const character = JSON.parse(readFileSync(configPath, "utf8"));
 const ids = JSON.parse(readFileSync("notion-ids.json", "utf8"));
 const notion = makeClient();
 
@@ -64,6 +66,8 @@ if (out) {
   console.log(`Wrote ${out} (${(size / 1024).toFixed(1)} KB, ${sheet.entries.length} entries, ${sheet.warnings.length} warnings).`);
 } else {
   const dataPage = character.notion.sheetData || (await ensurePage(charId, "Sheet Data", "🧮"));
+  // A new character's config learns its Sheet Data page here (the sheet build reads notion.sheetData).
+  if (setNotionId(configPath, "sheetData", dataPage)) console.log(`Set notion.sheetData in ${configPath}.`);
   const intro = "Compiled by scripts/compile.mjs for the character sheet. Don't edit: recompile instead.";
   try {
     await writeJson(notion, dataPage, sheet, { intro });
