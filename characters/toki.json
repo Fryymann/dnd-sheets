@@ -2,8 +2,12 @@
   "slug": "toki",
   "name": "Toki Ironlung",
   "title": "Toki Ironlung Sheet",
+  "artifact": "https://claude.ai/artifact/G2CoeX5f4NQwrdrHdhWTXw",
   "mode": "live",
-  "modules": ["mounts", "dragon-rider"],
+  "modules": [
+    "mounts",
+    "dragon-rider"
+  ],
   "notion": {
     "character": "18bfe8ecae8f80b0a027f3d1e05bd66f",
     "state": "40ffe8ecae8f81288619c14cd149450a",
@@ -12,6 +16,8 @@
     "stateId": "40ffe8ecae8f81288619c14cd149450a",
     "playsId": "410fe8ecae8f811da498c0856f63a73f",
     "rulesId": "410fe8ecae8f81ec8933e7c8e6257beb",
-    "extrasId": "410fe8ecae8f8167af38c3c61ba9031b"
+    "extrasId": "410fe8ecae8f8167af38c3c61ba9031b",
+    "sheetData": "412fe8ecae8f81a59511f460641f1b37",
+    "characterBuild": "411fe8ecae8f819aae79d7d3e1c10fba"
   }
 }
