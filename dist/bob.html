@@ -224,6 +224,8 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 .slots{display:grid;gap:6px;margin-bottom:14px}
 .slotrow{display:flex;align-items:center;gap:10px}
 .slotrow .lbl{width:64px}
+.slotrow.pact .lbl{width:auto;min-width:64px}
+#comingLater>summary{cursor:pointer;font-family:var(--f-label);font-size:15px;font-weight:700;letter-spacing:.08em;border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:8px}
 .castrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .castbtn{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:4px;padding:2px 10px;font-family:var(--f-label);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
 .castbtn:disabled{opacity:.4;cursor:not-allowed}
@@ -573,6 +575,7 @@ let tab = load("tab2") || "turn";
 let filt = "all";
 let castOpen = -1;
 let condOpen = false;
+let laterOpen = load("later") === "1"; // Features tab: "Coming later" group, closed by default
 let rest = null; // "short" | "long"
 let poolAmt = {};
 let hpAmt = "";
@@ -661,6 +664,8 @@ function normalizeState(st){
   Object.assign(n, st);
   n.schema = "sheet-state/1";
   n.slotsUsed = B.spellcasting.slots.map((_, i) => Math.max(0, Math.min((st.slotsUsed||[])[i] || 0, B.spellcasting.slots[i])));
+  const pk = B.spellcasting.pact;
+  if (pk) n.pactUsed = Math.max(0, Math.min(Math.floor(+st.pactUsed || 0), pk.count)); else delete n.pactUsed;
   n.used = {}; (B.resources||[]).forEach(r => { n.used[r.id] = Math.max(0, Math.min(((st.used||{})[r.id]) || 0, r.max)); });
   n.hdUsed = {}; hdPools().forEach(d => { n.hdUsed[d.die] = Math.max(0, Math.min(((st.hdUsed||{})[d.die]) || (d.die === B.hp.hitDie ? st.hitDiceUsed || 0 : 0), d.n)); }); delete n.hitDiceUsed;
   n.deathSaves = Object.assign({s:0,f:0}, st.deathSaves || {});
@@ -889,8 +894,14 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 const newId = () => Math.random().toString(36).slice(2, 9);
 const normTime = (t) => TIME_ORDER.includes(t) ? t : "Other";
 const maxSlot = () => B.spellcasting.slots.length;
-// A leveled spell needs a slot of its level (or a free cast). Until the character has one, it stays off the list.
-const castable = (s) => !s.lvl || s.lvl <= maxSlot() || !!s.free;
+// Pact Magic (2024 rules): its own slots, all of one level, and any of the character's spells of that level or lower
+// can use one. A pact slot always casts at the pact level.
+const pactOf = () => B.spellcasting.pact || null;
+const pactFits = (s) => !!pactOf() && s.lvl > 0 && s.lvl <= pactOf().level;
+const pactLeft = () => pactOf() ? pactOf().count - (S.pactUsed || 0) : 0;
+// A leveled spell needs a slot of its level (a regular or pact slot, or a free cast). Until the character has one,
+// it stays off the list.
+const castable = (s) => !s.lvl || s.lvl <= maxSlot() || !!s.free || pactFits(s);
 const slotsLeft = (L) => B.spellcasting.slots[L-1] - S.slotsUsed[L-1];
 const uniq = (a) => a.filter((x, i) => a.indexOf(x) === i);
 const clean = (s) => String(s || "").replace(/`/g, "'").trim();
@@ -911,11 +922,14 @@ function buildIndex(){
 const isFree = (st, e) => !!(e.free && st.lvl === "free");
 const freeLeft = (e) => { const r = e.free && resBy(e.free); return r ? r.max - (S.used[r.id] || 0) : 0; };
 function stepLvl(st, e){ const want = parseInt(st.lvl, 10) || e.lvl; return Math.max(e.lvl, Math.min(maxSlot(), want)); }
-function defaultLvl(e){ if (freeLeft(e) > 0) return "free"; for (let L = e.lvl; L <= maxSlot(); L++) if (slotsLeft(L) > 0) return L; return e.lvl; }
+// A step uses a pact slot when one was chosen, or when no regular slot is high enough for the spell.
+const isPact = (st, e) => !isFree(st, e) && pactFits(e) && (st.lvl === "pact" || e.lvl > maxSlot());
+const castLvl = (st, e) => isPact(st, e) ? pactOf().level : stepLvl(st, e);
+function defaultLvl(e){ if (freeLeft(e) > 0) return "free"; for (let L = e.lvl; L <= maxSlot(); L++) if (slotsLeft(L) > 0) return L; if (pactFits(e) && pactLeft() > 0) return "pact"; return e.lvl; }
 function entryReady(e){
   if (e.requires && !S.effects[e.requires]) return false;
   if (e.res){ const r = resBy(e.res); if (r && r.max - (S.used[r.id] || 0) <= 0) return false; }
-  if (e.lvl > 0){ if (freeLeft(e) > 0) return true; for (let L = e.lvl; L <= maxSlot(); L++) if (slotsLeft(L) > 0) return true; return false; }
+  if (e.lvl > 0){ if (freeLeft(e) > 0) return true; for (let L = e.lvl; L <= maxSlot(); L++) if (slotsLeft(L) > 0) return true; return pactFits(e) && pactLeft() > 0; }
   return true;
 }
 function costBits(e){
@@ -963,6 +977,7 @@ function analyzePlan(){
       if (!st.done){
         if (e.res){ const r = resBy(e.res); if (r) need[r.id] = (need[r.id] || 0) + (r.type === "pool" ? (parseInt(st.amt, 10) || 0) : 1); }
         if (isFree(st, e)) need[e.free] = (need[e.free] || 0) + 1;
+        else if (isPact(st, e)) slotNeed.pact = (slotNeed.pact || 0) + 1;
         else if (e.lvl > 0){ const L = stepLvl(st, e); slotNeed[L] = (slotNeed[L] || 0) + 1; }
         if (e.conc) concs.push(e.name);
       }
@@ -979,7 +994,7 @@ function analyzePlan(){
       if (e.grantsAdv) adv = e.name;
       if (e.rdice){ v.dmg = e.rdice.f; v.types = [e.rdice.type]; if (!e.rdice.noAvg){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
       if (e.hitSpell) v.hit = spellAtk();
-      if (e.spell && e.spell.dice){ const L = e.lvl > 0 ? stepLvl(st, e) : 0; v.dmg = spellDice(e.spell, L); v.types = [e.spell.dice.kind === "heal" ? "healing" : (e.spell.dice.type || "")]; v.heal = e.spell.dice.kind === "heal"; if (e.spell.dice.onHit){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
+      if (e.spell && e.spell.dice){ const L = e.lvl > 0 ? castLvl(st, e) : 0; v.dmg = spellDice(e.spell, L); v.types = [e.spell.dice.kind === "heal" ? "healing" : (e.spell.dice.type || "")]; v.heal = e.spell.dice.kind === "heal"; if (e.spell.dice.onHit){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
       if (e.spell && e.spell.attack) v.hit = spellAtk();
       return v;
     });
@@ -996,7 +1011,7 @@ function analyzePlan(){
     seg.avg = avg; seg.max = mx;
   });
   Object.keys(need).forEach(id => { const r = resBy(id), left = r.max - (S.used[id] || 0); if (need[id] > left) warns.push("Plan needs " + need[id] + (r.type === "pool" ? " points of " : " uses of ") + r.name + "; " + left + " left."); });
-  Object.keys(slotNeed).forEach(L => { const left = slotsLeft(+L); if (slotNeed[L] > left) warns.push("Plan needs " + slotNeed[L] + " " + ORD[L] + "-level slot" + (slotNeed[L] > 1 ? "s" : "") + "; " + left + " left."); });
+  Object.keys(slotNeed).forEach(L => { const pact = L === "pact", left = pact ? pactLeft() : slotsLeft(+L); if (slotNeed[L] > left) warns.push("Plan needs " + slotNeed[L] + " " + (pact ? "pact" : ORD[L] + "-level") + " slot" + (slotNeed[L] > 1 ? "s" : "") + "; " + left + " left."); });
   if (concs.length > 1) warns.push("Concentration: " + concs.slice(1).map((c, i) => c + " ends " + concs[i]).join(", ") + ".");
   else if (concs.length === 1 && S.concentration && S.concentration.indexOf(concs[0]) !== 0) warns.push("Casting " + concs[0] + " ends " + S.concentration + ".");
   S.plan.steps.forEach(st => { const e = idx[st.k]; if (e && e.res && !st.done){ const r = resBy(e.res); if (r && r.type === "pool" && !(parseInt(st.amt, 10) > 0)) warns.push("Set how many points " + e.name + " spends."); } });
@@ -1012,13 +1027,15 @@ function applyStep(st, on){
     st.spent = {};
     if (e && e.res){ const r = resBy(e.res); if (r){ const want = r.type === "pool" ? (parseInt(st.amt, 10) || 0) : 1; const amt = Math.min(want, r.max - (S.used[r.id] || 0)); if (amt > 0){ S.used[r.id] += amt; st.spent.res = amt; } } }
     if (e && isFree(st, e)){ if (freeLeft(e) > 0){ S.used[e.free] = (S.used[e.free] || 0) + 1; st.spent.free = e.free; } }
+    else if (e && isPact(st, e)){ if (pactLeft() > 0){ S.pactUsed = (S.pactUsed || 0) + 1; st.spent.pact = 1; } }
     else if (e && e.lvl > 0){ const L = stepLvl(st, e); if (slotsLeft(L) > 0){ S.slotsUsed[L-1] += 1; st.spent.slot = L; } }
-    if (e && e.conc) S.concentration = e.name + (e.lvl > 0 && stepLvl(st, e) > e.lvl ? " (" + ORD[stepLvl(st, e)] + ")" : "");
+    if (e && e.conc) S.concentration = e.name + (e.lvl > 0 && castLvl(st, e) > e.lvl ? " (" + ORD[castLvl(st, e)] + ")" : "");
     if (e && e.effect && !S.effects[e.effect]){ S.effects[e.effect] = true; st.spent.effect = e.effect; }
   } else {
     const sp = st.spent || {};
     if (e && e.res && sp.res){ S.used[e.res] = Math.max(0, (S.used[e.res] || 0) - sp.res); }
     if (sp.slot){ S.slotsUsed[sp.slot-1] = Math.max(0, S.slotsUsed[sp.slot-1] - 1); }
+    if (sp.pact){ S.pactUsed = Math.max(0, (S.pactUsed || 0) - 1); }
     if (sp.free){ S.used[sp.free] = Math.max(0, (S.used[sp.free] || 0) - 1); }
     if (sp.effect){ delete S.effects[sp.effect]; }
     if (e && e.conc && S.concentration.indexOf(e.name) === 0) S.concentration = "";
@@ -1043,7 +1060,7 @@ function stepHTML(v, n){
   if (e.spell && e.spell.save) math.push(e.spell.save + " save DC " + spellDC());
   const cost = costBits(e).filter(x => x !== "Always on");
   let ctl = "";
-  if (e.lvl > 0){ const L = stepLvl(st, e); ctl += '<label class="lvlpick"><span class="lbl">Slot</span><select id="lvl-' + st.id + '" data-step="' + st.id + '"' + (st.done ? " disabled" : "") + '>' + (e.free ? '<option value="free"' + (isFree(st, e) ? " selected" : "") + '>Free cast (' + freeLeft(e) + ' left)</option>' : "") + B.spellcasting.slots.map((_, i) => i + 1).filter(l => l >= e.lvl).map(l => '<option value="' + l + '"' + (l === L && !isFree(st, e) ? " selected" : "") + '>' + ORD[l] + ' (' + slotsLeft(l) + ' left)</option>').join("") + '</select></label>'; }
+  if (e.lvl > 0){ const L = stepLvl(st, e); ctl += '<label class="lvlpick"><span class="lbl">Slot</span><select id="lvl-' + st.id + '" data-step="' + st.id + '"' + (st.done ? " disabled" : "") + '>' + (e.free ? '<option value="free"' + (isFree(st, e) ? " selected" : "") + '>Free cast (' + freeLeft(e) + ' left)</option>' : "") + B.spellcasting.slots.map((_, i) => i + 1).filter(l => l >= e.lvl).map(l => '<option value="' + l + '"' + (l === L && !isFree(st, e) && !isPact(st, e) ? " selected" : "") + '>' + ORD[l] + ' (' + slotsLeft(l) + ' left)</option>').join("") + (pactFits(e) ? '<option value="pact"' + (isPact(st, e) ? " selected" : "") + '>Pact (' + ORD[pactOf().level] + ') · ' + pactLeft() + ' left</option>' : "") + '</select></label>'; }
   if (e.ftInput) ctl += '<label class="lvlpick"><span class="lbl">Ft</span><input type="number" inputmode="numeric" min="0" step="5" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '" placeholder="' + B.speed.walk + '"' + (st.done ? " disabled" : "") + '></label>';
   if (e.res && resBy(e.res) && resBy(e.res).type === "pool") ctl += '<label class="lvlpick"><span class="lbl">Pts</span><input type="number" inputmode="numeric" min="1" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '"' + (st.done ? " disabled" : "") + '></label>';
   if (v.hit != null) ctl += '<button class="rb" data-act="st-hit" data-id="' + st.id + '">Hit ' + sgn(v.hit) + (v.adv ? " adv" : "") + '</button>';
@@ -1341,7 +1358,9 @@ function actionItem(a){
 function spellsPanel(){
   const sl = B.spellcasting.slots;
   let h = '<div class="spellhead"><div class="mini"><span class="lbl">Modifier</span><span class="big">' + sgn(spellMod()) + '</span></div><div class="mini"><span class="lbl">Spell Attack</span>' + rollBtn("Spell attack", spellAtk()) + '</div><div class="mini"><span class="lbl">Save DC</span><span class="big">' + spellDC() + '</span></div></div>';
-  h += '<div class="slots">' + sl.map((n,i) => '<div class="slotrow"><span class="lbl">' + ORD[i+1] + ' level</span>' + pips("slot", i, n, S.slotsUsed[i]) + '<span class="reset">' + (n - S.slotsUsed[i]) + ' left</span></div>').join("") + '</div>';
+  const pk = pactOf();
+  h += '<div class="slots">' + sl.map((n,i) => '<div class="slotrow"><span class="lbl">' + ORD[i+1] + ' level</span>' + pips("slot", i, n, S.slotsUsed[i]) + '<span class="reset">' + (n - S.slotsUsed[i]) + ' left</span></div>').join("") +
+    (pk ? '<div class="slotrow pact"><span class="lbl">Pact slots · ' + ORD[pk.level] + ' level</span>' + pips("pact", 0, pk.count, S.pactUsed) + '<span class="reset">' + pactLeft() + ' left</span></div>' : "") + '</div>';
   const hidden = B.spells.filter(s => !castable(s));
   const maxL = Math.max(0, ...B.spells.filter(castable).map(s => s.lvl));
   for (let L = 0; L <= maxL; L++){
@@ -1354,9 +1373,11 @@ function spellsPanel(){
         if (L > 0){
           const avail = sl.map((n,k) => ({k, left: n - S.slotsUsed[k]})).filter(o => o.k + 1 >= L);
           const fr = s.free ? resBy(s.free) : null, freeLeft = fr ? fr.max - (S.used[fr.id] || 0) : 0;
-          const any = avail.some(o => o.left > 0) || freeLeft > 0;
+          const viaPact = pactFits(s);
+          const any = avail.some(o => o.left > 0) || freeLeft > 0 || (viaPact && pactLeft() > 0);
           cast = '<button class="castbtn" data-act="cast" data-i="' + i + '"' + (any ? "" : " disabled") + '>Cast</button>';
-          if (castOpen === i) cast += '<div class="castrow">' + (fr ? '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="free"' + (freeLeft > 0 ? "" : " disabled") + '>Free</button>' : "") + avail.map(o => '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="' + (o.k+1) + '"' + (o.left > 0 ? "" : " disabled") + '>' + ORD[o.k+1] + '</button>').join("") + '</div>';
+          if (castOpen === i) cast += '<div class="castrow">' + (fr ? '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="free"' + (freeLeft > 0 ? "" : " disabled") + '>Free</button>' : "") + avail.map(o => '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="' + (o.k+1) + '"' + (o.left > 0 ? "" : " disabled") + '>' + ORD[o.k+1] + '</button>').join("") +
+            (viaPact ? '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="pact"' + (pactLeft() > 0 ? "" : " disabled") + '>Pact ' + ORD[pk.level] + '</button>' : "") + '</div>';
         } else if (s.conc){ cast = '<button class="castbtn" data-act="castlvl" data-i="' + i + '" data-l="0">Cast</button>'; }
         const rk = "spell:" + slug(s.name);
         return '<tr><td><div class="nm">' + nameBtn(rk, s.name) + (s.conc ? ' <span class="tag" title="Concentration">C</span>' : "") + '</div><div class="sub">' + esc(s.src) + (s.note ? " · " + esc(s.note) : "") + '</div></td><td class="small">' + esc(s.time) + '</td><td class="small">' + esc(s.range) + '</td><td>' + hit + '</td><td>' + cast + '</td></tr>' + (openK[rk] ? '<tr class="rrow"><td colspan="5">' + rulesHTML(rk) + '</td></tr>' : "");
@@ -1402,7 +1423,15 @@ function featPanel(){
   const blk = (list) => list.map(f => { const rk = "feat:" + slug(f.name); return '<div class="item"><div class="row">' + nameBtn(rk, f.name) + '<span class="sub">' + esc(f.src) + '</span></div><p>' + esc(f.desc) + '</p>' + (openK[rk] ? rulesHTML(rk) : "") + '</div>'; }).join("");
   return orphansHTML() + '<div class="sect"><h3>Class Features <span>' + esc(B.identity.classLine || (B.identity.class + " " + B.identity.level + " · " + B.identity.subclass)) + '</span></h3>' + blk(B.features.filter(f => kindOf(f) === "class")) + '</div>' +
     '<div class="sect"><h3>Feats</h3>' + blk(B.features.filter(f => kindOf(f) === "feat")) + '</div>' +
-    '<div class="sect"><h3>Species Traits <span>' + esc(B.identity.species) + '</span></h3>' + (B.features.some(f => kindOf(f) === "species") ? blk(B.features.filter(f => kindOf(f) === "species")) : '<p class="small muted">Folded into the feats and skills above.</p>') + '</div>';
+    '<div class="sect"><h3>Species Traits <span>' + esc(B.identity.species) + '</span></h3>' + (B.features.some(f => kindOf(f) === "species") ? blk(B.features.filter(f => kindOf(f) === "species")) : '<p class="small muted">Folded into the feats and skills above.</p>') + '</div>' +
+    lockedHTML();
+}
+// Features above the character's level (sheet-data `locked`): one collapsed group, sorted by level.
+function lockedHTML(){
+  const list = (B.locked || []).slice().sort((a, b) => a.level - b.level || String(a.name).localeCompare(String(b.name)));
+  if (!list.length) return "";
+  return '<div class="sect"><details id="comingLater"' + (laterOpen ? " open" : "") + '><summary>Coming later (' + list.length + ')</summary>' +
+    list.map(l => '<div class="item"><div class="row"><b>' + esc(l.name) + '</b><span class="sub">' + esc(l.unlock) + '</span></div></div>').join("") + '</details></div>';
 }
 function bgPanel(){
   const I = B.identity, T = B.traits || {};
@@ -1415,7 +1444,7 @@ function renderRest(){
   const el = $("#restSlot");
   if (!rest || !B){ el.innerHTML = ""; return; }
   if (rest === "short"){
-    const pools = hdPools(), srNames = B.resources.filter(r => r.reset === "SR" || r.srRegain).map(r => r.reset === "SR" ? r.name : r.srRegain + " " + r.name);
+    const pools = hdPools(), srNames = B.resources.filter(r => r.reset === "SR" || r.srRegain).map(r => r.reset === "SR" ? r.name : r.srRegain + " " + r.name).concat(pactOf() ? ["Pact Magic slots"] : []);
     el.innerHTML = '<div class="restpanel" role="region" aria-label="Short rest"><p><b>Short Rest.</b> Spend Hit Dice to heal (each die ' + sgn(M("CON")) + '). ' + pools.map(d => (d.n - (S.hdUsed[d.die] || 0)) + ' of ' + d.n + ' d' + d.die).join(", ") + ' left.' + (srNames.length ? ' Finishing restores ' + esc(srNames.join(" and ")) + '.' : "") + '</p>' +
       pools.map(d => '<button class="btn good" data-act="spend-hd" data-die="' + d.die + '"' + ((S.hdUsed[d.die] || 0) < d.n ? "" : " disabled") + '>Spend a d' + d.die + '</button>').join("") + '<button class="btn primary" data-act="finish-short">Finish Short Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
   } else {
@@ -1439,13 +1468,14 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => {
   const t = e.target;
-  if (t.dataset && t.dataset.step && S){ const st = S.plan.steps.find(x => x.id === t.dataset.step); if (st){ st.lvl = t.value === "free" ? "free" : parseInt(t.value, 10); changed(); } }
+  if (t.dataset && t.dataset.step && S){ const st = S.plan.steps.find(x => x.id === t.dataset.step); if (st){ st.lvl = t.value === "free" || t.value === "pact" ? t.value : parseInt(t.value, 10); changed(); } }
   if (t.dataset && t.dataset.amt && S) render();
   if (S) for (const m of MODS) if (m.onChange && m.onChange(t, ctxOf(m))) break;
   if (EDITABLE && t.dataset && t.dataset.edTiming){ const k = t.dataset.edTiming, v = t.value; editOverride(k, o => { o.timing = v; }); }
   if (EDITABLE && t.dataset && t.dataset.edNote !== undefined && t.dataset.edNote){ const k = t.dataset.edNote, v = t.value.trim(); editOverride(k, o => { if (v) o.note = v; else delete o.note; }); }
   if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
 });
+document.addEventListener("toggle", (e) => { if (e.target.id === "comingLater"){ laterOpen = e.target.open; store("later", laterOpen ? "1" : "0"); } }, true);
 document.addEventListener("click", (e) => {
   const m = e.target.closest(".mode[data-mode]");
   if (m){ setMode(m.dataset.mode); return; }
@@ -1480,6 +1510,7 @@ document.addEventListener("click", (e) => {
     case "temp": { const n = parseInt(hpAmt, 10); S.temp = n > 0 ? n : 0; hpAmt = ""; changed(); break; }
     case "res": { const id = b.dataset.id; const used = S.used[id] || 0; S.used[id] = i < used ? i : i + 1; changed(); break; }
     case "slot": { const k = parseInt(b.dataset.id, 10); const used = S.slotsUsed[k]; S.slotsUsed[k] = i < used ? i : i + 1; changed(); break; }
+    case "pact": { const used = S.pactUsed || 0; S.pactUsed = i < used ? i : i + 1; changed(); break; }
     case "ds": { const k = b.dataset.id; const used = S.deathSaves[k]; S.deathSaves[k] = i < used ? i : i + 1; changed(); break; }
     case "deathroll": { const r = rollDie(20); let msg;
       if (r === 20){ S.hp = 1; S.deathSaves = {s:0,f:0}; msg = "Nat 20: back up with 1 HP"; }
@@ -1491,13 +1522,15 @@ document.addEventListener("click", (e) => {
     case "cond-toggle": condOpen = !condOpen; render(); break;
     case "cond": { const c = b.dataset.c; S.conditions = S.conditions.includes(c) ? S.conditions.filter(x => x !== c) : S.conditions.concat(c); changed(); break; }
     case "cast": castOpen = castOpen === i ? -1 : i; render(); break;
-    case "castlvl": { const s = B.spells[i], free = b.dataset.l === "free", L = free ? s.lvl : parseInt(b.dataset.l, 10);
+    case "castlvl": { const s = B.spells[i], free = b.dataset.l === "free", pact = b.dataset.l === "pact" && pactFits(s), L = free ? s.lvl : pact ? pactOf().level : parseInt(b.dataset.l, 10);
+      if (b.dataset.l === "pact" && !pact) break;
       if (free){ const r = resBy(s.free); if (!r || (S.used[r.id] || 0) >= r.max) break; S.used[r.id] = (S.used[r.id] || 0) + 1; }
+      else if (pact){ if (pactLeft() <= 0) break; S.pactUsed = (S.pactUsed || 0) + 1; }
       else if (L > 0){ if (S.slotsUsed[L-1] >= B.spellcasting.slots[L-1]) break; S.slotsUsed[L-1] += 1; }
       if (s.conc) S.concentration = s.name + (L > s.lvl ? " (" + ORD[L] + ")" : "");
       if (s.effect && effBy(s.effect)) S.effects[s.effect] = true;
       if (s.dice) rollDamage((free ? "Free " : "") + s.name + (L ? " " + ORD[L] : "") + (s.dice.kind === "heal" ? " healing" : ""), spellDice(s, L), false);
-      else pushRoll({t: "Cast " + s.name + (L ? " · " + ORD[L] + " slot" : ""), total: "✓", bd: s.save ? s.save + " save DC " + spellDC() : s.attack ? "Spell attack " + sgn(spellAtk()) : s.time + " · " + s.range});
+      else pushRoll({t: "Cast " + s.name + (L ? " · " + ORD[L] + (pact ? " pact" : "") + " slot" : ""), total: "✓", bd: s.save ? s.save + " save DC " + spellDC() : s.attack ? "Spell attack " + sgn(spellAtk()) : s.time + " · " + s.range});
       castOpen = -1; changed(); break; }
     case "end-conc": S.concentration = ""; changed(); break;
     case "eff-end": delete S.effects[b.dataset.id]; changed(); break;
@@ -1505,8 +1538,8 @@ document.addEventListener("click", (e) => {
     case "long-rest": rest = rest === "long" ? null : "long"; renderRest(); break;
     case "cancel-rest": rest = null; renderRest(); break;
     case "spend-hd": { const die = parseInt(b.dataset.die, 10), pool = hdPools().find(d => d.die === die); if (!pool || (S.hdUsed[die] || 0) >= pool.n) break; const r = rollExpr("1d" + die + sgn(M("CON"))); const heal = Math.max(1, r.total); S.hdUsed[die] = (S.hdUsed[die] || 0) + 1; S.hp = Math.min(B.hp.max, S.hp + heal); pushRoll({t: "Hit Die", total: heal, bd: r.bd, dmg: true}); changed(); break; }
-    case "finish-short": B.resources.forEach(r => { if (r.reset === "SR") S.used[r.id] = 0; if (r.srRegain) S.used[r.id] = Math.max(0, S.used[r.id] - r.srRegain); }); S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("short", ctxOf(m))); rest = null; changed(); break;
-    case "finish-long": S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
+    case "finish-short": B.resources.forEach(r => { if (r.reset === "SR") S.used[r.id] = 0; if (r.srRegain) S.used[r.id] = Math.max(0, S.used[r.id] - r.srRegain); }); if (pactOf()) S.pactUsed = 0; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("short", ctxOf(m))); rest = null; changed(); break;
+    case "finish-long": S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); if (pactOf()) S.pactUsed = 0; B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
   }
 });
 

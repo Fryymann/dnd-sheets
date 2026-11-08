@@ -183,11 +183,57 @@
           "items": {
             "type": "integer"
           }
+        },
+        "pact": {
+          "type": "object",
+          "description": "Warlock Pact Magic slots: count slots, all of one level. Absent for non-Warlocks.",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            }
+          },
+          "required": [
+            "count",
+            "level"
+          ]
         }
       },
       "required": [
         "slots"
       ]
+    },
+    "locked": {
+      "type": "array",
+      "description": "Features above the character's level, shown as Coming later. Not entries.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unlock": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "unlock",
+          "level"
+        ]
+      }
     },
     "resources": {
       "type": "array",

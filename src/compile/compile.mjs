@@ -159,7 +159,7 @@ export function compile({ build, rows, character, now = new Date() }) {
     speed: { ...ddb.speed }, hp: { max: ddb.hp.max, hitDie: (ddb.classes[0] || {}).hitDie, hitDice: ddb.identity.level, dice: ddb.hp.dice },
     senses: (ddb.senses || []).map((s) => `${s.type} ${s.ft} ft.`), defenses: { immunities: [], resistances: [] },
     training: Object.fromEntries(Object.entries(training).map(([k, v]) => [k, v.join(", ")])),
-    spellcasting: { ability: casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null, slots: [...(ddb.slots || [])] },
+    spellcasting: { ability: casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null, slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}) },
     resources: (ddb.actions || []).filter((a) => a.limitedUse && a.limitedUse.max).map((a) => ({ id: slug(a.name), name: a.name, max: a.limitedUse.max, reset: ["SR", "LR", "Day"].includes(a.limitedUse.reset) ? a.limitedUse.reset : "Special" })),
     effects: [], attacksPerAction: (ddb.features || []).some((f) => /^extra attack/i.test(nameOf(f.key) || "")) ? 2 : 1,
     currency: { ...ddb.currency },
@@ -169,6 +169,9 @@ export function compile({ build, rows, character, now = new Date() }) {
       name: r.name, kind: r.db === "feats" ? "feat" : (r.raw.entityRaceId || r.raw.entityRaceTypeId ? "species" : "class"),
       src: r.db === "feats" ? "Feat" : r.raw.requiredLevel ? `Level ${r.raw.requiredLevel}` : "", desc: htmlToText(r.raw.snippet || r.raw.description),
     })),
+    // Features above the character's level: shown as "Coming later", never as entries or features.
+    locked: (ddb.lockedFeatures || []).filter((l) => row(l.key)).map((l) => ({ key: l.key, name: row(l.key).name, unlock: l.unlock, level: l.level }))
+      .sort((a, b) => a.level - b.level || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
     modules: structuredClone(custom.modules || {}),
     warnings,
   };

@@ -46,12 +46,13 @@ Later wins:
 | `ac` | `{armor, armorItem, base, dex: "full"|"max2"|"none", parts: [{src, v}]}` — base value and parts; the sheet totals it. |
 | `initiative` | Bonuses `[{src, v}]` on top of DEX; optional `initiativeNote`. |
 | `speed`, `hp`, `senses`, `defenses`, `training` | As on the prototype sheets. `hp.dice` is `[{die, n}]` per class. |
-| `spellcasting` | `{ability, slots: [n1, n2, …]}`. |
+| `spellcasting` | `{ability, slots: [n1, n2, …], pact?: {count, level}}`. `slots` are regular slots only. `pact` is Warlock Pact Magic: `count` slots, all of `level`; absent for non-Warlocks. Either kind can cast any of the character's spells: a pact slot casts any spell of `level` or lower, always at `level`, and returns on a Short or Long Rest. |
 | `resources` | `[{id, name, max, reset, srRegain?, type?: "pool"}]`; `reset` SR or LR resets on rests, anything else ("Consumable", "7 days") is shown as text. |
 | `effects` | Toggles that gate entries, e.g. Jump: `[{id, name, duration, note, castHint?}]`. |
 | `currency`, `inventory` | Starting coins (the sheet then keeps them in state); items `{name, qty, wt, canEq, eq, magic, rarity, note}`. |
 | `entries` | Everything the character can do (below). |
 | `features` | `[{name, kind, src, desc}]` for the Features & Traits tab. |
+| `locked` | `[{key, name, unlock, level}]`: features above the character's level (Character Build `ddb.lockedFeatures`), sorted by level then name; `[]` when none. `key` is the row's DDB key, `unlock` a short condition such as "Rogue 11". Not entries: they never appear in `entries`, `features`, the action list, the planner or filters. The sheet shows them in one collapsed "Coming later" group. An absent `locked` reads as `[]`. |
 | `modules` | `{moduleId: {config}}` for each module the character uses. |
 | `warnings` | `[{code, message, key?}]`: compile-time problems the sheet shows: `orphaned-override`, `stale-fix` (DDB changed since a fix was checked), `duplicate-key` (two entries with one key; the hand-made one is kept). |
 | `rulesPage` | Present only when rules text didn't fit; the page id of a Sheet Rules page. |
@@ -87,6 +88,10 @@ Later wins:
 | `sheet-state/1` (reads `toki-state/1`) | Live State | live sheet only |
 | `sheet-plays/1` (reads `toki-plays/1`) | Saved Plays | live sheet; `merge-edits` |
 | `sheet-edits/1` | a file a friend exports | standalone sheet |
+
+Live State notes: `pactUsed` (integer) counts spent Pact Magic slots. The sheet writes it only when Sheet Data has
+`spellcasting.pact`; a state without it reads as 0, and a value above `pact.count` is clamped on load. Short and Long
+Rests set it to 0.
 
 ## Page size budget
 

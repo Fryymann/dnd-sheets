@@ -55,6 +55,8 @@ for (const slug of ["bob", "toki"]) {
     expect(validate("sheet-state/1", st)).toEqual({ ok: true });
     expect(st.schema).toBe("sheet-state/1");
     expect(st.plan.steps.map((s) => s.k)).toEqual(play.steps.map((s) => s.k));
+    expect("pactUsed" in st).toBe(false); // no Pact Magic, no pact field
+
   });
 
   test(`${slug}: no horizontal overflow at phone width`, async ({ page }) => {

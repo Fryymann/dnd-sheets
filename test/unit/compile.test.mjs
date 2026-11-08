@@ -119,3 +119,38 @@ test("an override on a locked feature is kept without a warning; one on an unkno
   assert.ok(w.includes("feat:no-such-thing"));
   assert.ok(!sd.entries.some((e) => e.key === "feat:unyielding-spirit" || e.key === "act:unyielding-spirit"));
 });
+
+const runDdb = (ddb) => compile({ build: { schema: "character-build/1", ddb, custom: custom() }, rows, character, now });
+
+test("pact slots: ddb.pact becomes spellcasting.pact; no pact means no key", () => {
+  const sd = runDdb({ ...parsed.ddb, pact: { count: 2, level: 4 } });
+  assert.deepEqual(sd.spellcasting.pact, { count: 2, level: 4 });
+  assert.deepEqual(validate("sheet-data/1", sd), { ok: true });
+  const none = runDdb({ ...parsed.ddb, pact: null });
+  assert.ok(!("pact" in none.spellcasting));
+  assert.deepEqual(none.spellcasting.slots, sd.spellcasting.slots); // regular slots don't depend on pact
+});
+
+test("locked features become locked: [{key, name, unlock, level}], sorted by level then name", () => {
+  const key = "class-feature:10292706";
+  const one = runDdb({ ...parsed.ddb, lockedFeatures: [{ key, level: 15, unlock: "Paladin 15" }] });
+  assert.deepEqual(one.locked, [{ key, name: rows[key].name, unlock: "Paladin 15", level: 15 }]);
+  assert.deepEqual(validate("sheet-data/1", one), { ok: true });
+  const all = run();
+  assert.ok(all.locked.length > 1);
+  const order = all.locked.map((l) => [l.level, l.name]);
+  assert.deepEqual(order, [...order].sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)));
+  assert.deepEqual(runDdb({ ...parsed.ddb, lockedFeatures: [] }).locked, []);
+  assert.deepEqual(runDdb({ ...parsed.ddb, lockedFeatures: undefined }).locked, []);
+});
+
+test("locked features never appear in entries or features", () => {
+  const key = "class-feature:10292706";
+  const withLocked = runDdb(parsed.ddb);
+  const without = runDdb({ ...parsed.ddb, lockedFeatures: [] });
+  assert.ok(withLocked.locked.some((l) => l.key === key));
+  const lockedKeys = new Set(withLocked.locked.map((l) => l.key));
+  assert.ok(!withLocked.entries.some((e) => lockedKeys.has(e.ddbKey)));
+  assert.deepEqual(withLocked.entries, without.entries);
+  assert.deepEqual(withLocked.features, without.features);
+});

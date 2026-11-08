@@ -34,7 +34,7 @@ const charId = character.notion.character;
 const buildId = character.notion.characterBuild || (await childPage(charId, "Character Build"));
 if (!buildId) throw new Error(`${slug}: no Character Build page. Run the importer first.`);
 const build = await readJson(notion, buildId);
-const wanted = new Set([...build.ddb.spells, ...build.ddb.items, ...build.ddb.feats, ...build.ddb.features, ...build.ddb.classes].map((x) => x.key));
+const wanted = new Set([...build.ddb.spells, ...build.ddb.items, ...build.ddb.feats, ...build.ddb.features, ...(build.ddb.lockedFeatures || []), ...build.ddb.classes].map((x) => x.key));
 
 const rows = {};
 for (const [db, ds] of Object.entries(ids.dataSources)) {
