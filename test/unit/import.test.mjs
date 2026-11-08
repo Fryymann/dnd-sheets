@@ -99,7 +99,8 @@ test("Reviewed and Sheet defaults survive an update to the DDB part", async () =
   for (const g of [env.character.classSpells[0].spells, ...Object.values(env.character.spells)]) {
     for (const s of g || []) if (s.definition.name === "Divine Smite") s.definition.description = "<p>changed</p>";
   }
-  const r = await importCharacter(n, { character, envelope: env, now, ids });
+  const key = smite.properties["DDB Key"].rich_text[0].plain_text;
+  const r = await importCharacter(n, { character, envelope: env, now, ids, decisions: { acceptChanged: [{ ddbKey: key, hash: "x" }] } });
   assert.equal(r.updated.spells, 1);
   const row = rowByName(n, ids.dataSources.spells, "Divine Smite");
   assert.equal(row.properties.Reviewed.checkbox, true);

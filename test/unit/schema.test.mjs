@@ -62,6 +62,24 @@ test("a same-named property of another type is a conflict, never a change", () =
   assert.equal(a[0].actual, "rich_text");
 });
 
+test("alias, sync decision, sheet support and locked feature properties are additions", () => {
+  const e = everything();
+  for (const db of GAME_DATA_DBS) { delete e.dbs[db.key].properties["DDB Aliases"]; delete e.dbs[db.key].properties["Sync Decisions"]; }
+  delete e.dbs.features.properties["Sheet Support"];
+  delete e.dbs.feats.properties["Sheet Support"];
+  delete e.characters.properties["Locked Features"];
+  const adds = planSetup(e);
+  assert.ok(adds.every((x) => x.kind === "addProperty"));
+  assert.equal(adds.filter((x) => x.name === "DDB Aliases").length, 8);
+  assert.equal(adds.filter((x) => x.name === "Sync Decisions").length, 8);
+  assert.deepEqual(adds.filter((x) => x.name === "Sheet Support").map((x) => x.target).sort(), ["feats", "features"]);
+  const sup = adds.find((x) => x.name === "Sheet Support").def;
+  assert.deepEqual(sup.select.options.map((o) => o.name), ["Unreviewed", "Nothing needed", "Resource", "Per-turn pool", "Module candidate", "Module built"]);
+  const lf = adds.find((x) => x.name === "Locked Features");
+  assert.equal(lf.target, "characters");
+  assert.deepEqual([lf.def.type, lf.def.to, lf.def.dual], ["relation", "features", true]);
+});
+
 test("extra properties Notion adds (back-relations) are ignored", () => {
   const e = everything();
   e.dbs.spells.properties["D&D Characters"] = "relation";

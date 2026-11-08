@@ -3,7 +3,7 @@
 // Safe to re-run: unchanged rows and pages are not written.
 import { parseExport } from "../ddb/parse-export.mjs";
 import { readJson, writeJson, toRichTextChunks } from "../notion/pages.mjs";
-import { rowProps, changedProps, hashOf, plainValue } from "./rows.mjs";
+import { rowProps, changedProps, hashOf, plainValue, keysOf } from "./rows.mjs";
 import { alwaysResolves } from "../compile/keys.mjs";
 import { compileEntries } from "../compile/compile.mjs";
 
@@ -36,9 +36,18 @@ async function listChildren(notion, id) {
 const codeBlock = (value) => ({ type: "code", code: { language: "json", rich_text: toRichTextChunks(JSON.stringify(value, null, 1)) } });
 const h2 = (text) => ({ type: "heading_2", heading_2: { rich_text: toRichTextChunks(text) } });
 
-export async function importCharacter(notion, { character, envelope, now = new Date(), ids, dryRun = false }) {
+export async function importCharacter(notion, { character, envelope, now = new Date(), ids, dryRun = false, decisions = null, nearMatchKeys = [] }) {
   const parsed = parseExport(envelope);
-  const report = { created: {}, updated: {}, unchanged: {}, orphans: [], checks: parsed.checks, buildPageId: null, dryRun };
+  const report = { created: {}, updated: {}, unchanged: {}, pendingChanged: [], orphans: [], checks: parsed.checks, buildPageId: null, dryRun };
+  const link = (decisions && decisions.link) || {};
+  const separate = new Set(((decisions && decisions.separate) || []).map((s) => s.ddbKey));
+  const accepted = new Set(((decisions && decisions.acceptChanged) || []).map((a) => a.ddbKey));
+
+  // A near match needs an answer (link or keep separate) before anything is written.
+  const unresolved = ORDER.flatMap((db) => parsed.definitions[db])
+    .filter((d) => nearMatchKeys.includes(d.ddbKey) && !(d.ddbKey in link) && !separate.has(d.ddbKey));
+  if (unresolved.length) throw new Error(`Near-match definitions need a link or separate decision first: ${unresolved.map((d) => `${d.name} (${d.ddbKey})`).join(", ")}`);
+
   let fakeId = 0;
   const write = async (fn, fallback) => (dryRun ? fallback : fn());
 
@@ -49,7 +58,12 @@ export async function importCharacter(notion, { character, envelope, now = new D
   for (const db of ORDER) {
     const dsId = ids.dataSources[db];
     const existing = new Map();
-    for (const p of await queryAll(notion, dsId)) existing.set(plainValue(p.properties["DDB Key"]), p);
+    const pages = await queryAll(notion, dsId);
+    for (const p of pages) for (const k of keysOf(p)) existing.set(k, p);
+    for (const def of parsed.definitions[db]) { // a link decision names the row that already is this definition
+      const target = link[def.ddbKey] && pages.find((p) => p.id === link[def.ddbKey]);
+      if (target) existing.set(def.ddbKey, target);
+    }
     rowIds[db] = new Map([...existing].map(([k, p]) => [k, p.id]));
     report.created[db] = report.updated[db] = report.unchanged[db] = 0;
     for (const def of parsed.definitions[db]) {
@@ -59,6 +73,7 @@ export async function importCharacter(notion, { character, envelope, now = new D
         defaultIntent: have && have.properties["Default Intent"] ? have.properties["Default Intent"].multi_select.map((o) => o.name) : [] };
       if (!have) {
         const props = rowProps(db, def, rowId, now);
+        if (db === "features" || db === "feats") props["Sheet Support"] = { select: { name: "Unreviewed" } };
         const created = await write(() => notion.pages.create({
           parent: { data_source_id: dsId }, properties: props,
           children: [h2("Sheet defaults"), codeBlock({}), h2("DDB definition"), codeBlock(def.raw)],
@@ -67,13 +82,22 @@ export async function importCharacter(notion, { character, envelope, now = new D
         report.created[db]++;
         continue;
       }
+      if (!keysOf(have).includes(def.ddbKey)) { // linked by decision: remember the key on the row
+        const aliases = [...keysOf(have).slice(1), def.ddbKey].join(" ");
+        await write(() => notion.pages.update({ page_id: have.id, properties: { "DDB Aliases": { rich_text: toRichTextChunks(aliases) } } }));
+      }
       const want = rowProps(db, def, rowId, null);
+      delete want["DDB Key"]; // the row may know this definition by an alias; its own key stays
       if (want.Classes && have.properties.Classes) { // spell class lists grow across characters
         const names = new Set([...want.Classes.multi_select.map((o) => o.name), ...have.properties.Classes.multi_select.map((o) => o.name)]);
         want.Classes = { multi_select: [...names].map((name) => ({ name })) };
       }
       const changed = changedProps(want, have.properties);
       if (!changed.length) { report.unchanged[db]++; continue; }
+      if (changed.includes("DDB Hash") && !accepted.has(def.ddbKey)) { // shared row: the whole update waits for a decision
+        report.pendingChanged.push({ db, ddbKey: def.ddbKey, name: def.name });
+        continue;
+      }
       await write(async () => {
         await notion.pages.update({ page_id: have.id, properties: { ...Object.fromEntries(changed.map((k) => [k, want[k]])), Imported: { date: { start: now.toISOString().slice(0, 10) } } } });
         if (changed.includes("DDB Hash")) await writeJson(notion, have.id, def.raw, { heading: "DDB definition" });
@@ -113,6 +137,7 @@ export async function importCharacter(notion, { character, envelope, now = new D
     "Rules Items": ref("items", [...new Set(ddb.items.map((i) => i.key))]),
     Feats: ref("feats", ddb.feats.map((f) => f.key)),
     Features: ref("features", ddb.features.map((f) => f.key)),
+    "Locked Features": ref("features", (ddb.lockedFeatures || []).map((f) => f.key)),
     "Class Rows": ref("classes", ddb.classes.map((k) => k.key)),
     "Subclass Rows": ref("subclasses", ddb.classes.map((k) => k.subclassKey).filter(Boolean)),
     "Species Row": ref("species", [ddb.species.key]),

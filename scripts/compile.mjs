@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { makeClient } from "../src/notion/client.mjs";
 import { readJson, writeJson, PageTooLargeError } from "../src/notion/pages.mjs";
-import { plainValue } from "../src/import/rows.mjs";
+import { plainValue, keysOf } from "../src/import/rows.mjs";
 import { compile } from "../src/compile/compile.mjs";
 
 const args = process.argv.slice(2);
@@ -42,15 +42,16 @@ for (const [db, ds] of Object.entries(ids.dataSources)) {
   do {
     const r = await notion.dataSources.query({ data_source_id: ds, start_cursor: cursor });
     for (const p of r.results) {
-      const key = plainValue(p.properties["DDB Key"]);
-      if (!wanted.has(key)) continue;
-      rows[key] = {
-        db, ddbKey: key, name: plainValue(p.properties.Name), legacy: plainValue(p.properties.Legacy) === true,
+      const hits = keysOf(p).filter((k) => wanted.has(k)); // a row answers to its DDB Key and its aliases
+      if (!hits.length) continue;
+      const row = {
+        db, name: plainValue(p.properties.Name), legacy: plainValue(p.properties.Legacy) === true,
         defaultTiming: plainValue(p.properties["Default Timing"]),
         defaultIntent: (p.properties["Default Intent"].multi_select || []).map((o) => o.name),
         sheetDefaults: await readJson(notion, p.id, { heading: "Sheet defaults" }),
         raw: await readJson(notion, p.id, { heading: "DDB definition" }),
       };
+      for (const key of hits) rows[key] = { ...row, ddbKey: key };
     }
     cursor = r.has_more ? r.next_cursor : undefined;
   } while (cursor);

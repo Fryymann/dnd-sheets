@@ -38,6 +38,13 @@ export function rowProps(db, def, rowId, now) {
   return props;
 }
 
+// Every DDB key a row answers to: its DDB Key plus the space-separated DDB Aliases.
+export function keysOf(page) {
+  const primary = plainValue(page.properties["DDB Key"]);
+  const aliases = String(plainValue(page.properties["DDB Aliases"]) || "").split(/\s+/).filter(Boolean);
+  return [...new Set([primary, ...aliases].filter(Boolean))];
+}
+
 // Reduce request- or response-shaped property values to comparable plain values.
 export function plainValue(v) {
   if (!v) return null;

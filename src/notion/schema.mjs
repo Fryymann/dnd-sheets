@@ -26,7 +26,11 @@ export const COMMON_PROPS = {
   "Default Timing": select(TIMINGS),
   "Default Intent": multi(INTENTS),
   Imported: { type: "date", date: {} },
+  "DDB Aliases": text(), // space-separated DDB keys that also mean this row
+  "Sync Decisions": text(), // JSON list of sync decisions made about this row
 };
+
+export const SHEET_SUPPORT = ["Unreviewed", "Nothing needed", "Resource", "Per-turn pool", "Module candidate", "Module built"];
 
 export const GAME_DATA_DBS = [
   { key: "spells", title: "Spells", icon: "✨", properties: {
@@ -37,10 +41,10 @@ export const GAME_DATA_DBS = [
   { key: "classes", title: "Classes", icon: "🛡️", properties: { "Hit Die": num(), "Spellcasting Ability": select(ABILITIES) } },
   { key: "subclasses", title: "Subclasses", icon: "🔰", properties: { Class: rel("classes") } },
   { key: "features", title: "Features", icon: "📜", properties: {
-    Kind: select(["Class", "Subclass", "Species"]), Level: num(), Class: rel("classes"), Subclass: rel("subclasses"), Species: rel("species") } },
+    Kind: select(["Class", "Subclass", "Species"]), Level: num(), Class: rel("classes"), Subclass: rel("subclasses"), Species: rel("species"), "Sheet Support": select(SHEET_SUPPORT) } },
   { key: "species", title: "Species", icon: "🧬", properties: { Size: select(), Speed: num() } },
   { key: "feats", title: "Feats", icon: "🎖️", properties: {
-    Category: select(["Origin", "General", "Fighting Style", "Epic Boon"]), Repeatable: check() } },
+    Category: select(["Origin", "General", "Fighting Style", "Epic Boon"]), Repeatable: check(), "Sheet Support": select(SHEET_SUPPORT) } },
   { key: "backgrounds", title: "Backgrounds", icon: "🎒", properties: { "Origin Feat": rel("feats") } },
 ];
 
@@ -49,6 +53,7 @@ export const CHARACTER_PROPS = {
   "Rules Items": rel("items", true),
   Feats: rel("feats", true),
   Features: rel("features", true),
+  "Locked Features": rel("features", true),
   "Class Rows": rel("classes", true),
   "Subclass Rows": rel("subclasses", true),
   "Species Row": rel("species", true),
