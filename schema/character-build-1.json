@@ -90,6 +90,21 @@
         },
         "notes": {
           "type": "object"
+        },
+        "syncDecisions": {
+          "description": "Ian's answers to character-level sync questions (conflicts, DDB mismatches). Appended only by src/sync/record.mjs; imports never touch it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": { "enum": ["conflict", "ddb-mismatch"] },
+              "key": { "type": "string" },
+              "answer": {},
+              "reason": { "type": "string" },
+              "at": { "type": "string" }
+            },
+            "required": ["kind", "key", "at"]
+          }
         }
       },
       "required": [

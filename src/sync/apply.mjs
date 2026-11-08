@@ -1,0 +1,40 @@
+// The guided sync: plan (with Ian's answers) -> import -> record the answers. Pure of the file system except through
+// the notion client it is given; scripts/sync-apply.mjs reads the files and writes the config and the report.
+import { importCharacter } from "../import/import.mjs";
+import { loadPlan, loadRows } from "./load.mjs";
+import { loadDecisions, recordDecisions, linkHashes } from "./record.mjs";
+
+const bare = (id) => String(id || "").replace(/-/g, "").toLowerCase();
+
+export function rowPageIdsOf(rowsByDb, link = {}) {
+  const out = {};
+  for (const rows of Object.values(rowsByDb)) for (const r of rows) for (const k of r.keys || []) out[k] = r.pageId;
+  for (const [k, id] of Object.entries(link)) out[k] = id;
+  return out;
+}
+
+export async function applySync(notion, { slug, config, envelope, ids, decisions = null, dryRun = false, now = new Date() }) {
+  const dec = decisions ? loadDecisions(decisions, slug) : null;
+  const loaded = await loadPlan(notion, { ids, envelope, decisions: dec, findConfig: () => config });
+  const { plan, identity, parsed, rowsByDb } = loaded;
+
+  if (identity.match !== "id") {
+    throw new Error(`This export is not matched to a Characters row by its D&D Beyond ID (${identity.match === "name" ? "only similar names found" : "no row found"}). `
+      + "For a new character run scripts/new-character.mjs first; otherwise fix the row's DnD Beyond URL. Nothing was changed.");
+  }
+  if (bare(identity.pageId) !== bare(config.notion.character)) {
+    throw new Error(`The export belongs to Characters row ${identity.pageId}, but characters/${slug}.json is for ${config.notion.character}. Nothing was changed.`);
+  }
+
+  const nearMatchKeys = plan.rows.nearMatch.map((n) => n.ddbKey);
+  const report = await importCharacter(notion, { character: config, envelope, ids, dryRun, now, decisions: dec, nearMatchKeys });
+
+  // Record only after the import succeeded, so a failed import leaves no half-recorded answers.
+  const rows = dryRun ? rowsByDb : await loadRows(notion, ids);
+  const recorded = await recordDecisions(notion, {
+    buildId: dryRun && /^dry-/.test(report.buildPageId || "") ? null : report.buildPageId,
+    rowPageIds: rowPageIdsOf(rows, (dec && dec.link) || {}), decisions: dec,
+    linkHashes: linkHashes({ parsed, rowsByDb, decisions: dec }), now, dryRun,
+  });
+  return { plan, report, recorded, buildPageId: dryRun ? null : report.buildPageId, identity };
+}
