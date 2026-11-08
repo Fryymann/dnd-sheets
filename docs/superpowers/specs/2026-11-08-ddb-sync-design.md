@@ -1,6 +1,6 @@
 # DDB sync: a guided import skill, its guide docs, and the feature-review hand-off
 
-Date: 2026-11-08. Status: draft for Ian's approval. Author: Clyde, from a design conversation with Ian.
+Date: 2026-11-08. Status: approved by Ian, 2026-11-08. Author: Clyde, from a design conversation with Ian.
 
 Calls marked **(Clyde's call)** were not discussed with Ian; everything else he decided or confirmed.
 
@@ -42,18 +42,25 @@ person or a future agent can do or check the same work. Bjorn and Dyp, whose Nov
    the character's DDB sheet, and each mismatch is either fixed or recorded as Ian's decision (section 6.7).
 8. **Pact Magic done properly, for every Warlock** including multiclass ones (Ian's call: it is a core Warlock
    feature). See 6.5.
-9. Prepared spells: a prepared caster's sheet shows what is prepared, as DDB does, not the whole spellbook (6.6).
+9. **Game data takes everything the export carries** (Ian's call), whether or not the character can use it yet:
+   the export lists class and subclass features up to level 20, so all of them become rows. Features the character
+   has not reached are linked as **locked**, with the condition that unlocks them, and the sheet tucks them away
+   (6.6).
 
 ### Non-goals
 
 - Designing or building any new resource type or module (Cunning Strike, Soulknife dice, Bjorn's creatures). The
   review only lists candidates; each one Ian picks goes through its own design and plan.
 - Changing what an existing Sheet Data field means (that needs `sheet-data/2`). Adding fields is in scope: Pact
-  Magic and prepared spells add fields to `sheet-data/1` and the sheet engine reads them.
+  Magic and locked features add fields to `sheet-data/1` and the sheet engine reads them.
 - Deriving attacks from DDB weapons (already planned as phase 2 of the sheet project).
 - Publishing artifacts or friend sheets. The skill compiles; building and publishing a sheet stays a separate,
   explicitly approved step.
 - Notion custom agents (see 9.2): not part of this build.
+- **Prepared spells and the Wizard spellbook** (Ian's call). The sync does not try to work out what is prepared;
+  that is character data, managed by players from the sheet. The Wizard's spellbook has several layers and needs its
+  own design. Until then a prepared caster's sheet lists every spell it has, and this is not counted as a DDB
+  mismatch. The spellbook is recorded as a feature-review module candidate.
 
 ### Anti-goals (would make this a failure even if it works)
 
@@ -259,30 +266,36 @@ Required behaviour:
 - Tests: unit tests for the slot math (single-class Warlock, Warlock/Rogue, Warlock/Paladin, a full caster/Warlock
   mix, Eldritch Knight), and a sheet test for spending and resetting pact slots. `npm test` is in the loop.
 
-### 6.6 Prepared spells
+### 6.6 Locked features
 
-DDB's `prepared` flag is always false, so the export cannot say which of Bjorn's 91 spellbook spells are prepared,
-but DDB's own sheet shows only the prepared ones. **(Clyde's calls:)**
+The export's `classes[].classFeatures` runs to level 20 for the character's class and chosen subclass; today the
+parser drops anything above the class level. Ian's rule: build the game data from everything present, and give the
+character an inactive link to what is locked, with a note saying what unlocks it. **(Clyde's calls on the shape:)**
 
-- Character Build `custom.prepared` holds the list of prepared spell keys for a prepared caster. It is hand work,
-  set during the sync: the skill asks Ian for the list (read off the DDB sheet) the first time, and on later syncs
-  asks only when the count of preparable spells changes.
-- The compiler marks spellbook spells that are not prepared and not always-prepared with an additive
-  `spell.unprepared: true`; the sheet leaves them out of the action list and the turn planner and shows them in a
-  collapsed "Spellbook" group. Cantrips, always-prepared spells, ritual casting of unprepared Wizard rituals and
-  spells from feats, species and items are unaffected (rituals stay castable as rituals).
-- With no `custom.prepared` list, behaviour is unchanged (every spell castable), so Toki and Bob are unaffected.
-- Changing prepared spells from the sheet itself during play is a later feature, not this project.
+- **Rows:** every class and subclass feature in the export becomes a row, at its required level, like any other.
+- **Character Build `ddb`:** a new `lockedFeatures: [{key, unlock}]` list beside `features`. `unlock` is a short
+  condition, e.g. "Rogue 11". It is generated for level locks; the same shape can later carry story unlocks with a
+  free-text condition ("when the party reaches the Underdark"), which is why it is a note and not just a level.
+- **Characters row:** a new `Locked Features` relation, so Notion shows what is coming without mixing it into
+  `Features`.
+- **Level-up:** a locked feature whose condition is now met moves from `lockedFeatures` to `features`, which is an
+  ordinary added relation and is written without asking.
+- **Sheet Data:** an additive top-level `locked: [{key, name, unlock, level}]` list. Locked features are not entries:
+  they never appear in the action list, the planner or filters.
+- **Sheet:** one collapsed "Coming later" group, closed by default and sorted by level, so a long list costs one line
+  of space. The open/closed state is a per-viewer convenience.
+- **Feature review** covers locked features too: triaging them ahead of time costs nothing and means a level-up
+  rarely brings a surprise.
 
 ### 6.7 Matching DDB
 
 The bar for Bjorn and Dyp. The skill builds a comparison table of the compiled sheet's numbers: HP max, AC,
 initiative, speed, ability scores and modifiers, saving throws, skills and passive scores, proficiency bonus, spell
-save DC and attack bonus per class, regular and pact slots, prepared spells, attacks (to hit and damage) and
+save DC and attack bonus per class, regular and pact slots, attacks (to hit and damage) and
 resources with their maximums. Ian checks it against the DDB sheet (or supplies the DDB numbers), since the export
 does not carry DDB's computed totals. Each mismatch is fixed in code or data, or recorded as Ian's decision in
-`custom.syncDecisions` with a reason. Mismatches already known: Dyp's slots (6.5), Bjorn's prepared spells (6.6),
-and Dyp's class-group spells being labelled "Rogue" because the parser takes `classes[0]` (a parser bug, fixed by
+`custom.syncDecisions` with a reason. Prepared spells are excluded (see non-goals). Mismatches already known: Dyp's
+slots (6.5), and Dyp's class-group spells being labelled "Rogue" because the parser takes `classes[0]` (a parser bug, fixed by
 attributing each class spell group to its own class).
 
 ## 7. Feature review hand-off
