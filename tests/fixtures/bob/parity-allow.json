@@ -3,6 +3,14 @@
     {
       "pattern": "[ ]?[(][0-9]+ ft[A-Za-z ]*[)]",
       "why": "Ranges from DDB include the area, e.g. \"60 ft (20 ft Cube)\"; the prototype wrote \"60 ft\". Hit and DC are still compared."
+    },
+    {
+      "newLines": [
+        [
+          "Hidden until you have the slots"
+        ]
+      ],
+      "why": "DDB lists Blackrazor's Haste (3rd level); per Ian it stays hidden until Bob has 3rd-level slots, and the Spells tab says so. The prototype never had it."
     }
   ]
 }
