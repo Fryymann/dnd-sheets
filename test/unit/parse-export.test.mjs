@@ -217,3 +217,22 @@ test("a feat spell cast without a slot a limited number of times carries free: {
   assert.deepEqual(byName("Misty Step").free, { max: 1, reset: "LR" }); // also in his spellbook and listed again with a slot
   assert.ok(!("free" in byName("Chromatic Orb")));
 });
+
+test("a later class's modifiers marked availableToMulticlass:false do not apply (Dyp starts as a Rogue: no Warlock saves)", () => {
+  const dyp = parseExport(load("dyp-2026-11-08"));
+  assert.deepEqual(dyp.ddb.saveProf, ["DEX", "INT"]);
+});
+
+test("senses keep one entry per type, the longest range", () => {
+  const dyp = parseExport(load("dyp-2026-11-08"));
+  const byType = Object.fromEntries(dyp.ddb.senses.map((s) => [s.type, s.ft]));
+  assert.equal(dyp.ddb.senses.length, 2);
+  assert.equal(byType.Darkvision, 120);
+  assert.equal(Object.entries(byType).find(([t]) => /^Devil/.test(t))[1], 120);
+});
+
+test("a limited use counted by an ability modifier includes it (Dark One's Own Luck: CHA)", () => {
+  const dyp = parseExport(load("dyp-2026-11-08"));
+  const luck = dyp.ddb.actions.find((a) => /Own Luck/.test(a.name));
+  assert.deepEqual(luck.limitedUse, { max: 5, reset: "LR" });
+});

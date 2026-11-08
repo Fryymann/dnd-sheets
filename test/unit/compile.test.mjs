@@ -192,3 +192,14 @@ test("a free-cast spell gets a resource and spell.free; an override's own free i
   assert.ok(!own.resources.some((r) => r.id === id));
   assert.deepEqual(run().resources, runDdb(parsed.ddb).resources); // no free spells, nothing added
 });
+
+test("a saving-throws bonus becomes a saveBonuses entry named by its item; a fix still wins", () => {
+  const t = parseExport(json("tests/fixtures/ddb/toki-2026-11-08.json"));
+  const cloak = t.ddb.bonuses.find((b) => b.subType === "saving-throws");
+  const ddb = { ...parsed.ddb, bonuses: [...parsed.ddb.bonuses.filter((b) => b.subType !== "saving-throws"), cloak], items: t.ddb.items };
+  const tRows = { ...rows, ...rowsFrom(t.definitions, {}) };
+  const c = { ...custom(), fixes: [] };
+  const sd = compile({ build: { schema: "character-build/1", ddb, custom: c }, rows: tRows, character, now });
+  assert.deepEqual(sd.saveBonuses, [{ src: "Cloak of Protection", v: 1 }]);
+  assert.deepEqual(validate("sheet-data/1", sd), { ok: true });
+});

@@ -488,3 +488,17 @@ test("changed and near-match entries carry the export definition's stable hash",
   assert.ok(n, "Tough is a near-match when its row has another key");
   assert.equal(n.hash, hashOf(tough.raw));
 });
+
+test("several same-name rows with the same legacy flag: no recommendation, and every candidate is listed", () => {
+  const envelope = envelopeOf("bob-2026-11-08");
+  const parsed = parseExport(envelope);
+  const alert = parsed.definitions.feats.find((f) => f.name === "Alert");
+  const row = (pageId, key) => ({ pageId, keys: [key], name: "Alert", legacy: false, hash: "abc", classKey: null, subclassKey: null, speciesKey: null, level: null, sheetSupport: null, syncDecisions: [] });
+  const rowsByDb = emptyRows();
+  rowsByDb.feats = [row("page-a", "1088085227:12"), row("page-b", "1088085227:999")];
+  const plan = buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null });
+  const nm = plan.rows.nearMatch.find((n) => n.ddbKey === alert.ddbKey);
+  assert.equal(nm.recommend, null);
+  assert.deepEqual(nm.others, [{ pageId: "page-b", ddbKey: "1088085227:999", name: "Alert", legacy: false }]);
+  assert.match(formatPlan(plan), /Alert .*~ existing Alert \(1088085227:12\) or Alert \(1088085227:999\); recommend nothing \(several rows share this name: compare their text\)/);
+});

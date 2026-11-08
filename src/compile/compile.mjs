@@ -154,6 +154,12 @@ export function compile({ build, rows, character, now = new Date() }) {
     return m && (!m[1] || classSlugs.has(m[1]));
   }).reduce((t, b) => t + b.value, 0);
   const attackBonus = spellBonus("spell-attacks"), dcBonus = spellBonus("spell-save-dc");
+  // A bonus to every saving throw (Cloak of Protection), named by the item or feature it comes from.
+  const sourceName = (componentId) => {
+    const k = [...(ddb.items || []), ...(ddb.feats || []), ...(ddb.features || [])].map((x) => x.key).find((key) => key.split(":").pop() === String(componentId));
+    return (k && nameOf(k)) || "Bonus";
+  };
+  const saveBonuses = (ddb.bonuses || []).filter((b) => b.subType === "saving-throws").map((b) => ({ src: sourceName(b.componentId), v: b.value }));
   const training = { armor: [], weapons: [], tools: [], languages: (ddb.training && ddb.training.languages) || [] };
   for (const p of (ddb.training && ddb.training.proficiencies) || []) {
     if (/armor|shields/i.test(p)) training.armor.push(p); else if (/weapon/i.test(p)) training.weapons.push(p); else training.tools.push(p);
@@ -162,7 +168,7 @@ export function compile({ build, rows, character, now = new Date() }) {
   const sheet = {
     schema: "sheet-data/1", compiledAt: now.toISOString(), characterId: character.notion.character, slug: character.slug,
     identity: { ...ddb.identity },
-    abilities: { ...ddb.abilities }, prof: ddb.prof, saveProf: [...(ddb.saveProf || [])], saveBonuses: [], skills: { ...(ddb.skills || {}) },
+    abilities: { ...ddb.abilities }, prof: ddb.prof, saveProf: [...(ddb.saveProf || [])], saveBonuses, skills: { ...(ddb.skills || {}) },
     ac, initiative: (ddb.bonuses || []).filter((b) => b.subType === "initiative").map((b) => ({ src: b.src || "Bonus", v: b.value })),
     speed: { ...ddb.speed }, hp: { max: ddb.hp.max, hitDie: (ddb.classes[0] || {}).hitDie, hitDice: ddb.identity.level, dice: ddb.hp.dice },
     senses: (ddb.senses || []).map((s) => `${s.type} ${s.ft} ft.`), defenses: { immunities: [...((ddb.defenses && ddb.defenses.immunities) || [])], resistances: [...((ddb.defenses && ddb.defenses.resistances) || [])] },

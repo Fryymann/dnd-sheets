@@ -166,9 +166,14 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
         && !(r.syncDecisions || []).some((x) => x.kind === "separate" && x.otherKey === def.ddbKey));
       if (cands.length) {
         const best = cands.find((r) => !!r.legacy === !!def.legacy) || cands[0];
+        const brief = (r) => ({ pageId: r.pageId, ddbKey: r.keys[0], name: r.name, legacy: !!r.legacy });
+        // Two rows of one name and legacy flag (Bob's Fighter and Toki's Paladin Weapon Mastery) can play differently:
+        // with more than one, nothing is recommended until someone compares the text.
+        const sameLegacy = cands.filter((r) => !!r.legacy === !!def.legacy).length;
+        const others = cands.filter((r) => r !== best).map(brief);
         nearMatch.push({ db, ddbKey: def.ddbKey, name: def.name, hash: hashOf(def.raw), legacy: def.legacy,
-          candidate: { pageId: best.pageId, ddbKey: best.keys[0], name: best.name, legacy: !!best.legacy },
-          recommend: !!best.legacy === !!def.legacy ? "link" : null });
+          candidate: brief(best), ...(others.length ? { others } : {}),
+          recommend: !!best.legacy === !!def.legacy && sameLegacy === 1 ? "link" : null });
         continue;
       }
       create.push({ db, ddbKey: def.ddbKey, name: def.name });
@@ -404,7 +409,12 @@ export function formatPlan(plan) {
 
   L.push("", "## Near-matches");
   if (!plan.rows.nearMatch.length) L.push("none");
-  for (const n of plan.rows.nearMatch) L.push(`- ${n.db}: ${n.name} (${n.ddbKey}${n.legacy ? ", 2014" : ""}) ~ existing ${n.candidate.name} (${n.candidate.ddbKey}${n.candidate.legacy ? ", 2014" : ""}); recommend ${n.recommend || "nothing (legacy differs)"}`);
+  const cand = (c) => `${c.name} (${c.ddbKey}${c.legacy ? ", 2014" : ""})`;
+  for (const n of plan.rows.nearMatch) {
+    const all = [n.candidate, ...(n.others || [])];
+    const why = all.filter((c) => !!c.legacy === !!n.legacy).length > 1 ? "several rows share this name: compare their text" : "legacy differs";
+    L.push(`- ${n.db}: ${n.name} (${n.ddbKey}${n.legacy ? ", 2014" : ""}) ~ existing ${all.map(cand).join(" or ")}; recommend ${n.recommend || `nothing (${why})`}`);
+  }
   if (plan.rows.nearMatch.length) L.push("  A link uses the existing row's definition. If it differs from this export's, the next plan lists it under changed rows.");
 
   L.push("", "## Changed rows");

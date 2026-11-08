@@ -60,7 +60,9 @@ its database.
   moved a feature to another level is still asked about. Other databases are compared database-wide.
 - Within one export, definitions merge only by DDB Key, never by name. Dyp's Rogue and Warlock "Ability Score
   Improvement" stay two rows.
-- No candidate: a clear new row. A candidate with the same legacy flag: ask, recommend **link**. A candidate whose
+- No candidate: a clear new row. A candidate with the same legacy flag: ask, recommend **link**. Several candidates
+  with the same legacy flag (Bob's Fighter and Toki's Paladin Weapon Mastery): the plan lists them all and recommends
+  nothing; compare their text with the export's and recommend from that. A candidate whose
   legacy flag differs (2014 against 2024): ask with **no recommendation**, because the versions often play differently.
 
 Answers go in the decisions file (section 7):
@@ -179,7 +181,8 @@ Ian to check against the DDB sheet (the export does not carry DDB's computed tot
 
 DDB does not wire every item or feature into its own totals. The compile adds what DDB records as modifiers or limited
 uses: spell attack and save DC bonuses (`spellcasting.attackBonus`, `dcBonus`; a `<class>-` bonus only for a class the
-character has), resistances and immunities (`defenses`), and feat, species or background spells cast without a slot
+character has), bonuses to every saving throw (`saveBonuses`, named by the item), resistances and immunities
+(`defenses`), and feat, species or background spells cast without a slot
 (a `<spell>-free` resource and `spell.free`). So a sheet number above DDB's can be the correct one; check the rules.
 
 Each mismatch is fixed in code or data, or recorded as Ian's decision (`character` entry of kind `ddb-mismatch`, with
@@ -208,7 +211,10 @@ rows are still Unreviewed, so review items not offered this time are not lost.
   full list) on every import. The write is correct; it is only not skipped.
 - `scripts/import.mjs` is the unguided path: it does not check near-matches (it prints a warning saying so). Use the
   skill.
-- `saveBonuses` is not compiled from DDB: a `saving-throws` bonus (Toki's +1 from an item) reaches the sheet only
-  through a carried `custom.fixes` entry. Item spells with charges are not free casts either (one shared pool).
+- Weapon attacks are not compiled from DDB, and a feature becomes an action entry only when its row has a Default
+  Timing (DDB leaves `activation` empty on most 2024 class features). A character synced from DDB alone has correct
+  numbers but few actions and no attacks; Toki's and Bob's came from hand-made prototype data. Needs its own design.
+- Item spells with charges are not free casts (one shared pool).
+- In the import report, a declined link is listed twice under "Changed definitions" (once plain, once "linked").
 - Conflict answers are keyed by entry key only, so an answer about `act:x` also covers a later, different conflict on
   `act:x`.

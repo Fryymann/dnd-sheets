@@ -37,9 +37,9 @@ are `src/ddb/checks.mjs`. If this page and the code disagree, the code wins: fix
 Every definition is unique by `definitionKey`. The same key can appear in several places in one export (a feat granted
 by an option and listed under feats); the parser keeps one.
 
-## The five lies
+## The six lies
 
-Each is worked around in the parser and reported by a check in the import report.
+Each is worked around in the parser; the first five are also reported by a check in the import report.
 
 1. **`isGranted: false` on chosen increases and proficiencies.** It only says the player chose them, not DDB. They
    still apply, so the parser counts every modifier. Check: `info-chosen-asi`.
@@ -50,6 +50,12 @@ Each is worked around in the parser and reported by a check in the import report
    set it on the sheet. Check: `suspect-prepared`.
 5. **Magic weapon bonuses are in `grantedModifiers`,** not in the name. A "Sword +1" can grant +2, and an
    unnamed item can grant +1. The sheet uses the granted modifiers. Check: `suspect-magic-bonus`.
+6. **A later class's level-1 traits are listed as if they applied.** A multiclass export carries the second class's
+   saves and starting proficiencies with `availableToMulticlass: false` (Dyp, a Rogue first, lists the Warlock's WIS
+   and CHA saves). DDB's own sheet drops them; so does the parser, for classes that are not `isStartingClass`.
+
+Not a lie, but easy to miss: a limited use with `statModifierUsesId` adds that ability's modifier (minimum 1), as
+with Dark One's Own Luck (CHA).
 
 ## Slot rules (2024)
 

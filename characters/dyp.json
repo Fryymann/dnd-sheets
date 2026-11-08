@@ -1,0 +1,14 @@
+{
+  "slug": "dyp",
+  "name": "Dyp",
+  "title": "Dyp Sheet",
+  "mode": "live",
+  "modules": [],
+  "notion": {
+    "character": "cd96a7af-a9a6-4b89-bd73-9a2769587985",
+    "state": "412fe8ec-ae8f-8150-b7b0-d8025931798c",
+    "plays": "412fe8ec-ae8f-8150-87d3-f2f733084019",
+    "characterBuild": "412fe8ec-ae8f-8191-8e61-d72286e03ee8",
+    "sheetData": "412fe8ec-ae8f-81da-b9da-de9616ff1c1a"
+  }
+}

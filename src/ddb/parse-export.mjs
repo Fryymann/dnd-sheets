@@ -101,7 +101,12 @@ export function parseExport(envelope) {
   }
 
   // ---- modifiers (all apply; isGranted only says whether DDB or the player chose it) ----
-  const mods = Object.values(c.modifiers || {}).flatMap((g) => g || []);
+  // Except one DDB lie: a class taken after the first lists its level-1 traits with availableToMulticlass:false
+  // (Dyp's Warlock WIS and CHA saves). DDB's own sheet drops them, and so do we.
+  const laterClassFeatures = new Set((c.classes || []).filter((k) => c.classes.length > 1 && !k.isStartingClass)
+    .flatMap((k) => (k.classFeatures || []).map((f) => f.definition.id)));
+  const mods = Object.values(c.modifiers || {}).flatMap((g) => g || [])
+    .filter((m) => !(m.availableToMulticlass === false && laterClassFeatures.has(m.componentId)));
   const by = (type, sub) => mods.filter((m) => m.type === type && (sub === undefined || m.subType === sub));
   const bonus = (sub) => by("bonus", sub).reduce((t, m) => t + (typeof (m.fixedValue ?? m.value) === "number" ? (m.fixedValue ?? m.value) : 0), 0);
 
@@ -114,6 +119,12 @@ export function parseExport(envelope) {
 
   const level = c.classes.reduce((t, k) => t + k.level, 0);
   const prof = 2 + Math.floor((level - 1) / 4);
+  // DDB limited uses: a fixed number, plus the proficiency bonus or an ability modifier (Dark One's Own Luck: CHA,
+  // minimum once) when the definition says so.
+  const usesMax = (lu) => {
+    const fixed = (lu.maxUses || 0) + (lu.useProficiencyBonus ? prof : 0);
+    return lu.statModifierUsesId ? Math.max(1, fixed + Math.floor((abilities[STAT[lu.statModifierUsesId]] - 10) / 2)) : fixed;
+  };
 
   // ---- classes, subclasses, features ----
   const classes = [];
@@ -186,7 +197,7 @@ export function parseExport(envelope) {
   function freeCast(entry, group) {
     const lu = entry.limitedUse;
     if (entry.usesSpellSlot !== false || !lu || !["feat", "race", "background"].includes(group)) return null;
-    const max = (lu.maxUses || 0) + (lu.useProficiencyBonus ? prof : 0);
+    const max = usesMax(lu);
     return max > 0 ? { max, reset: RESET[lu.resetType] || "Special" } : null;
   }
   // Which class owns a class-group spell: the class whose feature granted it, directly or through a chosen class option.
@@ -244,7 +255,13 @@ export function parseExport(envelope) {
   const defenseList = (type) => [...new Set(by(type).filter((m) => m.friendlySubtypeName)
     .map((m) => m.friendlySubtypeName + (m.restriction ? ` (${m.restriction.trim().replace(/\.$/, "")})` : "")))];
   const defenses = { resistances: defenseList("resistance"), immunities: defenseList("immunity") };
-  const senses = mods.filter((m) => m.type === "set-base" || m.type === "sense").filter((m) => /vision|sight|tremorsense/.test(m.subType || "")).map((m) => ({ type: m.friendlySubtypeName || m.subType, ft: m.fixedValue ?? m.value }));
+  // One entry per sense, the longest range: Dyp's Elf 60 ft., Drow 120 ft. and an item's 60 ft. are one Darkvision 120.
+  const senseBest = new Map();
+  for (const m of mods.filter((m) => m.type === "set-base" || m.type === "sense").filter((m) => /vision|sight|tremorsense/.test(m.subType || ""))) {
+    const s = { type: m.friendlySubtypeName || m.subType, ft: m.fixedValue ?? m.value };
+    if (!senseBest.has(s.type) || (s.ft || 0) > (senseBest.get(s.type).ft || 0)) senseBest.set(s.type, s);
+  }
+  const senses = [...senseBest.values()];
 
   // ---- HP, speed, slots ----
   const hpMax = (c.overrideHitPoints || (c.baseHitPoints + mod(abilities.CON) * level + bonus("hit-points-per-level") * level)) + (c.bonusHitPoints || 0);
@@ -263,7 +280,7 @@ export function parseExport(envelope) {
       const lu = a.limitedUse;
       actions.push({
         name: a.name, group, timing: timingOf(a.activation), componentId: a.componentId,
-        limitedUse: lu ? { max: (lu.maxUses || 0) + (lu.useProficiencyBonus ? prof : 0), reset: RESET[lu.resetType] || "Special" } : null,
+        limitedUse: lu ? { max: usesMax(lu), reset: RESET[lu.resetType] || "Special" } : null,
       });
     }
   }

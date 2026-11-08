@@ -1,0 +1,1500 @@
+<title>Dyp Sheet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: D&D Beyond flow. Header (identity, then vitals: initiative, AC, speed, proficiency, inspiration, HP), ability strip, skills row, then two columns (saves/senses | combat + tabbed panel). Phone: one column, side panels become tabs. */
+:root{
+  --bg:#ECEEF1; --panel:#FFFFFF; --panel-2:#F5F6F8; --line:#D3D8DE; --fg:#1B1E23; --muted:#5B636D;
+  --accent:#A3202B; --accent-soft:#F6E3E4; --accent-fg:#FFFFFF; --gold:#8E6A1C;
+  --good:#2C7A4B; --bad:#B3261E; --chip:#E7EAEE; --shadow:0 1px 2px rgba(20,24,30,.08); --shadow-lg:0 6px 24px rgba(20,24,30,.16);
+  --t-act:#A3202B; --t-bon:#B4570A; --t-rea:#6A3FB5; --t-rid:#8E6A1C; --t-mov:#2C7A4B; --t-pas:#5B636D; --warn-bg:#FFF4D6; --warn-fg:#6E4B00;
+  --f-display:"Cinzel", "Trajan Pro", Georgia, serif;
+  --f-body:"Barlow", "Segoe UI", system-ui, sans-serif;
+  --f-label:"Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111317; --panel:#1A1D22; --panel-2:#21252B; --line:#30363E; --fg:#E6E8EB; --muted:#98A1AB;
+  --accent:#E25A63; --accent-soft:#3A1C20; --accent-fg:#1A0A0C; --gold:#D4A94C;
+  --good:#5BC387; --bad:#F2695F; --chip:#2A2F36; --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 6px 24px rgba(0,0,0,.5);
+  --t-act:#E25A63; --t-bon:#F0A35A; --t-rea:#B39AF0; --t-rid:#D4A94C; --t-mov:#5BC387; --t-pas:#98A1AB; --warn-bg:#3A2E10; --warn-fg:#F2C86B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111317; --panel:#1A1D22; --panel-2:#21252B; --line:#30363E; --fg:#E6E8EB; --muted:#98A1AB;
+  --accent:#E25A63; --accent-soft:#3A1C20; --accent-fg:#1A0A0C; --gold:#D4A94C;
+  --good:#5BC387; --bad:#F2695F; --chip:#2A2F36; --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 6px 24px rgba(0,0,0,.5);
+  --t-act:#E25A63; --t-bon:#F0A35A; --t-rea:#B39AF0; --t-rid:#D4A94C; --t-mov:#5BC387; --t-pas:#98A1AB; --warn-bg:#3A2E10; --warn-fg:#F2C86B; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 96px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lbl{font-family:var(--f-label);text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600;color:var(--muted)}
+.num{font-family:var(--f-label);font-variant-numeric:tabular-nums}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow)}
+.box>h2{margin:0;padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--f-label);text-transform:uppercase;letter-spacing:.1em;font-size:13px;font-weight:700;color:var(--accent);text-align:center}
+.boxbody{padding:10px 12px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* header */
+.hdr{display:grid;gap:12px;padding:12px 14px}
+.hdr-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.vitals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,2.6fr);gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.vitals:empty{display:none}
+.vt{border:1px solid var(--line);border-radius:6px;background:var(--panel-2);padding:6px 8px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;min-width:0}
+.vt .lbl{font-size:11px;white-space:nowrap}
+.vt .val{font-family:var(--f-label);font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.vt .val small{font-size:13px;color:var(--muted);font-weight:600}
+.vt .sub{font-size:11px;line-height:1.2}
+.vt .rb{font-size:22px;padding:2px 12px}
+.vt .acshape{width:44px;height:46px;font-size:21px;padding-bottom:8px;background:var(--panel)}
+.vt.hp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;text-align:left;padding:6px 12px}
+.vt.hp .lbl{display:block}
+.lbl .short{display:none}
+.crest{width:56px;height:64px;flex:none;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;
+  clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%);font-family:var(--f-display);font-weight:700;font-size:20px;padding-bottom:10px}
+.who{min-width:0;flex:1 1 260px}
+.who h1{margin:0;font-family:var(--f-display);font-size:26px;line-height:1.1;letter-spacing:.02em;text-wrap:balance}
+.who .meta{font-family:var(--f-label);font-size:15px;font-weight:500}
+.hdr-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:auto}
+.hdr-right .hdr-actions{justify-content:flex-end}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:4px;padding:6px 12px;font-family:var(--f-label);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.good{color:var(--good);border-color:var(--good)}
+.btn.bad{color:var(--bad);border-color:var(--bad)}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.sync[data-s="saved"] .dot{background:var(--good)}
+.sync[data-s="saving"] .dot,.sync[data-s="dirty"] .dot{background:var(--gold)}
+.sync[data-s="error"] .dot{background:var(--bad)}
+.sync[data-s="error"]{color:var(--bad)}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;font-size:13px}
+
+/* top strip */
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.ab{display:flex;flex-direction:column;align-items:center;padding:8px 4px 10px;text-align:center}
+.ab .lbl{font-size:12px}
+.ab .modbtn{border:0;background:none;font-family:var(--f-label);font-size:30px;font-weight:700;line-height:1.1;padding:2px 8px;border-radius:4px}
+.ab .modbtn:hover{background:var(--accent-soft);color:var(--accent)}
+.ab .score{margin:4px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 12px;font-weight:600}
+.mini{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;text-align:center;gap:2px}
+.mini .big{font-family:var(--f-label);font-size:26px;font-weight:700;line-height:1.1}
+.insp{border:2px solid var(--line);width:34px;height:34px;border-radius:6px;background:var(--panel-2);display:grid;place-items:center;font-size:18px}
+.insp[aria-pressed="true"]{border-color:var(--gold);background:var(--gold);color:var(--panel)}
+.hpw{display:grid;grid-template-columns:minmax(140px,auto) auto;gap:6px 14px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);flex:0 1 auto}
+.hpw:empty{display:none}
+.hstats{display:flex;gap:8px;align-items:stretch}
+.hstats:empty{display:none}
+.hstat{border:1px solid var(--line);border-radius:6px;background:var(--panel-2);padding:5px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px;text-align:center}
+.hstat .rb{font-size:24px;padding:2px 12px}
+.hstat .acshape{width:46px;height:50px;font-size:22px;padding-bottom:8px;background:var(--panel)}
+.hstat .sub{font-size:11px}
+.hpline{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.vt .cur,.hpw .cur{font-family:var(--f-label);font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.vt .max,.hpw .max{font-family:var(--f-label);font-size:18px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.tempchip{margin-left:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:1px 9px;font-family:var(--f-label);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tempchip b{color:var(--fg);font-size:14px;margin-left:3px}
+.tempchip:hover{border-color:var(--accent)}
+.hpctl{display:grid;grid-template-columns:64px auto;gap:4px}
+.hpctl input{grid-row:1 / 3;height:100%;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--fg);padding:4px;font-family:var(--f-label);font-size:18px}
+.hpctl .btn{padding:2px 10px;font-size:12px}
+.hpbar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin-top:5px}
+.hpbar i{display:block;height:100%;background:var(--good)}
+.hpbar.low i{background:var(--bad)}
+.death{grid-column:1 / -1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
+
+/* main grid */
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.2fr);gap:12px;align-items:start}
+.skillrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.skgroup{padding:8px 12px 10px;border-left:1px solid var(--line);min-width:0}
+.skgroup:first-child{border-left:0}
+.skhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:4px;margin-bottom:4px;border-bottom:2px solid var(--accent)}
+.skhead .lbl{color:var(--accent);font-weight:700}
+.skhead .num{font-size:13px;color:var(--muted)}
+.sk{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:6px;align-items:center;padding:3px 0;font-size:14px}
+.sk .rb{min-width:42px;font-size:15px}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.saves{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.save{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;background:var(--panel-2)}
+.save .lbl{flex:1}
+.pdot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted);flex:none}
+.pdot.on{background:var(--accent);border-color:var(--accent)}
+.pdot.ex{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--gold)}
+.rb{border:1px solid var(--line);background:var(--panel);border-radius:4px;min-width:44px;padding:2px 6px;font-family:var(--f-label);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.rb:hover{border-color:var(--accent);color:var(--accent)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.kv .v{font-family:var(--f-label);font-weight:700;font-size:18px;min-width:34px;text-align:center;border:1px solid var(--line);border-radius:4px;padding:0 6px;background:var(--panel-2)}
+.train dt{font-family:var(--f-label);text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--muted);font-weight:600;margin-top:8px}
+.train dt:first-child{margin-top:0}
+.train dd{margin:0;font-size:14px}
+.skills{width:100%;border-collapse:collapse}
+.skills td{padding:3px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.skills tr:last-child td{border-bottom:0}
+.skills td.ab{font-family:var(--f-label);color:var(--muted);font-size:12px;width:34px;padding:0}
+.skills td:last-child{text-align:right}
+.dis{font-family:var(--f-label);font-size:11px;color:var(--bad);border:1px solid var(--bad);border-radius:3px;padding:0 3px;margin-left:4px}
+
+.combat{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:12px}
+.shield{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 14px;text-align:center;min-width:96px}
+.acshape{width:64px;height:72px;background:var(--panel-2);border:2px solid var(--line);clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);display:grid;place-items:center;padding-bottom:12px;font-family:var(--f-label);font-size:30px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-label);font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--chip);border:1px solid transparent}
+.chip.imm{border-color:var(--good);color:var(--good);background:transparent}
+.chip.cond{border-color:var(--bad);color:var(--bad);background:transparent}
+button.chip{cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--bad);color:var(--panel);border-color:var(--bad)}
+.concbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--accent);background:var(--accent-soft);border-radius:6px;padding:8px 12px}
+.effbar{border-color:var(--good, #2e7d4f);background:transparent}
+.effbar b{color:var(--good, #2e7d4f)}
+.tgrid{display:flex;flex-wrap:wrap;gap:6px}
+.tdet{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tdh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tmade{display:inline-flex;gap:8px;align-items:center}
+.warnline{color:var(--bad, #b3261e);margin:0 0 8px}
+.eqrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.eqbtn{padding:2px 8px;font-size:11px;min-width:76px}
+.concbar b{font-family:var(--f-label);letter-spacing:.06em;text-transform:uppercase;font-size:13px;color:var(--accent)}
+
+/* tabs */
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 8px;scrollbar-width:thin}
+.tab{border:0;background:none;padding:10px 12px 8px;font-family:var(--f-label);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab.m{display:none}
+.panel{padding:12px;min-width:0}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.filt{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:3px 10px;font-family:var(--f-label);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.filt[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.sect{margin:0 0 16px}
+.sect>h3{margin:0 0 8px;font-family:var(--f-label);font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--fg);display:flex;gap:8px;align-items:baseline;border-bottom:2px solid var(--accent);padding-bottom:4px}
+.sect>h3 span{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.tscroll{overflow-x:auto}
+table.grid{width:100%;border-collapse:collapse;min-width:520px}
+table.grid th{font-family:var(--f-label);text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+.nm{font-weight:600}
+.sub{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--f-label);font-size:11px;font-weight:600;letter-spacing:.04em;padding:0 5px;border-radius:3px;background:var(--chip);margin:2px 3px 0 0}
+.dmg{white-space:nowrap}
+.item{padding:8px 0;border-bottom:1px solid var(--line);display:grid;gap:3px}
+.item:last-child{border-bottom:0}
+.item .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item p{margin:0;font-size:14px;color:var(--fg);max-width:70ch}
+.pips{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center}
+.pip{width:18px;height:18px;border-radius:3px;border:1.5px solid var(--muted);background:var(--panel);padding:0}
+.pip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.reset{font-family:var(--f-label);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.pool{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pool input{width:64px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2);color:var(--fg);padding:3px 6px;font-family:var(--f-label);font-size:15px;text-align:center}
+.pool .btn{padding:3px 8px;font-size:12px}
+.std{font-size:13px;color:var(--muted);margin:0 0 10px}
+.xcard{border:1px solid var(--line);border-radius:6px;background:var(--panel);margin-bottom:14px;overflow:hidden}
+.xhead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:2px solid var(--accent)}
+.xhead h3{margin:0;font-family:var(--f-display);font-size:20px}
+.xvitals{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.xv{border:1px solid var(--line);border-radius:4px;background:var(--panel-2);padding:3px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px}
+.xv b{font-family:var(--f-label);font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+.xv .sub{font-size:11px}
+.xhp{flex-direction:row;gap:8px}
+.xhp .hpctl{grid-template-columns:52px auto}
+.xhp .hpctl input{font-size:15px}
+.xbody{padding:10px 12px;display:grid;gap:10px}
+.xabil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.xab{border:1px solid var(--line);border-radius:4px;text-align:center;padding:3px 2px;background:var(--panel-2)}
+.xab .lbl{display:block;font-size:11px}
+.xab .rb{border:0;background:none;font-size:16px;min-width:0;padding:0 4px}
+.xab .sc{font-size:12px;color:var(--muted)}
+.xline{font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.xline b{font-family:var(--f-label);text-transform:uppercase;letter-spacing:.05em;font-size:12px;color:var(--muted);margin-right:4px}
+.xsec>.lbl{color:var(--accent);margin-bottom:4px;display:block}
+.xact{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.xact:first-of-type{border-top:0}
+.xnotes{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:3px}
+.xdown{opacity:.6}
+@media (max-width:560px){.xabil{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.basics{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.basics>.lbl{margin-bottom:2px}
+.spellhead{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.spellhead .mini{border:1px solid var(--line);border-radius:6px;min-width:96px;background:var(--panel-2)}
+.slots{display:grid;gap:6px;margin-bottom:14px}
+.slotrow{display:flex;align-items:center;gap:10px}
+.slotrow .lbl{width:64px}
+.slotrow.pact .lbl{width:auto;min-width:64px}
+#comingLater>summary{cursor:pointer;font-family:var(--f-label);font-size:15px;font-weight:700;letter-spacing:.08em;border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:8px}
+.castrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.castbtn{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:4px;padding:2px 10px;font-family:var(--f-label);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.castbtn:disabled{opacity:.4;cursor:not-allowed}
+.castbtn.lvl{background:var(--accent);color:var(--accent-fg)}
+.inv-top{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.coin{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 12px;background:var(--panel-2);min-width:64px}
+.coininp{width:76px;text-align:center;font-family:var(--f-label);font-size:18px;font-weight:600;background:transparent;color:inherit;border:0;border-bottom:1px solid var(--line);padding:0 0 2px;-moz-appearance:textfield}
+.coininp::-webkit-outer-spin-button,.coininp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.coinadj{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-6px 0 14px}
+.coinadj input{width:96px}
+.coin b{font-family:var(--f-label);font-size:18px}
+.mg{color:var(--gold);font-size:11px}
+.prose h4{margin:12px 0 4px;font-family:var(--f-label);text-transform:uppercase;letter-spacing:.06em;font-size:13px;color:var(--accent)}
+.prose p{margin:0;max-width:70ch}
+.idgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.idgrid div{border:1px solid var(--line);border-radius:4px;padding:4px 8px;background:var(--panel-2)}
+.callout{border:1px dashed var(--line);border-radius:6px;padding:10px 12px;font-size:13px;color:var(--muted);margin-top:14px}
+.restpanel{border:1px solid var(--accent);border-radius:6px;padding:12px 14px;background:var(--accent-soft);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.restpanel p{margin:0;flex:1 1 260px;font-size:14px}
+.state-msg{padding:28px 20px;text-align:center;display:grid;gap:10px;justify-items:center}
+.state-msg h2{margin:0;font-family:var(--f-display);font-size:22px}
+.state-msg p{margin:0;max-width:52ch;color:var(--muted)}
+
+
+/* turn tab */
+.t-act{--tc:var(--t-act)} .t-bon{--tc:var(--t-bon)} .t-rea{--tc:var(--t-rea)} .t-rid{--tc:var(--t-rid)} .t-mov{--tc:var(--t-mov)} .t-pas{--tc:var(--t-pas)}
+.tim{font-family:var(--f-label);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:0 6px;border-radius:3px;border:1px solid var(--tc);color:var(--tc);white-space:nowrap}
+.cost{font-family:var(--f-label);font-size:12px;font-weight:600;padding:0 6px;border-radius:3px;background:var(--chip);white-space:nowrap}
+.cost.out{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+.chip.legacy{font-family:var(--f-label);font-size:12px;font-weight:600;padding:0 6px;border-radius:3px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap}
+.compiled{font-family:var(--f-label);font-size:12px;color:var(--muted)}
+.editor{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.editor select{max-width:220px}
+.exportpanel{position:fixed;inset:auto max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));z-index:20;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow-lg);padding:12px;max-width:640px;margin-inline:auto}
+.exportpanel textarea{width:100%;box-sizing:border-box;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--panel-2);color:var(--fg);border:1px solid var(--line)}
+#orphans code{font-size:12px}
+.compiled:not(:empty)::before{content:"·";margin-right:6px}
+.turn{display:grid;gap:18px}
+.plan{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel-2)}
+.planhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.planhead h3{margin:0;font-family:var(--f-display);font-size:19px;letter-spacing:.02em}
+.planbtns{display:flex;flex-wrap:wrap;gap:6px}
+.planbtns .btn:disabled{opacity:.45;cursor:not-allowed}
+.warns{display:grid;gap:4px;padding:8px 12px;background:var(--warn-bg);border-bottom:1px solid var(--line)}
+.warn{display:flex;gap:8px;font-size:14px;color:var(--warn-fg);margin:0}
+.plays .warn{background:var(--warn-bg);padding:6px 10px;border-radius:4px}
+.rhead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+.rname{font-family:var(--f-label);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--accent)}
+.econ{display:inline-flex;gap:5px;align-items:center;font-family:var(--f-label);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.econ i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--muted)}
+.econ i.on{background:var(--good);border-color:var(--good)}
+.econ i.over{background:var(--bad);border-color:var(--bad)}
+.avg{font-size:13px;color:var(--fg);font-variant-numeric:tabular-nums}
+.rhead .ib{margin-left:auto}
+.step{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:9px 12px 9px 9px;border-bottom:1px solid var(--line);background:var(--panel);border-left:4px solid var(--tc,var(--line))}
+.step.miss{border-left-color:var(--bad)}
+.step.done .nm{text-decoration:line-through;color:var(--muted)}
+.step.done .math{color:var(--muted)}
+.ord{font-family:var(--f-label);font-weight:700;color:var(--muted);text-align:center;padding-top:2px}
+.sbody{min-width:0;display:grid;gap:4px}
+.srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.math{font-size:14px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctl .grow{flex:1}
+.stepbtns{display:inline-flex;gap:6px;margin-left:auto;flex-wrap:nowrap}
+.ctl .rb{font-size:14px}
+.lvlpick{display:inline-flex;gap:4px;align-items:center}
+.lvlpick select,.lvlpick input{border:1px solid var(--line);border-radius:4px;background:var(--panel-2);color:var(--fg);padding:3px 6px;font-family:var(--f-label);font-size:14px}
+.lvlpick input{width:64px;text-align:center}
+.chk{border:1px solid var(--good);color:var(--good);background:transparent;border-radius:4px;padding:3px 10px;font-family:var(--f-label);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.chk[aria-pressed="true"]{background:var(--good);color:var(--panel)}
+.ib{border:1px solid var(--line);background:var(--panel-2);border-radius:4px;width:30px;height:28px;padding:0;font-size:14px;line-height:1}
+.ib:hover{border-color:var(--accent);color:var(--accent)}
+.planempty{padding:18px 14px;background:var(--panel)}
+.planempty p{margin:0 0 4px;max-width:60ch}
+.saveform{display:grid;gap:6px;padding:12px;background:var(--accent-soft);border-bottom:1px solid var(--line)}
+.saveform input,.saveform textarea{border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--fg);padding:6px 8px;font:inherit;width:100%}
+.saveform input[aria-invalid="true"]{border-color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.playchips{display:flex;flex-wrap:wrap;gap:6px}
+.playchip{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 12px;font-family:var(--f-label);font-weight:600;font-size:14px}
+.playchip:hover{border-color:var(--accent)}
+.playchip[aria-expanded="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.playcard{margin-top:10px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:grid;gap:8px;background:var(--panel)}
+.playcard p{margin:0;max-width:70ch;font-size:14px}
+.pchain{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pstep{font-family:var(--f-label);font-size:13px;font-weight:600;padding:1px 7px;border-radius:3px;border-left:3px solid var(--tc);background:var(--chip)}
+.pstep.miss{border-left-color:var(--bad);color:var(--bad)}
+.arrow{color:var(--muted);font-size:12px}
+.confirm{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.caps h3 .linkbtn{margin-left:auto;font-family:var(--f-body);text-transform:none;letter-spacing:0}
+.capq{width:100%;border:1px solid var(--line);border-radius:4px;background:var(--panel-2);color:var(--fg);padding:8px 10px;font:inherit;margin-bottom:10px}
+.filters .filt.t-act[aria-pressed="true"],.filters .filt.t-bon[aria-pressed="true"],.filters .filt.t-rea[aria-pressed="true"],.filters .filt.t-rid[aria-pressed="true"],.filters .filt.t-mov[aria-pressed="true"],.filters .filt.t-pas[aria-pressed="true"]{background:var(--tc);border-color:var(--tc);color:var(--panel)}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:8px 0 8px 10px;border-bottom:1px solid var(--line);border-left:3px solid var(--tc)}
+.cap.spent{opacity:.55}
+.capmain{min-width:0;display:grid;gap:3px}
+.capname{border:0;background:none;padding:0;font-weight:600;font-size:15px;text-align:left;color:var(--fg)}
+.capname:hover{color:var(--accent);text-decoration:underline}
+.intents{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--muted)}
+.intents span:not(.sub){font-family:var(--f-label);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.capdesc{margin:2px 0 0;font-size:14px;max-width:70ch}
+.rtoggle{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--fg);text-align:left;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
+.rtoggle:hover{color:var(--accent)}
+.chev{font-size:11px;color:var(--muted)}
+.rules{margin-top:6px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--panel-2);border-radius:0 4px 4px 0;display:grid;gap:6px;max-width:72ch;font-size:14px;font-weight:400;line-height:1.5}
+.rules p{margin:0}
+.rules.muted{border-left-color:var(--line);color:var(--muted)}
+.rmeta{font-family:var(--f-label);text-transform:uppercase;letter-spacing:.05em;font-size:12px;font-weight:600;color:var(--muted)}
+.rrow td{padding-top:0;border-bottom:1px solid var(--line)}
+.addbtn{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:4px;padding:4px 10px;font-family:var(--f-label);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.addbtn:hover{background:var(--accent);color:var(--accent-fg)}
+.addbtn b{display:inline-block;min-width:18px;border-radius:999px;background:var(--accent);color:var(--accent-fg);margin-left:4px}
+.alw{white-space:nowrap;padding-top:4px}
+
+/* dice tray */
+.tray{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;display:grid;gap:8px;justify-items:end;max-width:min(340px,calc(100vw - 28px))}
+.rollcard{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;box-shadow:var(--shadow-lg);padding:8px 12px;width:300px;max-width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.rollcard .t{font-family:var(--f-label);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:13px}
+.rollcard .total{grid-row:1/3;grid-column:2;font-family:var(--f-label);font-size:34px;font-weight:700;line-height:1}
+.rollcard .bd{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rollcard.crit{border-left-color:var(--good)} .rollcard.crit .total{color:var(--good)}
+.rollcard.fumble{border-left-color:var(--bad)} .rollcard.fumble .total{color:var(--bad)}
+.rollcard .x{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
+.trayctl{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.mode{border:0;background:none;border-radius:999px;padding:4px 10px;font-family:var(--f-label);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.mode[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.history{display:grid;gap:6px;max-height:50vh;overflow:auto}
+
+@media (max-width:1100px){
+  .vitals{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .vt.hp{grid-column:1 / -1;min-height:0}
+  .main{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr)}
+  .skillrow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .skgroup:nth-child(4){border-left:0}
+  .skgroup:nth-child(n+4){border-top:1px solid var(--line)}
+}
+@media (max-width:760px){
+  body{font-size:15px}
+  .strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hdr-right{align-items:flex-start;margin-left:0}
+  .vitals{gap:6px}
+  .vt{padding:5px 2px;min-height:70px}
+  .vt .val{font-size:22px}
+  .vt .rb{font-size:18px;padding:1px 6px}
+  .vt .sub{display:none}
+  .lbl .long{display:none}
+  .lbl .short{display:inline}
+  .main{grid-template-columns:minmax(0,1fr)}
+  .colA,.skillbox{display:none}
+  .tab.m{display:block}
+  .combat{grid-template-columns:auto auto}
+  .combat .defs{grid-column:1/-1}
+  .who h1{font-size:22px}
+  .who{flex:1 1 180px}
+  .crest{width:44px;height:52px;font-size:16px;padding-bottom:8px}
+  .rollcard{width:100%}
+}
+@media (prefers-reduced-motion:no-preference){.rollcard{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}}
+</style>
+
+<div class="wrap">
+  <header class="box hdr">
+    <div class="hdr-top">
+    <div class="crest" aria-hidden="true">TI</div>
+    <div class="who">
+      <h1 id="cname">Dyp</h1>
+      <div class="meta" id="cmeta">Loading from Notion</div>
+      <div class="small muted" id="cmeta2"></div>
+    </div>
+    <div class="hdr-right">
+    <div class="hdr-actions">
+      <button class="btn" data-act="short-rest" id="btnShort" disabled>Short Rest</button>
+      <button class="btn" data-act="long-rest" id="btnLong" disabled>Long Rest</button>
+      <button class="btn" data-act="reload" id="btnReload">Reload</button>
+    </div>
+    <div class="sync" id="sync" data-s="loading" role="status" aria-live="polite"><span class="dot"></span><span id="syncText">Loading…</span><span id="syncAct"></span><span id="compiled" class="compiled"></span></div>
+    </div>
+    </div>
+    <div class="vitals" id="vitals"></div>
+  </header>
+  <div id="restSlot"></div>
+  <div id="app"><div class="box state-msg"><h2>Opening the character sheet</h2><p>Reading the build and live state from Notion. The first time, claude.ai asks you to allow Notion for this page.</p></div></div>
+</div>
+
+<div class="tray" id="tray">
+  <div class="history" id="history" hidden></div>
+  <div id="lastRoll"></div>
+  <div class="trayctl" role="group" aria-label="Roll mode">
+    <button class="mode" data-mode="adv" aria-pressed="false">Adv</button>
+    <button class="mode" data-mode="normal" aria-pressed="true">Normal</button>
+    <button class="mode" data-mode="dis" aria-pressed="false">Dis</button>
+    <button class="mode" data-act="toggle-log" aria-pressed="false" id="logBtn">Log</button>
+  </div>
+</div>
+
+<script>window.SHEET_CONFIG = {"slug":"dyp","name":"Dyp","mode":"live","modules":[],"notion":{"character":"cd96a7af-a9a6-4b89-bd73-9a2769587985","sheetData":"412fe8ec-ae8f-81da-b9da-de9616ff1c1a","state":"412fe8ec-ae8f-8150-b7b0-d8025931798c","plays":"412fe8ec-ae8f-8150-87d3-f2f733084019"}};</script>
+<script>
+// Live sheets: data and state live in Notion, reached through the viewer's Notion connector (artifact `mcp`
+// capability). Page ids come from the build config. Errors are thrown as McpError-like {code, message}.
+(function(){
+  const C = window.SHEET_CONFIG, SERVER = "Notion";
+  let mcp;
+  async function client(){
+    if (mcp !== undefined) return mcp;
+    try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch(e){ mcp = null; }
+    return mcp;
+  }
+  function fence(payload){
+    const text = typeof payload === "string" ? payload : payload && typeof payload.text === "string" ? payload.text : JSON.stringify(payload || "");
+    const m = text.match(/```json\s*\n([\s\S]*?)\n```/);
+    if (!m) throw {code: "parse", message: "No JSON code block found on the Notion page."};
+    try { return JSON.parse(m[1]); } catch(e){ throw {code: "parse", message: "The JSON block on the Notion page has a syntax error: " + e.message}; }
+  }
+  async function read(id, refresh){
+    const m = await client();
+    if (!m) throw {code: "not_granted"};
+    if (!id) throw {code: "parse", message: "This sheet has no Sheet Data page yet. Run the compiler, then rebuild the sheet."};
+    const r = await m.callTool(SERVER, "notion-fetch", {id}, refresh ? {cache: {refresh: true}} : {cache: false});
+    return fence(r.payload);
+  }
+  async function write(id, value){
+    const m = await client();
+    if (!m) throw {code: "not_granted"};
+    await m.callTool(SERVER, "notion-update-page", {page_id: id, command: "replace_content", new_str: "```json\n" + JSON.stringify(value, null, 1) + "\n```"}, {cache: false});
+  }
+  window.SheetStore = {
+    mode: "live",
+    available: async () => !!(await client()),
+    async loadSheetData(refresh){
+      const sd = await read(C.notion.sheetData, refresh);
+      if (sd.rulesPage){
+        const rr = await read(sd.rulesPage, refresh);
+        sd.entries.forEach(e => { if (rr.entries && rr.entries[e.key]) e.rules = rr.entries[e.key]; });
+      }
+      return sd;
+    },
+    loadState: (refresh) => read(C.notion.state, refresh),
+    saveState: (s) => write(C.notion.state, s),
+    loadPlays: (refresh) => read(C.notion.plays, refresh),
+    savePlays: (p) => write(C.notion.plays, p),
+  };
+})();
+</script>
+<script>
+// Character-specific features register here (src/modules/<id>.js); a character's config lists the ones it uses.
+// See docs/modules.md for the slots and the ctx object the engine passes.
+window.SheetModules = { list: [], register(m){ this.list.push(m); } };
+</script>
+<script>
+(function(){
+/* Per-character config: injected by scripts/build.mjs from characters/<slug>.json. */
+const CONFIG = /*@CONFIG*/{"slug":"dyp","name":"Dyp","mode":"live","modules":[],"notion":{"character":"cd96a7af-a9a6-4b89-bd73-9a2769587985","sheetData":"412fe8ec-ae8f-81da-b9da-de9616ff1c1a","state":"412fe8ec-ae8f-8150-b7b0-d8025931798c","plays":"412fe8ec-ae8f-8150-87d3-f2f733084019"}}/*CONFIG@*/;
+// Data comes only from the store (src/stores/*.js, inlined by the build): Notion for live sheets, the page itself
+// for standalone ones. The sheet reads sheet-data/1 (docs/sheet-data.md) and adapts it with toEngine() below.
+const STORE = window.SheetStore;
+// Character-specific features are modules (src/modules/*.js, docs/modules.md) inlined by the build.
+const MODS = ((window.SheetModules && window.SheetModules.list) || []).filter(m => (CONFIG.modules || []).includes(m.id));
+const ctxCache = {};
+function ctxOf(m){
+  return ctxCache[m.id] || (ctxCache[m.id] = {
+    id: m.id, get B(){ return B; }, get S(){ return S; }, get SD(){ return SD; },
+    get config(){ return (SD && SD.modules && SD.modules[m.id] && SD.modules[m.id].config) || {}; },
+    get state(){ return S.modules[m.id]; },
+    changed: () => changed(), persist: () => persist(), render: () => render(),
+    esc: (x) => esc(x), sgn: (n) => sgn(n), slug: (x) => slug(x), resBy: (id) => resBy(id), rulesHTML: (k) => rulesHTML(k),
+    rollD20: (...a) => rollD20(...a), rollDamage: (...a) => rollDamage(...a), ABIL,
+  });
+}
+const modSlot = (name) => MODS.map(m => m[name] ? m[name](ctxOf(m)) || "" : "").join("");
+const modInitiative = () => { for (const m of MODS){ const r = m.initiative && m.initiative(ctxOf(m)); if (r) return r; } return null; };
+const CACHE_KEY = CONFIG.slug + "-sheet-cache-v1";
+const ABIL = ["STR","DEX","CON","INT","WIS","CHA"];
+const ABIL_NAME = {STR:"Strength",DEX:"Dexterity",CON:"Constitution",INT:"Intelligence",WIS:"Wisdom",CHA:"Charisma"};
+const SKILLS = [["Acrobatics","DEX"],["Animal Handling","WIS"],["Arcana","INT"],["Athletics","STR"],["Deception","CHA"],["History","INT"],["Insight","WIS"],["Intimidation","CHA"],["Investigation","INT"],["Medicine","WIS"],["Nature","INT"],["Perception","WIS"],["Performance","CHA"],["Persuasion","CHA"],["Religion","INT"],["Sleight of Hand","DEX"],["Stealth","DEX"],["Survival","WIS"]];
+const CONDITIONS = ["Blinded","Charmed","Deafened","Exhaustion","Frightened","Grappled","Incapacitated","Invisible","Paralyzed","Petrified","Poisoned","Prone","Restrained","Stunned","Unconscious"];
+const ORD = ["Cantrip","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
+
+let B = null, S = null, SD = null;
+// Standalone sheets: the friend's edits (sheet-edits/1) sit on top of the embedded Sheet Data (SD_BASE).
+const EDITABLE = !!(STORE && STORE.mode === "standalone" && STORE.loadEdits);
+const INTENTS = ["Damage","Control","Buff","Debuff","Protect","Heal","Move","Reveal","Utility"];
+let SD_BASE = null, EDITS = null, ORPHANS = [];
+let tab = load("tab2") || "turn";
+let filt = "all";
+let castOpen = -1;
+let condOpen = false;
+let laterOpen = load("later") === "1"; // Features tab: "Coming later" group, closed by default
+let rest = null; // "short" | "long"
+let poolAmt = {};
+let hpAmt = "";
+let mode = "normal";
+let log = [];
+let saveTimer = null, saving = false, pendingSave = false;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sgn = (n) => (n >= 0 ? "+" : "−") + Math.abs(n);
+const mod = (sc) => Math.floor((sc - 10) / 2);
+function load(k){ try { return localStorage.getItem("toki-" + k); } catch(e){ return null; } }
+function store(k,v){ try { localStorage.setItem("toki-" + k, v); } catch(e){} }
+
+/* ---------- derived numbers ---------- */
+const M = (a) => mod(B.abilities[a]);
+const sumParts = (arr) => (arr || []).reduce((t,p) => t + (p.v||0), 0);
+const saveBonus = (a) => M(a) + (B.saveProf.includes(a) ? B.prof : 0) + sumParts(B.saveBonuses);
+const skillLvl = (n) => (B.skills && B.skills[n]) || 0;
+const skillBonus = (n,a) => M(a) + B.prof * skillLvl(n);
+const initBonus = () => M("DEX") + sumParts(B.initiative);
+const itemBy = (n) => (B.inventory || []).find(x => x.name === n);
+const isEq = (x) => !!(x && (S && S.eq && x.name in S.eq ? S.eq[x.name] : x.eq));
+const armorOn = () => !B.ac.armorItem || isEq(itemBy(B.ac.armorItem));
+const stealthDis = () => !!B.stealthDisadvantage && armorOn();
+const stowed = (w) => { const it = itemBy(w.item || w.name); return !!(it && it.canEq && !isEq(it)); };
+const acDex = () => B.ac.dex === "none" || !B.ac.dex ? 0 : B.ac.dex === "max2" ? Math.min(2, M("DEX")) : M("DEX");
+const acTotal = () => armorOn() ? B.ac.base + sumParts(B.ac.parts) + acDex() : 10 + M("DEX") + sumParts(B.ac.parts);
+const acNoteTxt = () => (armorOn() ? B.ac.armor + " " + B.ac.base : "No armor: 10 + DEX") + " " + (B.ac.parts||[]).map(p => sgn(p.v) + " " + p.src).join(", ");
+const spellMod = () => M(B.spellcasting.ability);
+const spellDC = () => 8 + B.prof + spellMod() + (B.spellcasting.dcBonus || 0);
+const spellAtk = () => B.prof + spellMod() + (B.spellcasting.attackBonus || 0);
+const atkHit = (w) => M(w.ability) + B.prof + (w.magic||0);
+const atkDmgBonus = (w) => M(w.ability) + (w.magic||0) + (w.dmgBonus||0);
+function dmgFormula(w, dice){ const b = atkDmgBonus(w); const d = dice || w.dmg; return /d/.test(d) ? d + (b ? sgn(b) : "") : String(parseInt(d,10) + b); }
+const resBy = (id) => (B.resources || []).find(r => r.id === id);
+
+/* ---------- dice ---------- */
+function rollDie(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + (a[0] % n); }
+function parseRoll(expr){ // "2d8+1d8+6" -> terms
+  const terms = []; const re = /([+\-−]?)\s*(\d*)d(\d+)|([+\-−]?)\s*(\d+)/g; let m;
+  while ((m = re.exec(expr.replace(/\s/g,"")))){
+    if (m[3]) terms.push({sign: m[1]==="-"||m[1]==="−" ? -1 : 1, n: parseInt(m[2]||"1",10), d: parseInt(m[3],10)});
+    else if (m[5]) terms.push({sign: m[4]==="-"||m[4]==="−" ? -1 : 1, k: parseInt(m[5],10)});
+  }
+  return terms;
+}
+function rollExpr(expr, crit){
+  let total = 0; const parts = [];
+  parseRoll(expr).forEach(t => {
+    if (t.d){ const n = crit ? t.n*2 : t.n; const rs = []; for (let i=0;i<n;i++) rs.push(rollDie(t.d)); const s = rs.reduce((a,b)=>a+b,0)*t.sign; total += s; parts.push((t.sign<0?"−":"") + n + "d" + t.d + " [" + rs.join(", ") + "]"); }
+    else { total += t.k*t.sign; parts.push((t.sign<0?"−":"+") + t.k); }
+  });
+  return {total, bd: parts.join(" ")};
+}
+function rollD20(label, bonus, extra){
+  const m = mode; const a = rollDie(20), b = rollDie(20);
+  let pick = a, bd = "d20 [" + a + "]";
+  if (m === "adv"){ pick = Math.max(a,b); bd = "2d20 kh1 [" + a + ", " + b + "] adv"; }
+  if (m === "dis"){ pick = Math.min(a,b); bd = "2d20 kl1 [" + a + ", " + b + "] dis"; }
+  const cm = (extra && extra.critMin) || 20;
+  const add = extra && extra.addDice ? rollExpr(extra.addDice) : null;
+  const entry = {t: label, total: pick + bonus + (add ? add.total : 0), bd: bd + " " + sgn(bonus) + (add ? " + " + add.bd : "") + (cm < 20 ? " · crits on " + cm + "+" : ""), crit: pick >= cm, fumble: pick === 1};
+  if (extra && extra.dmg && pick >= cm) entry.critDmg = extra;
+  pushRoll(entry); setMode("normal");
+}
+function rollDamage(label, expr, crit){ const r = rollExpr(expr, crit); pushRoll({t: label + (crit ? " (crit)" : ""), total: r.total, bd: r.bd, dmg: true}); }
+function pushRoll(e){ e.at = new Date(); log.unshift(e); log = log.slice(0,25); renderTray(); }
+function setMode(m){ mode = m; document.querySelectorAll(".mode[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m))); }
+function rollCardHTML(e, i, withActions){
+  const cls = e.crit ? "crit" : e.fumble ? "fumble" : "";
+  let x = "";
+  if (withActions && e.critDmg) x = '<div class="x"><button class="btn" data-act="crit-dmg" data-i="' + i + '">Roll crit damage</button></div>';
+  return '<div class="rollcard ' + cls + '"><div class="t">' + esc(e.t) + (e.crit ? " · Crit" : e.fumble ? " · Nat 1" : "") + '</div><div class="total num">' + e.total + '</div><div class="bd">' + esc(e.bd) + '</div>' + x + '</div>';
+}
+function renderTray(){
+  $("#lastRoll").innerHTML = log.length ? rollCardHTML(log[0], 0, true) : "";
+  $("#history").innerHTML = log.slice(1).map((e,i) => rollCardHTML(e, i+1, false)).join("");
+}
+
+/* ---------- Notion I/O ---------- */
+const hdPools = () => B.hp.dice || [{die: B.hp.hitDie, n: B.hp.hitDice}];
+function normalizeState(st){
+  st = st || {};
+  const n = {schema: "sheet-state/1", hp: B.hp.max, temp: 0, hdUsed: {}, slotsUsed: [], used: {}, deathSaves: {s:0,f:0}, inspiration: false, concentration: "", conditions: []};
+  Object.assign(n, st);
+  n.schema = "sheet-state/1";
+  n.slotsUsed = B.spellcasting.slots.map((_, i) => Math.max(0, Math.min((st.slotsUsed||[])[i] || 0, B.spellcasting.slots[i])));
+  const pk = B.spellcasting.pact;
+  if (pk) n.pactUsed = Math.max(0, Math.min(Math.floor(+st.pactUsed || 0), pk.count)); else delete n.pactUsed;
+  n.used = {}; (B.resources||[]).forEach(r => { n.used[r.id] = Math.max(0, Math.min(((st.used||{})[r.id]) || 0, r.max)); });
+  n.hdUsed = {}; hdPools().forEach(d => { n.hdUsed[d.die] = Math.max(0, Math.min(((st.hdUsed||{})[d.die]) || (d.die === B.hp.hitDie ? st.hitDiceUsed || 0 : 0), d.n)); }); delete n.hitDiceUsed;
+  n.deathSaves = Object.assign({s:0,f:0}, st.deathSaves || {});
+  n.conditions = Array.isArray(st.conditions) ? st.conditions : [];
+  const pl = st.plan || {};
+  n.coins = {}; COINS.forEach(k => { const v = (st.coins && typeof st.coins === "object" ? st.coins : (B.currency || {}))[k]; n.coins[k] = Math.max(0, Math.floor(+v || 0)); });
+  n.eq = {}; Object.keys(st.eq || {}).forEach(k => { if ((B.inventory || []).some(x => x.name === k && x.canEq)) n.eq[k] = !!st.eq[k]; });
+  n.effects = {}; (B.effects || []).forEach(x => { if ((st.effects || {})[x.id]) n.effects[x.id] = true; });
+  n.modules = {}; MODS.forEach(m => { const own = (st.modules || {})[m.id]; n.modules[m.id] = m.normalize ? m.normalize(own, st, ctxOf(m)) : (own || {}); });
+  delete n.atlas; delete n.tinkered; delete n.extras;
+  n.plan = {steps: Array.isArray(pl.steps) ? pl.steps.filter(x => x && x.k).map(x => ({id: x.id || newId(), k: x.k, lvl: x.lvl, amt: x.amt, done: !!x.done, spent: x.spent || null})) : [], vsDragon: !!pl.vsDragon, from: pl.from || null};
+  return n;
+}
+function writeCache(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({SD, S, P, at: Date.now()})); } catch(e){} }
+function readCache(){ try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch(e){ return null; } }
+
+function errCopy(e, writing){
+  const c = e && e.code;
+  if (c === "needs_reauth") return {msg: "Notion needs reconnecting. Reconnect it in claude.ai Settings → Connectors, then reload."};
+  if (c === "server_not_connected") return {msg: "Notion isn't connected for you. Add it in claude.ai Settings → Connectors."};
+  if (c === "selection_required") return {msg: "Pick which Notion connector this sheet uses when claude.ai asks, then reload."};
+  if (c === "not_in_manifest") return {msg: "Notion access is turned off for this sheet.", act: "perms", label: "Open permissions"};
+  if (c === "blocked_by_policy") return {msg: "Your organization's policy blocks this Notion tool."};
+  if (c === "approval_required") return {msg: "Notion access needs your approval.", act: writing ? "save-now" : "reload", label: writing ? "Allow and save" : "Allow and load"};
+  if (c === "not_granted" || c === "capability_disabled" || c === "capability_removed") return {msg: "This view can't reach Notion. Open the sheet in claude.ai."};
+  if (c === "parse") return {msg: e.message};
+  if (c === "tool_error") return {msg: (writing ? "Not saved. " : "") + "Notion reported an error: " + (e.message || "unknown"), act: writing ? "save-now" : "reload", label: "Try again"};
+  return {msg: writing ? "Not saved. Notion didn't confirm the last save." : "Couldn't reach Notion.", act: writing ? "save-now" : "reload", label: writing ? "Save now" : "Try again"};
+}
+function setSync(s, text, act, label){
+  const el = $("#sync"); el.dataset.s = s; $("#syncText").textContent = text;
+  $("#syncAct").innerHTML = act ? '<button class="linkbtn" data-act="' + act + '">' + esc(label) + '</button>' : "";
+}
+const hhmm = (d) => new Date(d).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+
+// sheet-data/1 -> the engine's own model (the prototype Build Data shape it was written against).
+function toEngine(sd){
+  const b = Object.assign({}, sd);
+  delete b.entries;
+  const by = (k) => sd.entries.filter(e => e.kind === k);
+  b.attacks = by("attack").map(e => Object.assign({}, e.attack, {name: e.name, key: e.key, intent: e.intent, legacy: e.legacy, time: (e.overridden || []).includes("timing") || !(e.attack && e.attack.time) ? (e.timing === "Attack" ? "Action" : e.timing) : e.attack.time}));
+  b.actions = by("action").map(e => Object.assign({}, e.planner, e.action, {name: e.name, key: e.key, time: e.timing, intent: e.intent, legacy: e.legacy, desc: e.note != null ? e.note : (e.action && e.action.desc) || ""}));
+  b.spells = by("spell").map(e => Object.assign({}, e.planner, e.spell, {name: e.name, key: e.key, time: e.timing, intent: e.intent, src: e.src, legacy: e.legacy}, e.note != null ? {note: e.note} : {}));
+  const passive = by("feature").map(e => ({name: e.name, key: e.key, kind: "class", src: e.src, desc: (e.feature && e.feature.desc) || e.rules.text, passive: true, intent: e.intent, legacy: e.legacy}));
+  b.features = (sd.features || []).filter(f => !passive.some(p => p.name === f.name)).concat(passive);
+  return b;
+}
+function rulesFrom(sd){
+  const rt = {entries: {}, texts: []};
+  sd.entries.forEach(e => { if (e.rules && (e.rules.text || e.rules.meta)){ rt.entries[e.key] = {t: rt.texts.length, m: e.rules.meta}; rt.texts.push(e.rules.text || ""); } });
+  return rt;
+}
+function useSheetData(sd){
+  SD = sd; B = toEngine(sd); buildIndex(); RT = rulesFrom(sd); rulesErr = null;
+  const c = document.getElementById("compiled"); if (c) c.textContent = "Compiled " + new Date(sd.compiledAt).toLocaleDateString([], {month: "short", day: "numeric"});
+}
+
+// Apply the edits overlay to a copy of SD_BASE. Edits equal to what SD_BASE already says are dropped (they were
+// baked in by a rebuild); edits for keys SD_BASE no longer has are kept and listed as orphaned.
+function applyEdits(){
+  const sd = JSON.parse(JSON.stringify(SD_BASE));
+  ORPHANS = [];
+  if (!EDITS) return sd;
+  const byKey = {}; sd.entries.forEach(e => { byKey[e.key] = e; });
+  let dropped = false;
+  Object.keys(EDITS.overrides).forEach(k => {
+    const o = EDITS.overrides[k], e = byKey[k];
+    if (!e){ ORPHANS.push(k); return; }
+    const same = (o.intent === undefined || JSON.stringify(o.intent) === JSON.stringify(e.intent)) && (o.timing === undefined || o.timing === e.timing) && (o.note === undefined || o.note === e.note);
+    if (same){ delete EDITS.overrides[k]; dropped = true; return; }
+    if (o.intent) e.intent = o.intent.slice();
+    if (o.timing){ e.timing = o.timing; e.overridden = (e.overridden || []).concat(["timing"]); }
+    if (o.note !== undefined) e.note = o.note;
+  });
+  if (dropped) saveEdits();
+  return sd;
+}
+function saveEdits(){ if (EDITABLE && EDITS) STORE.saveEdits(EDITS); }
+function editOverride(k, fn){
+  const o = EDITS.overrides[k] || (EDITS.overrides[k] = {});
+  fn(o);
+  if (!Object.keys(o).length) delete EDITS.overrides[k];
+  saveEdits(); useSheetData(applyEdits()); render();
+}
+// Same as src/import/play-hash.mjs (tests check they agree): lets the merge tell who changed which play.
+function playHash(p){
+  const canon = JSON.stringify({name: p.name || "", note: p.note || "", vsDragon: !!p.vsDragon,
+    steps: (p.steps || []).map(s => ({k: s.k, lvl: s.lvl == null ? null : s.lvl, amt: s.amt ? String(s.amt) : ""}))});
+  let h = 5381;
+  for (let i = 0; i < canon.length; i++) h = ((h << 5) + h + canon.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+}
+function editsExport(){
+  const built = (window.SHEET_PLAYS && window.SHEET_PLAYS.plays) || [];
+  return {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: EDITS.overrides, plays: P ? P.plays : [],
+    basePlays: built.map(p => ({id: p.id, hash: playHash(p)})), state: S};
+}
+function editorHTML(e){
+  if (!EDITABLE || e.k.indexOf("uni:") === 0) return "";
+  return '<div class="editor"><span class="lbl">Your tags</span><div class="filters" role="group" aria-label="Intent for ' + esc(e.name) + '">' +
+    INTENTS.map(i => '<button class="filt" data-act="ed-intent" data-k="' + esc(e.k) + '" data-v="' + i + '" aria-pressed="' + (e.intent || []).includes(i) + '">' + i + '</button>').join("") + '</div>' +
+    '<label class="lbl" for="edt-' + esc(e.k) + '">Timing</label><select id="edt-' + esc(e.k) + '" data-ed-timing="' + esc(e.k) + '">' + TIME_ORDER.map(t => '<option' + (t === e.time ? " selected" : "") + '>' + t + '</option>').join("") + '</select>' +
+    '<label class="lbl" for="edn-' + esc(e.k) + '">Your note</label><input id="edn-' + esc(e.k) + '" class="capq" data-ed-note="' + esc(e.k) + '" value="' + esc((EDITS.overrides[e.k] || {}).note || "") + '" placeholder="How you use it" autocomplete="off"></div>';
+}
+function orphansHTML(){
+  if (!ORPHANS.length) return "";
+  return '<div class="sect" id="orphans"><h3>Your changes that no longer apply <span>These point at things your sheet doesn\u2019t have any more</span></h3>' +
+    ORPHANS.map(k => '<div class="row"><code>' + esc(k) + '</code><button class="linkbtn" data-act="orphan-drop" data-k="' + esc(k) + '">Remove</button></div>').join("") + '</div>';
+}
+async function exportChanges(){
+  const data = JSON.stringify(editsExport(), null, 1);
+  const filename = CONFIG.slug + "-changes-" + new Date().toISOString().slice(0, 10) + ".json";
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch(e){ dl = null; }
+  if (dl){
+    try { await dl.save({filename, data}); setSync("saved", "Exported " + filename + ". Send it to Ian."); return; }
+    catch(e){ if (e && e.code === "declined"){ setSync("dirty", "Export cancelled. Nothing was saved."); return; } }
+  }
+  showExportText(data);
+}
+function showExportText(data){
+  let el = document.getElementById("exportPanel");
+  if (!el){ el = document.createElement("div"); el.id = "exportPanel"; el.className = "exportpanel"; document.body.appendChild(el); }
+  el.innerHTML = '<div role="dialog" aria-label="Your changes"><p><b>Your changes.</b> Copy this and send it to Ian.</p><textarea id="exportText" readonly rows="10"></textarea>' +
+    '<div class="row"><button class="btn primary" data-act="export-copy">Copy</button><button class="btn" data-act="export-close">Close</button></div></div>';
+  document.getElementById("exportText").value = data;
+}
+async function importBackup(file){
+  try {
+    const v = JSON.parse(await file.text());
+    if (!v || v.schema !== "sheet-edits/1" || v.slug !== CONFIG.slug) throw new Error("That file isn't a backup of this sheet.");
+    EDITS = {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: v.builtAt, overrides: v.overrides || {}, plays: []};
+    saveEdits();
+    if (Array.isArray(v.plays)){ P = {schema: "sheet-plays/1", plays: v.plays}; await STORE.savePlays(P); }
+    if (v.state){ await STORE.saveState(v.state); }
+    loadData(false);
+  } catch(e){ setSync("error", "Couldn't import: " + (e.message || "the file didn't read.")); }
+}
+
+async function loadData(refresh){
+  setSync("saving", STORE.mode === "live" ? "Loading from Notion…" : "Loading…");
+  try {
+    const [dR, sR, pR] = await Promise.allSettled([STORE.loadSheetData(refresh), STORE.loadState(refresh), STORE.loadPlays(refresh)]);
+    if (dR.status === "rejected") throw dR.reason;
+    if (sR.status === "rejected") throw sR.reason;
+    SD_BASE = dR.value;
+    if (EDITABLE){
+      const e = await STORE.loadEdits();
+      EDITS = e && e.schema === "sheet-edits/1" ? e : {schema: "sheet-edits/1", slug: CONFIG.slug, builtAt: SD_BASE.compiledAt, overrides: {}, plays: []};
+      EDITS.overrides = EDITS.overrides || {};
+    }
+    useSheetData(EDITABLE ? applyEdits() : SD_BASE);
+    S = normalizeState(sR.value);
+    if (pR.status === "fulfilled"){
+      const pp = pR.value || {plays: []};
+      P = {schema: "sheet-plays/1", plays: Array.isArray(pp.plays) ? pp.plays.filter(x => x && x.id && Array.isArray(x.steps)) : []}; playsErr = null;
+    } else { P = null; playsErr = "Saved plays didn't load. " + errCopy(pR.reason, false).msg; }
+    writeCache(); render();
+    setSync("saved", STORE.mode === "live" ? "Synced with Notion " + hhmm(Date.now()) : "Saved on this device");
+  } catch(e){
+    const c = errCopy(e, false);
+    if (B){ setSync("error", c.msg + " Showing your last loaded copy.", c.act, c.label); }
+    else { setSync("error", c.msg, c.act, c.label); renderFatal(c); }
+  }
+}
+function persist(){
+  S.updatedAt = new Date().toISOString();
+  writeCache();
+  setSync("dirty", "Unsaved changes");
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, STORE.mode === "live" ? 1200 : 300);
+}
+function changed(){ persist(); render(); }
+async function saveNow(){
+  clearTimeout(saveTimer);
+  if (!S) return;
+  if (saving){ pendingSave = true; return; }
+  saving = true; setSync("saving", STORE.mode === "live" ? "Saving to Notion…" : "Saving…");
+  try {
+    await STORE.saveState(S);
+    setSync("saved", STORE.mode === "live" ? "Saved to Notion " + hhmm(Date.now()) : "Saved on this device");
+  } catch(e){
+    const c = errCopy(e, true); setSync("error", c.msg, c.act || "save-now", c.label || "Save now"); pendingSave = false;
+  } finally {
+    saving = false;
+    if (pendingSave){ pendingSave = false; saveNow(); }
+  }
+}
+
+/* ---------- Turn tab: index, planner, plays ---------- */
+const RULE_ALIAS = {"act:paladin-s-smite-divine-smite": "spell:divine-smite"};
+let RT = null, rulesErr = null, openK = {};
+function rulesHTML(k){
+  if (!RT) return '<div class="rules muted">' + esc(rulesErr || "Rules text is still loading from Notion.") + '</div>';
+  const e = RT.entries[k] || RT.entries[RULE_ALIAS[k]] || RT.entries[(idx[k] || {}).rulesKey];
+  if (!e) return '<div class="rules muted">No rules text for this one.</div>';
+  const t = RT.texts[e.t] || "";
+  return '<div class="rules">' + (e.m ? '<div class="rmeta">' + esc(e.m) + '</div>' : "") + t.split("\n").map(p => { const m = /^([A-Z][^.:!?]{1,44}[.:])\s(.+)$/.exec(p); return '<p>' + (m ? '<b>' + esc(m[1]) + '</b> ' + esc(m[2]) : esc(p)) + '</p>'; }).join("") + '</div>';
+}
+const FIRST = () => (B && B.identity.name.split(/\s+/)[0]) || "you";
+const nameBtn = (k, name) => '<button class="rtoggle" data-act="rules" data-k="' + esc(k) + '" aria-expanded="' + !!openK[k] + '">' + esc(name) + '<span class="chev" aria-hidden="true">' + (openK[k] ? "▾" : "▸") + '</span></button>';
+const UNIVERSAL = [
+  {k:"uni:move", name:"Move", time:"Movement", intent:["Move"], ftInput:true, descFn:() => "Move up to your Speed (" + B.speed.walk + " ft). You can split it around other things you do." + (B.moveNote ? " " + B.moveNote : "")},
+  {k:"uni:dash", name:"Dash", time:"Action", intent:["Move"], dash:true, desc:"Gain extra movement equal to your Speed for this turn."},
+  {k:"uni:disengage", name:"Disengage", time:"Action", intent:["Move","Protect"], desc:"Your movement doesn't provoke Opportunity Attacks for the rest of the turn."},
+  {k:"uni:dodge", name:"Dodge", time:"Action", intent:["Protect"], desc:"Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you make DEX saves with Advantage. Lost if you're Incapacitated or your Speed is 0."},
+  {k:"uni:help", name:"Help", time:"Action", intent:["Buff"], desc:"Give an ally Advantage on their next attack against an enemy within 5 ft of you, or on one ability check you could help with."},
+  {k:"uni:hide", name:"Hide", time:"Action", intent:["Utility"], desc:"While Heavily Obscured or behind Three-Quarters or Total Cover and out of sight, make a DC 15 DEX (Stealth) check. On a success you're Invisible until you're found, make noise, or attack. Your armor gives Stealth disadvantage."},
+  {k:"uni:influence", name:"Influence", time:"Action", intent:["Utility"], desc:"Try to sway a creature with CHA (Deception, Intimidation, Performance or Persuasion) or WIS (Animal Handling). The DM sets the DC."},
+  {k:"uni:ready", name:"Ready", time:"Action", intent:["Utility"], desc:"Pick a trigger and an action (or one attack) to take with your Reaction when it happens. A readied spell needs Concentration until it's released."},
+  {k:"uni:search", name:"Search", time:"Action", intent:["Reveal"], desc:"WIS check (Insight, Medicine, Perception or Survival) to notice something."},
+  {k:"uni:study", name:"Study", time:"Action", intent:["Reveal"], desc:"INT check (Arcana, History, Investigation, Nature or Religion) to recall lore or work something out."},
+  {k:"uni:utilize", name:"Utilize", time:"Action", intent:["Utility"], desc:"Use a nonmagical object, such as opening a door, lighting a torch or drinking a potion."},
+  {k:"uni:grapple", name:"Grapple", time:"Attack", intent:["Control"], descFn:() => "Unarmed Strike option that replaces one attack. A creature within 5 ft, no more than one size larger, makes a STR or DEX save (DC " + (8 + M("STR") + B.prof) + ") or is Grappled. Your Speed is halved while you drag it."},
+  {k:"uni:shove", name:"Shove", time:"Attack", intent:["Control","Move"], descFn:() => "Unarmed Strike option that replaces one attack. A creature within 5 ft, no more than one size larger, makes a STR or DEX save (DC " + (8 + M("STR") + B.prof) + ") or is pushed 5 ft or knocked Prone."}
+];
+const TIME_ORDER = ["Attack","Action","Bonus Action","Reaction","Rider","Movement","Free","Passive","Other"];
+const TIME_LABEL = {"Attack":"Attack","Action":"Action","Bonus Action":"Bonus","Reaction":"Reaction","Rider":"Rider","Movement":"Move","Free":"Free","Passive":"Passive","Other":"Other"};
+const TIME_CLS = {"Attack":"t-act","Action":"t-act","Bonus Action":"t-bon","Reaction":"t-rea","Rider":"t-rid","Movement":"t-mov","Free":"t-pas","Passive":"t-pas","Other":"t-pas"};
+const INCAP = ["Incapacitated","Paralyzed","Petrified","Stunned","Unconscious"];
+let P = null, playsErr = null, playsBusy = false;
+let idx = {}, idxList = [], idxFor = null;
+let capT = "all", capI = "all", capReady = false, capQ = "", capOpen = {};
+let openPlay = null, confirmDel = null, saveForm = null;
+
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const newId = () => Math.random().toString(36).slice(2, 9);
+const normTime = (t) => TIME_ORDER.includes(t) ? t : "Other";
+const maxSlot = () => B.spellcasting.slots.length;
+// Pact Magic (2024 rules): its own slots, all of one level, and any of the character's spells of that level or lower
+// can use one. A pact slot always casts at the pact level.
+const pactOf = () => B.spellcasting.pact || null;
+const pactFits = (s) => !!pactOf() && s.lvl > 0 && s.lvl <= pactOf().level;
+const pactLeft = () => pactOf() ? pactOf().count - (S.pactUsed || 0) : 0;
+// A leveled spell needs a slot of its level (a regular or pact slot, or a free cast). Until the character has one,
+// it stays off the list.
+const castable = (s) => !s.lvl || s.lvl <= maxSlot() || !!s.free || pactFits(s);
+const slotsLeft = (L) => B.spellcasting.slots[L-1] - S.slotsUsed[L-1];
+const uniq = (a) => a.filter((x, i) => a.indexOf(x) === i);
+const clean = (s) => String(s || "").replace(/`/g, "'").trim();
+
+function buildIndex(){
+  const list = [];
+  B.attacks.forEach(w => list.push({k:w.key || "atk:"+slug(w.name), legacy:!!w.legacy, name:w.name, src:w.sub || "Weapon", time: w.castAction ? "Action" : w.time === "Action" ? "Attack" : normTime(w.time), intent:w.intent || ["Damage"], atk:w, needsAttack:!!w.needsAttack, desc:[w.range, (w.tags||[]).join(", "), w.note].filter(Boolean).join(" · ")}));
+  B.actions.forEach(a => { if (a.turn === false) return;
+    list.push({k:a.key || "act:"+slug(a.name), legacy:!!a.legacy, name:a.name, src:"Feature", time:normTime(a.time), intent:a.intent || [], res:a.res, once:!!a.once, grantsAdv:!!a.grantsAdv, advNote:a.advNote, conc:!!a.conc, grantsAction:!!a.grantsAction, moveFt:a.moveFt, requires:a.requires, rulesKey:a.rulesKey, hitSpell:!!a.spellAttack, rdice:a.dice ? {f:a.dice, type:a.diceType, noAvg:!!a.noAvg} : null, atk:a.attackAs ? B.attacks.find(w => w.name === a.attackAs) : null, desc:a.desc}); });
+  B.spells.forEach(s => s.turn !== false && castable(s) && list.push({k:s.key || "spell:"+slug(s.name), legacy:!!s.legacy, name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
+    desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", s.note].filter(Boolean).join(" · ")}));
+  (B.features || []).filter(f => f.passive).forEach(f => list.push({k:f.key || "feat:"+slug(f.name), legacy:!!f.legacy, name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
+  UNIVERSAL.forEach(u => list.push(Object.assign({src:"Basic action"}, u, {desc: u.descFn ? u.descFn() : u.desc})));
+  idx = {}; list.forEach(e => { idx[e.k] = e; });
+  idxList = list.sort((a, b) => (TIME_ORDER.indexOf(a.time) - TIME_ORDER.indexOf(b.time)) || a.name.localeCompare(b.name));
+  idxFor = B;
+}
+const isFree = (st, e) => !!(e.free && st.lvl === "free");
+const freeLeft = (e) => { const r = e.free && resBy(e.free); return r ? r.max - (S.used[r.id] || 0) : 0; };
+function stepLvl(st, e){ const want = parseInt(st.lvl, 10) || e.lvl; return Math.max(e.lvl, Math.min(maxSlot(), want)); }
+// A step uses a pact slot when one was chosen, or when no regular slot is high enough for the spell.
+const isPact = (st, e) => !isFree(st, e) && pactFits(e) && (st.lvl === "pact" || e.lvl > maxSlot());
+const castLvl = (st, e) => isPact(st, e) ? pactOf().level : stepLvl(st, e);
+function defaultLvl(e){ if (freeLeft(e) > 0) return "free"; for (let L = e.lvl; L <= maxSlot(); L++) if (slotsLeft(L) > 0) return L; if (pactFits(e) && pactLeft() > 0) return "pact"; return e.lvl; }
+function entryReady(e){
+  if (e.requires && !S.effects[e.requires]) return false;
+  if (e.res){ const r = resBy(e.res); if (r && r.max - (S.used[r.id] || 0) <= 0) return false; }
+  if (e.lvl > 0){ if (freeLeft(e) > 0) return true; for (let L = e.lvl; L <= maxSlot(); L++) if (slotsLeft(L) > 0) return true; return pactFits(e) && pactLeft() > 0; }
+  return true;
+}
+function costBits(e){
+  const out = [];
+  if (e.res){ const r = resBy(e.res); if (r){ const left = r.max - (S.used[r.id] || 0); out.push((r.name === e.name ? "" : r.name + " ") + left + "/" + r.max + (r.type === "pool" ? " pts" : " left")); } }
+  if (e.lvl > 0) out.push(ORD[e.lvl] + "+ slot" + (e.free ? " or free cast " + freeLeft(e) + "/" + ((resBy(e.free) || {}).max || 1) : ""));
+  if (e.requires){ const x = effBy(e.requires); out.push(S.effects[e.requires] ? (x ? x.name : e.requires) + " is on" : "Needs " + (x ? x.name : e.requires)); }
+  if (e.effect){ const x = effBy(e.effect); if (x) out.push(S.effects[e.effect] ? "Already on" : "Lasts " + (x.duration || "a while")); }
+  if (e.conc) out.push("Concentration");
+  if (e.once) out.push("Once per turn");
+  if (e.passive) out.push("Always on");
+  return out;
+}
+function termsOf(f){ return parseRoll(String(f)); }
+const avgOf = (f) => termsOf(f).reduce((t, x) => t + (x.d ? x.n * (x.d + 1) / 2 : x.k) * x.sign, 0);
+const maxOf = (f) => termsOf(f).reduce((t, x) => t + (x.d ? x.n * x.d : x.k) * x.sign, 0);
+function spellDice(s, L){
+  const d = s.dice, b = /(\d+)d(\d+)/.exec(d.base); let n = +b[1]; const die = +b[2];
+  if (d.per){ const p = /(\d+)d(\d+)/.exec(d.per); n += (+p[1]) * Math.max(0, L - s.lvl); }
+  return n + "d" + die + (d.mod ? sgn(M(d.mod)) : "") + (d.flat ? sgn(d.flat) : "");
+}
+
+function analyzePlan(){
+  const segs = [{steps:[], sep:null}];
+  S.plan.steps.forEach(st => { if (st.k === "sep:round") segs.push({steps:[], sep:st}); else segs[segs.length-1].steps.push(st); });
+  const warns = [], need = {}, slotNeed = {}, concs = [], effOn = Object.assign({}, S.effects), effWarned = {};
+  segs.forEach((seg, si) => {
+    const tag = segs.length > 1 ? "Round " + (si + 1) + ": " : "";
+    let moveUsed = 0, moveCap = B.speed.walk, moveAny = false, actions = [], extraActs = 0, attacks = 0, bonus = [], reacts = [], slotSpells = [], once = {}, adv = false, avg = 0, mx = 0, anyAtk = false;
+    seg.views = seg.steps.map(st => {
+      const e = idx[st.k], v = {st, e};
+      if (!e){ warns.push(tag + "\"" + st.k + "\" isn't in " + FIRST() + "'s build any more. Remove it or fix the name."); return v; }
+      if (e.effect) effOn[e.effect] = true;
+      if (e.requires && !effOn[e.requires] && !effWarned[e.requires]){ effWarned[e.requires] = 1; const x = effBy(e.requires); warns.push(tag + e.name + " needs " + (x ? x.name : e.requires) + " to be on. " + (x && x.castHint ? x.castHint : "Turn it on first.")); }
+      if (e.grantsAction) extraActs++;
+      if (e.dash) moveCap += B.speed.walk;
+      if (e.ftInput){ moveAny = true; moveUsed += parseInt(st.amt, 10) || 0; }
+      if (e.moveFt){ moveAny = true; v.ft = e.moveFt === "half" ? Math.floor(B.speed.walk / 2) : +e.moveFt; moveUsed += v.ft; }
+      if (e.time === "Attack") attacks++;
+      else if (e.time === "Action") actions.push(e.name);
+      else if (e.time === "Bonus Action") bonus.push(e.name);
+      else if (e.time === "Reaction") reacts.push(e.name);
+      if (e.lvl > 0 && e.time !== "Reaction" && !isFree(st, e)) slotSpells.push(e.name);
+      if (e.once){ if (once[e.k]) warns.push(tag + e.name + " is once per turn and is planned twice."); once[e.k] = 1; }
+      if (!st.done){
+        if (e.res){ const r = resBy(e.res); if (r) need[r.id] = (need[r.id] || 0) + (r.type === "pool" ? (parseInt(st.amt, 10) || 0) : 1); }
+        if (isFree(st, e)) need[e.free] = (need[e.free] || 0) + 1;
+        else if (isPact(st, e)) slotNeed.pact = (slotNeed.pact || 0) + 1;
+        else if (e.lvl > 0){ const L = stepLvl(st, e); slotNeed[L] = (slotNeed[L] || 0) + 1; }
+        if (e.conc) concs.push(e.name);
+      }
+      if (e.atk){
+        anyAtk = true; const w = e.atk, deco = MODS.map(m => m.attack && m.attack(w, ctxOf(m))).filter(Boolean);
+        const from = []; if (adv) from.push(adv); deco.forEach(d => { if (d.adv) from.push(d.adv); });
+        v.adv = from.length > 0; v.advFrom = from.join(" + "); adv = false;
+        v.hit = atkHit(w); v.critMin = w.critRange;
+        const ex = (w.extra || []).map(x => x.dice); deco.forEach(d => ex.push(...(d.extraDice || [])));
+        v.dmg = dmgFormula(w) + ex.map(d => "+" + d).join("");
+        v.types = uniq([w.type].concat((w.extra || []).map(x => x.type)).concat(...deco.map(d => d.types || [])));
+        avg += avgOf(v.dmg); mx += maxOf(v.dmg);
+      }
+      if (e.grantsAdv) adv = e.name;
+      if (e.rdice){ v.dmg = e.rdice.f; v.types = [e.rdice.type]; if (!e.rdice.noAvg){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
+      if (e.hitSpell) v.hit = spellAtk();
+      if (e.spell && e.spell.dice){ const L = e.lvl > 0 ? castLvl(st, e) : 0; v.dmg = spellDice(e.spell, L); v.types = [e.spell.dice.kind === "heal" ? "healing" : (e.spell.dice.type || "")]; v.heal = e.spell.dice.kind === "heal"; if (e.spell.dice.onHit){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
+      if (e.spell && e.spell.attack) v.hit = spellAtk();
+      return v;
+    });
+    seg.views.forEach(v => { if (!v.e) return;
+      if (v.e.time === "Rider" && !anyAtk) warns.push(tag + v.e.name + " needs a weapon hit, and no attack is planned.");
+      if (v.e.needsAttack && attacks === 0) warns.push(tag + v.e.name + " needs the Attack action first."); });
+    const per = B.attacksPerAction || 1, atkActs = Math.ceil(attacks / per), actUse = actions.length + atkActs, actCap = 1 + extraActs;
+    if (actUse > actCap) warns.push(tag + actUse + " actions planned (" + actions.concat(atkActs ? [atkActs > 1 ? atkActs + " Attack actions" : "the Attack action"] : []).join(", ") + ") and you have " + actCap + "." + (per > 1 && attacks > per ? " Each Attack action gives you " + per + " attacks." : "") + (B.actions.some(a => a.grantsAction) && !extraActs ? " Action Surge would give you another." : ""));
+    if (bonus.length > 1) warns.push(tag + "Two Bonus Actions planned: " + bonus.join(" and ") + ". You get one.");
+    if (reacts.length > 1) warns.push(tag + "Two Reactions planned: " + reacts.join(" and ") + ". You get one per round.");
+    if (slotSpells.length > 1) warns.push(tag + "Two spells use slots: " + slotSpells.join(" and ") + ". 2024 rules allow one slot spell per turn.");
+    if (moveUsed > moveCap) warns.push(tag + moveUsed + " ft of movement planned and you have " + moveCap + " ft." + (moveCap === B.speed.walk ? " Dash would double it." : ""));
+    seg.econ = {moveUsed, moveCap, moveAny, action: actUse, actCap, attacks, atkCap: per * Math.max(1, actCap - actions.length), bonus: bonus.length, react: reacts.length};
+    seg.avg = avg; seg.max = mx;
+  });
+  Object.keys(need).forEach(id => { const r = resBy(id), left = r.max - (S.used[id] || 0); if (need[id] > left) warns.push("Plan needs " + need[id] + (r.type === "pool" ? " points of " : " uses of ") + r.name + "; " + left + " left."); });
+  Object.keys(slotNeed).forEach(L => { const pact = L === "pact", left = pact ? pactLeft() : slotsLeft(+L); if (slotNeed[L] > left) warns.push("Plan needs " + slotNeed[L] + " " + (pact ? "pact" : ORD[L] + "-level") + " slot" + (slotNeed[L] > 1 ? "s" : "") + "; " + left + " left."); });
+  if (concs.length > 1) warns.push("Concentration: " + concs.slice(1).map((c, i) => c + " ends " + concs[i]).join(", ") + ".");
+  else if (concs.length === 1 && S.concentration && S.concentration.indexOf(concs[0]) !== 0) warns.push("Casting " + concs[0] + " ends " + S.concentration + ".");
+  S.plan.steps.forEach(st => { const e = idx[st.k]; if (e && e.res && !st.done){ const r = resBy(e.res); if (r && r.type === "pool" && !(parseInt(st.amt, 10) > 0)) warns.push("Set how many points " + e.name + " spends."); } });
+  const inc = S.conditions.filter(c => INCAP.includes(c));
+  if (inc.length) warns.push("You're " + inc.join(", ") + ": no actions or reactions while that lasts.");
+  if (S.hp <= 0) warns.push("You're at 0 HP.");
+  return {segs, warns};
+}
+
+function applyStep(st, on){
+  const e = idx[st.k];
+  if (on){
+    st.spent = {};
+    if (e && e.res){ const r = resBy(e.res); if (r){ const want = r.type === "pool" ? (parseInt(st.amt, 10) || 0) : 1; const amt = Math.min(want, r.max - (S.used[r.id] || 0)); if (amt > 0){ S.used[r.id] += amt; st.spent.res = amt; } } }
+    if (e && isFree(st, e)){ if (freeLeft(e) > 0){ S.used[e.free] = (S.used[e.free] || 0) + 1; st.spent.free = e.free; } }
+    else if (e && isPact(st, e)){ if (pactLeft() > 0){ S.pactUsed = (S.pactUsed || 0) + 1; st.spent.pact = 1; } }
+    else if (e && e.lvl > 0){ const L = stepLvl(st, e); if (slotsLeft(L) > 0){ S.slotsUsed[L-1] += 1; st.spent.slot = L; } }
+    if (e && e.conc) S.concentration = e.name + (e.lvl > 0 && castLvl(st, e) > e.lvl ? " (" + ORD[castLvl(st, e)] + ")" : "");
+    if (e && e.effect && !S.effects[e.effect]){ S.effects[e.effect] = true; st.spent.effect = e.effect; }
+  } else {
+    const sp = st.spent || {};
+    if (e && e.res && sp.res){ S.used[e.res] = Math.max(0, (S.used[e.res] || 0) - sp.res); }
+    if (sp.slot){ S.slotsUsed[sp.slot-1] = Math.max(0, S.slotsUsed[sp.slot-1] - 1); }
+    if (sp.pact){ S.pactUsed = Math.max(0, (S.pactUsed || 0) - 1); }
+    if (sp.free){ S.used[sp.free] = Math.max(0, (S.used[sp.free] || 0) - 1); }
+    if (sp.effect){ delete S.effects[sp.effect]; }
+    if (e && e.conc && S.concentration.indexOf(e.name) === 0) S.concentration = "";
+    st.spent = null;
+  }
+  st.done = on;
+}
+
+/* ---------- Turn rendering ---------- */
+function timBadge(t){ return '<span class="tim ' + TIME_CLS[t] + '">' + TIME_LABEL[t] + '</span>'; }
+function econDot(label, used, cap){ const cls = used > cap ? "over" : used > 0 ? "on" : ""; return '<span class="econ"><i class="' + cls + '"></i>' + label + (cap > 1 ? " " + used + "/" + cap : "") + '</span>'; }
+function stepHTML(v, n){
+  const st = v.st, e = v.e;
+  if (!e) return '<div class="step miss"><span class="ord">' + n + '</span><div class="sbody"><div class="nm">' + esc(st.k) + '</div><div class="sub">Not found in the build</div><div class="ctl"><span class="grow"></span><button class="ib" data-act="st-del" data-id="' + st.id + '" aria-label="Remove">✕</button></div></div></div>';
+  const math = [];
+  if (v.hit != null) math.push(sgn(v.hit) + " to hit" + (v.adv ? " with advantage (" + v.advFrom + ")" : ""));
+  if (v.critMin && v.critMin < 20) math.push("crits on " + v.critMin + "–20");
+  if (e.atk && stowed(e.atk)) math.push((e.atk.item || e.atk.name) + " is stowed: draw it as part of this attack");
+  if (v.dmg) math.push(e.rdice && e.time === "Rider" ? "+" + v.dmg + (e.rdice.type && e.rdice.type !== "weapon type" ? " " + e.rdice.type : "") + " on a hit" : v.dmg + " " + (v.types || []).filter(Boolean).join(" + "));
+  if (e.grantsAdv) math.push(e.advNote || "Advantage on your next attack");
+  if (v.ft) math.push("Costs " + v.ft + " ft of movement");
+  if (e.spell && e.spell.save) math.push(e.spell.save + " save DC " + spellDC());
+  const cost = costBits(e).filter(x => x !== "Always on");
+  let ctl = "";
+  if (e.lvl > 0){ const L = stepLvl(st, e); ctl += '<label class="lvlpick"><span class="lbl">Slot</span><select id="lvl-' + st.id + '" data-step="' + st.id + '"' + (st.done ? " disabled" : "") + '>' + (e.free ? '<option value="free"' + (isFree(st, e) ? " selected" : "") + '>Free cast (' + freeLeft(e) + ' left)</option>' : "") + B.spellcasting.slots.map((_, i) => i + 1).filter(l => l >= e.lvl).map(l => '<option value="' + l + '"' + (l === L && !isFree(st, e) && !isPact(st, e) ? " selected" : "") + '>' + ORD[l] + ' (' + slotsLeft(l) + ' left)</option>').join("") + (pactFits(e) ? '<option value="pact"' + (isPact(st, e) ? " selected" : "") + '>Pact (' + ORD[pactOf().level] + ') · ' + pactLeft() + ' left</option>' : "") + '</select></label>'; }
+  if (e.ftInput) ctl += '<label class="lvlpick"><span class="lbl">Ft</span><input type="number" inputmode="numeric" min="0" step="5" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '" placeholder="' + B.speed.walk + '"' + (st.done ? " disabled" : "") + '></label>';
+  if (e.res && resBy(e.res) && resBy(e.res).type === "pool") ctl += '<label class="lvlpick"><span class="lbl">Pts</span><input type="number" inputmode="numeric" min="1" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '"' + (st.done ? " disabled" : "") + '></label>';
+  if (v.hit != null) ctl += '<button class="rb" data-act="st-hit" data-id="' + st.id + '">Hit ' + sgn(v.hit) + (v.adv ? " adv" : "") + '</button>';
+  if (v.dmg) ctl += '<button class="rb" data-act="st-dmg" data-id="' + st.id + '">' + (v.heal ? "Heal " : "") + esc(v.dmg) + '</button>';
+  ctl += '<span class="stepbtns"><button class="chk" data-act="st-done" data-id="' + st.id + '" aria-pressed="' + !!st.done + '">' + (st.done ? "✓ Done" : "Done") + '</button>' +
+    '<button class="ib" data-act="st-up" data-id="' + st.id + '" aria-label="Move up">↑</button><button class="ib" data-act="st-down" data-id="' + st.id + '" aria-label="Move down">↓</button><button class="ib" data-act="st-del" data-id="' + st.id + '" aria-label="Remove">✕</button></span>';
+  return '<div class="step ' + TIME_CLS[e.time] + (st.done ? " done" : "") + '"><span class="ord">' + n + '</span><div class="sbody"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) + cost.map(c => '<span class="cost">' + esc(c) + '</span>').join("") + '</div>' +
+    (math.length ? '<div class="math">' + esc(math.join(" · ")) + '</div>' : "") + (openK[e.k] ? (e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") : "") + '<div class="ctl">' + ctl + '</div></div></div>';
+}
+function turnPanel(){
+  if (idxFor !== B) buildIndex();
+  const A = analyzePlan(), steps = S.plan.steps;
+  let n = 0;
+  let h = '<div class="turn"><section class="plan" id="plan" aria-label="Turn plan"><div class="planhead"><h3>Turn plan</h3><div class="planbtns">' +
+    modSlot("planButtons") +
+    '<button class="btn" data-act="plan-sep"' + (steps.length ? "" : " disabled") + '>+ Next round</button>' +
+    '<button class="btn" data-act="plan-reset"' + (steps.some(s => s.done) ? "" : " disabled") + ' title="Clear the Done checks, keep the plan">Reset checks</button>' +
+    '<button class="btn" data-act="plan-clear"' + (steps.length ? "" : " disabled") + '>Clear</button>' +
+    '<button class="btn primary" data-act="play-save-open"' + (steps.length && P ? "" : " disabled") + '>Save as play</button></div></div>';
+  if (saveForm) h += saveFormHTML();
+  if (A.warns.length) h += '<div class="warns" role="status">' + A.warns.map(w => '<div class="warn"><span aria-hidden="true">⚠</span><span>' + esc(w) + '</span></div>').join("") + '</div>';
+  if (!steps.length){
+    h += '<div class="planempty"><p>Nothing planned yet. Load a saved play below, or add steps from <b>Everything ' + esc(FIRST()) + ' can do</b>.</p><p class="sub">Steps run top to bottom. The sheet warns about clashes but never blocks you.</p></div>';
+  } else {
+    A.segs.forEach((seg, si) => {
+      const ec = seg.econ;
+      h += '<div class="rhead"><span class="rname">' + (A.segs.length > 1 ? "Round " + (si + 1) : "This turn") + '</span>' + (ec.moveAny ? '<span class="econ"><i class="' + (ec.moveUsed > ec.moveCap ? "over" : "on") + '"></i>Move ' + ec.moveUsed + "/" + ec.moveCap + ' ft</span>' : "") + econDot("Action", ec.action, ec.actCap) + (ec.attacks || ec.atkCap > 1 ? econDot("Attacks", ec.attacks, ec.atkCap) : "") + econDot("Bonus", ec.bonus, 1) + econDot("Reaction", ec.react, 1) +
+        (seg.avg > 0 ? '<span class="avg" title="Average and maximum if every attack and on-hit rider lands">If all hit: about ' + Math.round(seg.avg) + ' (max ' + seg.max + ')</span>' : "") +
+        (seg.sep ? '<button class="ib" data-act="st-del" data-id="' + seg.sep.id + '" aria-label="Merge with previous round">✕</button>' : "") + '</div>';
+      seg.views.forEach(v => { n++; h += stepHTML(v, n); });
+      if (!seg.views.length) h += '<div class="planempty small"><p>Add steps for this round.</p></div>';
+    });
+  }
+  h += '</section>';
+  h += playsHTML();
+  h += '<section class="sect caps" aria-label="Everything ' + esc(FIRST()) + ' can do"><h3>Everything ' + esc(FIRST()) + ' can do <span id="capCount"></span>' + (steps.length ? '<button class="linkbtn" data-act="to-plan">Plan has ' + steps.filter(s => s.k !== "sep:round").length + ' steps ↑</button>' : "") + '</h3>' +
+    '<input type="search" id="capq" class="capq" placeholder="Search names and rules text" value="' + esc(capQ) + '" aria-label="Search everything ' + esc(FIRST()) + ' can do">' +
+    '<div id="capwrap">' + capsHTML() + '</div></section></div>';
+  return h;
+}
+function saveFormHTML(){
+  const from = S.plan.from && P && P.plays.find(p => p.id === S.plan.from);
+  return '<div class="saveform"><label class="lbl" for="playName">Play name</label><input id="playName" value="' + esc(saveForm.name) + '" maxlength="60" placeholder="e.g. Opening Lockdown">' +
+    '<label class="lbl" for="playNote">When to use it (optional)</label><textarea id="playNote" rows="2" maxlength="400">' + esc(saveForm.note) + '</textarea>' +
+    '<div class="row">' + (from ? '<button class="btn primary" data-act="play-update">Update "' + esc(from.name) + '"</button><button class="btn" data-act="play-save">Save as new play</button>' : '<button class="btn primary" data-act="play-save">Save play</button>') +
+    '<button class="btn" data-act="play-save-cancel">Cancel</button></div></div>';
+}
+function playsHTML(){
+  let h = '<section class="sect plays" aria-label="Saved plays"><h3>Saved plays <span>' + (P ? P.plays.length : 0) + '</span></h3>';
+  if (playsBusy) h += '<p class="sub">Saving plays to Notion…</p>';
+  if (playsErr) h += '<p class="warn"><span aria-hidden="true">⚠</span><span>' + esc(playsErr) + '</span></p>';
+  if (!P){ return h + (playsErr ? "" : '<p class="sub">Loading plays from Notion…</p>') + '</section>'; }
+  if (!P.plays.length) return h + '<p class="sub">No saved plays. Build a turn above and press Save as play.</p></section>';
+  h += '<div class="playchips">' + P.plays.map(p => '<button class="playchip" data-act="play-open" data-id="' + esc(p.id) + '" aria-expanded="' + (openPlay === p.id) + '">' + esc(p.name) + '</button>').join("") + '</div>';
+  const p = P.plays.find(x => x.id === openPlay);
+  if (p){
+    const chips = p.steps.map(s => { if (s.k === "sep:round") return '<span class="cost">Next round</span>'; const e = idx[s.k]; return e ? '<span class="pstep ' + TIME_CLS[e.time] + '">' + esc(e.name) + (s.lvl ? " (" + (s.lvl === "free" ? "free" : s.lvl === "pact" ? "pact" + (pactOf() ? " " + ORD[pactOf().level] : "") : ORD[s.lvl]) + ")" : "") + '</span>' : '<span class="pstep miss">' + esc(s.k) + '</span>'; }).join('<span class="arrow" aria-hidden="true">→</span>');
+    h += '<div class="playcard"><div class="srow"><span class="nm">' + esc(p.name) + '</span>' + MODS.map(m => m.playChip ? m.playChip(p, ctxOf(m)) : "").join("") + '<span class="sub">' + esc(p.origin === "You" ? "Saved by you" : p.origin === "Starter" ? "Starter play" : "From your " + (p.origin || "notes")) + '</span></div>' +
+      (p.note ? '<p>' + esc(p.note) + '</p>' : "") + '<div class="pchain">' + chips + '</div><div class="row">' +
+      '<button class="btn primary" data-act="play-load" data-id="' + esc(p.id) + '">' + (S.plan.steps.length ? "Replace plan" : "Load into plan") + '</button>' +
+      (S.plan.steps.length ? '<button class="btn" data-act="play-append" data-id="' + esc(p.id) + '">Add as next round</button>' : "") +
+      (confirmDel === p.id ? '<span class="confirm">Delete this play from Notion? <button class="btn bad" data-act="play-del-yes" data-id="' + esc(p.id) + '">Delete</button><button class="btn" data-act="play-del-no">Keep</button></span>' : '<button class="linkbtn" data-act="play-del" data-id="' + esc(p.id) + '">Delete</button>') +
+      '</div></div>';
+  }
+  return h + '</section>';
+}
+function capsHTML(){
+  if (idxFor !== B) buildIndex();
+  const times = TIME_ORDER.filter(t => idxList.some(e => e.time === t));
+  const intents = uniq([].concat.apply([], idxList.map(e => e.intent || []))).sort();
+  const q = capQ.trim().toLowerCase();
+  const inPlan = {}; S.plan.steps.forEach(s => { inPlan[s.k] = (inPlan[s.k] || 0) + 1; });
+  const list = idxList.filter(e => (capT === "all" || e.time === capT) && (capI === "all" || (e.intent || []).includes(capI)) && (!capReady || entryReady(e)) && (!q || (e.name + " " + (e.desc || "") + " " + e.src).toLowerCase().includes(q)));
+  let h = '<div class="filters" role="group" aria-label="Filter by timing"><button class="filt" data-act="cap-t" data-v="all" aria-pressed="' + (capT === "all") + '">Any timing</button>' + times.map(t => '<button class="filt ' + TIME_CLS[t] + '" data-act="cap-t" data-v="' + t + '" aria-pressed="' + (capT === t) + '">' + TIME_LABEL[t] + '</button>').join("") + '</div>' +
+    '<div class="filters" role="group" aria-label="Filter by intent"><button class="filt" data-act="cap-i" data-v="all" aria-pressed="' + (capI === "all") + '">Any intent</button>' + intents.map(i => '<button class="filt" data-act="cap-i" data-v="' + i + '" aria-pressed="' + (capI === i) + '">' + i + '</button>').join("") +
+    '<button class="filt" data-act="cap-ready" aria-pressed="' + capReady + '">Ready now only</button></div>';
+  if (!list.length) return h + '<p class="sub">Nothing matches these filters.</p>';
+  h += list.map(e => {
+    const ready = entryReady(e), open = !!openK[e.k];
+    return '<div class="cap ' + TIME_CLS[e.time] + (ready ? "" : " spent") + '"><div class="capmain"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) +
+      costBits(e).map(c => '<span class="cost">' + esc(c) + '</span>').join("") + (ready ? "" : '<span class="cost out">Used up</span>') + (e.legacy ? '<span class="chip legacy" title="2014 rules version">2014</span>' : "") + '</div>' +
+      '<div class="intents">' + (e.intent || []).map(i => '<span>' + esc(i) + '</span>').join("") + '<span class="sub">' + esc(e.src) + '</span></div>' +
+      (open && e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (open && e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") + (open ? editorHTML(e) : "") + '</div>' +
+      (e.passive ? '<span class="sub alw">Always on</span>' : '<button class="addbtn" data-act="cap-add" data-k="' + esc(e.k) + '">+ Plan' + (inPlan[e.k] ? ' <b>' + inPlan[e.k] + '</b>' : "") + '</button>') + '</div>';
+  }).join("");
+  return h;
+}
+function renderCaps(){
+  const w = document.getElementById("capwrap"); if (!w) return;
+  w.innerHTML = capsHTML();
+}
+
+/* ---------- plays I/O ---------- */
+async function savePlays(okMsg){
+  playsBusy = true; playsErr = null; writeCache(); render();
+  try {
+    await STORE.savePlays(P);
+    playsBusy = false; setSync("saved", (okMsg || "Plays saved") + " · " + hhmm(Date.now())); render(); return true;
+  } catch(e){ playsBusy = false; playsErr = errCopy(e, true).msg + " Your plays on this device still have the change."; render(); return false; }
+}
+const toPlaySteps = () => S.plan.steps.map(s => { const o = {k: s.k}; if (s.lvl) o.lvl = s.lvl; if (s.amt) o.amt = String(s.amt); return o; });
+const fromPlaySteps = (steps) => steps.map(s => ({id: newId(), k: s.k, lvl: s.lvl, amt: s.amt || "", done: false}));
+
+function turnClick(act, b){
+  const id = b.dataset.id;
+  const findStep = () => S.plan.steps.find(s => s.id === id);
+  switch (act){
+    case "cap-t": capT = b.dataset.v; renderCaps(); return true;
+    case "cap-i": capI = b.dataset.v; renderCaps(); return true;
+    case "cap-ready": capReady = !capReady; renderCaps(); return true;
+    case "cap-open": capOpen[b.dataset.k] = !capOpen[b.dataset.k]; renderCaps(); return true;
+    case "rules": openK[b.dataset.k] = !openK[b.dataset.k]; if (b.closest("#capwrap")) renderCaps(); else render(); return true;
+    case "cap-add": { const e = idx[b.dataset.k]; if (!e) return true; const st = {id: newId(), k: e.k, done: false}; if (e.lvl > 0) st.lvl = defaultLvl(e); if (e.res && resBy(e.res) && resBy(e.res).type === "pool") st.amt = ""; S.plan.steps.push(st); changed(); return true; }
+    case "to-plan": { const p = document.getElementById("plan"); if (p) p.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); return true; }
+    case "plan-sep": if (S.plan.steps.length && S.plan.steps[S.plan.steps.length-1].k !== "sep:round") S.plan.steps.push({id: newId(), k: "sep:round"}); changed(); return true;
+    case "plan-reset": S.plan.steps.forEach(s => { s.done = false; s.spent = null; }); changed(); return true;
+    case "plan-clear": S.plan.steps = []; S.plan.from = null; saveForm = null; changed(); return true;
+    case "st-done": { const st = findStep(); if (st){ applyStep(st, !st.done); changed(); } return true; }
+    case "st-del": { const i = S.plan.steps.findIndex(s => s.id === id); if (i > -1){ S.plan.steps.splice(i, 1); while (S.plan.steps.length && S.plan.steps[0].k === "sep:round") S.plan.steps.shift(); changed(); } return true; }
+    case "st-up": case "st-down": { const a = S.plan.steps, i = a.findIndex(s => s.id === id), j = act === "st-up" ? i - 1 : i + 1; if (i > -1 && j >= 0 && j < a.length){ const t = a[i]; a[i] = a[j]; a[j] = t; changed(); } return true; }
+    case "st-hit": case "st-dmg": {
+      const A = analyzePlan(); let v = null; A.segs.forEach(sg => sg.views.forEach(x => { if (x.st.id === id) v = x; }));
+      if (!v || !v.e) return true;
+      if (act === "st-hit"){ if (v.adv) setMode("adv"); rollD20(v.e.name + (v.e.spell || v.e.hitSpell ? " spell attack" : " to hit"), v.hit, v.dmg && v.e.atk ? {dmg: v.dmg, name: v.e.name, critMin: v.critMin} : null); }
+      else rollDamage(v.e.name + (v.heal ? " healing" : " damage"), v.dmg, false);
+      return true; }
+    case "play-open": openPlay = openPlay === id ? null : id; confirmDel = null; render(); return true;
+    case "play-load": { const p = P.plays.find(x => x.id === id); if (p){ S.plan.steps = fromPlaySteps(p.steps); S.plan.vsDragon = !!p.vsDragon; S.plan.from = p.id; saveForm = null; changed(); } return true; }
+    case "play-append": { const p = P.plays.find(x => x.id === id); if (p){ if (S.plan.steps.length) S.plan.steps.push({id: newId(), k: "sep:round"}); S.plan.steps = S.plan.steps.concat(fromPlaySteps(p.steps)); changed(); } return true; }
+    case "play-del": confirmDel = id; render(); return true;
+    case "play-del-no": confirmDel = null; render(); return true;
+    case "play-del-yes": { const p = P.plays.find(x => x.id === id); P.plays = P.plays.filter(x => x.id !== id); if (S.plan.from === id) S.plan.from = null; confirmDel = null; openPlay = null; savePlays("Deleted \"" + (p ? p.name : "play") + "\""); return true; }
+    case "play-save-open": { const from = S.plan.from && P && P.plays.find(p => p.id === S.plan.from); saveForm = {name: from ? from.name : "", note: from ? (from.note || "") : ""}; render(); const el = document.getElementById("playName"); if (el) el.focus(); return true; }
+    case "play-save-cancel": saveForm = null; render(); return true;
+    case "play-save": case "play-update": {
+      if (!P) return true;
+      const name = clean(saveForm && saveForm.name), note = clean(saveForm && saveForm.note);
+      if (!name){ const el = document.getElementById("playName"); if (el){ el.setAttribute("aria-invalid", "true"); el.placeholder = "Give the play a name"; el.focus(); } return true; }
+      if (act === "play-update"){ const p = P.plays.find(x => x.id === S.plan.from); if (p){ p.name = name; p.note = note; p.steps = toPlaySteps(); p.vsDragon = !!S.plan.vsDragon; p.updatedAt = new Date().toISOString(); } }
+      else { const p = {id: "p-" + Date.now().toString(36), name, origin: "You", note, vsDragon: !!S.plan.vsDragon, steps: toPlaySteps(), updatedAt: new Date().toISOString()}; P.plays.push(p); S.plan.from = p.id; openPlay = p.id; }
+      saveForm = null; persist(); savePlays("Saved \"" + name + "\""); return true; }
+  }
+  return false;
+}
+
+/* ---------- rendering ---------- */
+function renderFatal(c){
+  $("#app").innerHTML = '<div class="box state-msg"><h2>Couldn\'t open the sheet</h2><p>' + esc(c.msg) + '</p>' + (c.act ? '<button class="btn primary" data-act="' + c.act + '">' + esc(c.label) + '</button>' : "") + '</div>';
+}
+function pips(kind, id, max, used){
+  let h = '<span class="pips">';
+  for (let i = 0; i < max; i++) h += '<button class="pip" data-act="' + kind + '" data-id="' + id + '" data-i="' + i + '" aria-pressed="' + (i < used) + '" aria-label="' + (i < used ? "Used" : "Available") + ' ' + (i+1) + ' of ' + max + '"></button>';
+  return h + '</span>';
+}
+function resControl(r){
+  if (!r) return "";
+  const used = S.used[r.id] || 0;
+  const reset = r.reset === "LR" ? "Long Rest" : r.reset === "SR" ? "Short Rest" : r.reset;
+  if (r.type === "pool"){
+    const left = r.max - used;
+    return '<span class="pool"><b class="num">' + left + ' / ' + r.max + '</b><input type="number" inputmode="numeric" min="1" id="pool-' + r.id + '" data-pool="' + r.id + '" value="' + esc(poolAmt[r.id] || "") + '" placeholder="pts" aria-label="Points"><button class="btn bad" data-act="pool-use" data-id="' + r.id + '">Spend</button><button class="btn good" data-act="pool-add" data-id="' + r.id + '">Restore</button><span class="reset">' + esc(reset) + '</span></span>';
+  }
+  return pips("res", r.id, r.max, used) + ' <span class="reset">' + esc(reset) + '</span>';
+}
+function rollBtn(label, bonus, dice){ return '<button class="rb" data-act="d20" data-label="' + esc(label) + '" data-b="' + bonus + '"' + (dice ? ' data-dice="' + esc(dice) + '"' : "") + '>' + sgn(bonus) + (dice ? '<small>+' + esc(dice) + '</small>' : "") + '</button>'; }
+
+function render(){
+  if (!B || !S) return;
+  const I = B.identity;
+  $("#cname").textContent = I.name;
+  $("#cmeta").textContent = I.species + " · " + (I.classLine || (I.class + " " + I.level + " · " + I.subclass)) + (I.classLine ? " · Level " + I.level : "");
+  $("#cmeta2").textContent = [I.background, I.alignment, (I.xp || 0).toLocaleString() + " XP"].filter(Boolean).join(" · ");
+  $(".crest").textContent = I.name.split(/\s+/).map(w => w[0]).join("").slice(0,2);
+  $("#btnShort").disabled = false; $("#btnLong").disabled = false;
+  renderRest();
+
+  const hpPct = Math.max(0, Math.min(100, S.hp / B.hp.max * 100));
+  const strip = '<section class="strip" aria-label="Abilities and vitals">' +
+    ABIL.map(a => '<div class="box ab"><span class="lbl">' + ABIL_NAME[a] + '</span><button class="modbtn" data-act="d20" data-label="' + ABIL_NAME[a] + ' check" data-b="' + M(a) + '">' + sgn(M(a)) + '</button><span class="score num">' + B.abilities[a] + '</span></div>').join("") +
+    '</section>';
+
+  const lb = (long, short) => '<span class="lbl"><span class="long">' + long + '</span><span class="short">' + short + '</span></span>';
+  const acNote = acNoteTxt(), ini = modInitiative();
+  $("#vitals").innerHTML =
+    '<div class="vt">' + lb("Initiative", "Init") + rollBtn("Initiative", initBonus(), ini ? ini.dice : null) + '<span class="sub">' + esc(ini ? ini.note : (B.initiativeNote || "Roll")) + '</span></div>' +
+    '<div class="vt" title="' + esc(acNote) + '">' + lb("Armor Class", "AC") + '<div class="acshape num">' + acTotal() + '</div>' + (armorOn() ? "" : '<span class="sub">No armor</span>') + '</div>' +
+    '<div class="vt">' + lb("Speed", "Speed") + '<span class="val">' + B.speed.walk + '<small> ft</small></span><span class="sub">' + (B.speed.climb ? "Climb " + B.speed.climb + " ft" : "Walking") + '</span></div>' +
+    '<div class="vt">' + lb("Proficiency", "Prof") + '<span class="val">' + sgn(B.prof) + '</span><span class="sub">Bonus</span></div>' +
+    '<div class="vt">' + lb("Inspiration", "Insp") + '<button class="insp" data-act="insp" aria-pressed="' + !!S.inspiration + '" aria-label="Heroic Inspiration">' + (S.inspiration ? "★" : "☆") + '</button><span class="sub">Heroic</span></div>' +
+    '<div class="vt hp"><div class="hpread"><span class="lbl">Hit Points</span><div class="hpline"><span class="cur">' + S.hp + '</span><span class="max">/ ' + B.hp.max + '</span>' +
+      '<button class="tempchip" data-act="temp" title="Set temp HP from the amount box">Temp<b>' + (S.temp || "–") + '</b></button></div><div class="hpbar' + (hpPct <= 25 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></div></div>' +
+      '<div class="hpctl"><input id="hpAmt" type="number" inputmode="numeric" min="0" value="' + esc(hpAmt) + '" aria-label="HP amount" placeholder="0"><button class="btn good" data-act="heal">Heal</button><button class="btn bad" data-act="damage">Damage</button></div>' +
+      (S.hp <= 0 ? '<div class="death"><span class="lbl">Death saves</span><span><span class="lbl">Successes</span> ' + pips("ds", "s", 3, S.deathSaves.s) + '</span><span><span class="lbl">Failures</span> ' + pips("ds", "f", 3, S.deathSaves.f) + '</span><button class="btn" data-act="deathroll">Roll save</button></div>' : "") + '</div>';
+  const colA = '<div class="col colA">' + savesBox() + modSlot("sideBox") + sensesBox() + trainingBox() + '</div>';
+  const skills = skillRowBox();
+  const colC = '<div class="col colC">' + combatRow() + concBar() + effBar() + tabsBox() + '</div>';
+  $("#app").innerHTML = '<div class="wrap">' + strip + skills + '<section class="main">' + colA + colC + '</section></div>';
+}
+function savesBox(){
+  const note = (B.saveBonuses || []).map(p => sgn(p.v) + " " + p.src + (p.note ? " (" + p.note + ")" : "")).join(" · ");
+  return '<section class="box"><h2>Saving Throws</h2><div class="boxbody"><div class="saves">' +
+    ABIL.map(a => '<div class="save"><span class="pdot' + (B.saveProf.includes(a) ? " on" : "") + '"></span><span class="lbl">' + a + '</span>' + rollBtn(ABIL_NAME[a] + " save", saveBonus(a)) + '</div>').join("") +
+    '</div>' + (note || B.saveAdv ? '<div class="note">' + (note ? 'Includes ' + esc(note) + '.' : "") + (B.saveAdv ? " " + esc(B.saveAdv) : "") + '</div>' : "") + '</div></section>';
+}
+function sensesBox(){
+  const p = (n,a) => 10 + skillBonus(n,a);
+  return '<section class="box"><h2>Senses</h2><div class="boxbody kv"><span class="v num">' + p("Perception","WIS") + '</span><span class="lbl">Passive Perception</span><span class="v num">' + p("Insight","WIS") + '</span><span class="lbl">Passive Insight</span><span class="v num">' + p("Investigation","INT") + '</span><span class="lbl">Passive Investigation</span></div>' +
+    '<div class="boxbody small muted" style="padding-top:0">' + (B.senses||[]).map(s => esc(s.name) + " " + s.ft + " ft").join(" · ") + '</div></section>';
+}
+function trainingBox(){
+  const t = B.training || {};
+  return '<section class="box"><h2>Proficiencies &amp; Training</h2><dl class="boxbody train"><dt>Armor</dt><dd>' + esc(t.armor) + '</dd><dt>Weapons</dt><dd>' + esc(t.weapons) + '</dd><dt>Tools</dt><dd>' + esc(t.tools) + '</dd><dt>Languages</dt><dd>' + esc(t.languages) + '</dd></dl></section>';
+}
+function skillRowBox(){
+  const groups = ["STR","DEX","INT","WIS","CHA"].map(a => ({a, list: SKILLS.filter(x => x[1] === a).map(x => x[0]).sort()}));
+  return '<section class="box skillbox" aria-label="Skills"><div class="skillrow">' + groups.map(g => '<div class="skgroup"><div class="skhead"><span class="lbl">' + ABIL_NAME[g.a] + '</span><span class="num">' + sgn(M(g.a)) + '</span></div>' +
+    g.list.map(n => { const l = skillLvl(n); return '<div class="sk"><span class="pdot' + (l === 2 ? " ex" : l === 1 ? " on" : "") + '" title="' + (l === 2 ? "Expertise" : l === 1 ? "Proficient" : "Not proficient") + '"></span><span>' + n + (n === "Stealth" && stealthDis() ? '<span class="dis" title="Armor gives disadvantage">D</span>' : "") + '</span>' + rollBtn(n, skillBonus(n, g.a)) + '</div>'; }).join("") + '</div>').join("") + '</div></section>';
+}
+function skillsBox(){
+  return '<section class="box"><h2>Skills</h2><div class="boxbody" style="padding-top:4px"><table class="skills"><tbody>' + skillRows() + '</tbody></table></div></section>';
+}
+function skillRows(){
+  return SKILLS.map(([n,a]) => { const l = skillLvl(n); return '<tr><td style="width:18px"><span class="pdot' + (l === 2 ? " ex" : l === 1 ? " on" : "") + '"></span></td><td class="ab">' + a + '</td><td>' + n + (n === "Stealth" && stealthDis() ? '<span class="dis" title="Armor gives disadvantage">D</span>' : "") + '</td><td>' + rollBtn(n, skillBonus(n,a)) + '</td></tr>'; }).join("");
+}
+function combatRow(){
+  const acNote = acNoteTxt(), ini = modInitiative();
+  const imm = (B.defenses.immunities || []).map(x => '<span class="chip imm">' + esc(x) + '</span>').join("");
+  const res = (B.defenses.resistances || []).map(x => '<span class="chip">' + esc(x) + ' resist</span>').join("");
+  const conds = S.conditions.map(x => '<span class="chip cond">' + esc(x) + '</span>').join("");
+  const picker = condOpen ? '<div class="chips" style="margin-top:8px">' + CONDITIONS.map(c => '<button class="chip" data-act="cond" data-c="' + c + '" aria-pressed="' + S.conditions.includes(c) + '">' + c + '</button>').join("") + '</div>' : "";
+  return '<section class="box defs"><h2>Defenses &amp; Conditions</h2><div class="boxbody"><div class="chips">' + (imm + res || '<span class="muted small">No defenses</span>') + '</div><div class="chips" style="margin-top:8px">' + (conds || '<span class="muted small">No conditions</span>') + ' <button class="linkbtn" data-act="cond-toggle">' + (condOpen ? "Done" : "Edit conditions") + '</button></div>' + picker + '</div></section>';
+}
+const effBy = (id) => (B.effects || []).find(x => x.id === id);
+function effBar(){
+  return (B.effects || []).filter(x => S.effects[x.id]).map(x => '<div class="concbar effbar" role="status"><b>' + esc(x.name) + ' is on</b><span>' + esc(x.note) + '</span><button class="linkbtn" data-act="eff-end" data-id="' + esc(x.id) + '">End</button></div>').join("");
+}
+function concBar(){
+  if (!S.concentration) return "";
+  return '<div class="concbar" role="status"><b>Concentrating</b><span>' + esc(S.concentration) + '</span><button class="btn" data-act="d20" data-label="Concentration save' + (B.concAdvantage ? " (adv, " + esc(B.concAdvantage) + ")" : "") + '" data-b="' + saveBonus("CON") + '"' + (B.concAdvantage ? ' data-adv="1"' : "") + '>Roll CON save</button><button class="linkbtn" data-act="end-conc">End</button></div>';
+}
+const TABS = [["turn","Turn"],["skills","Skills",1],["saves","Saves & Senses",1],["actions","Actions"],["spells","Spells"],["inventory","Inventory"],...MODS.filter(m => m.tab).map(m => [m.id, m.tab.label]),["features","Features & Traits"],["background","Background"]];
+function tabsBox(){
+  const valid = TABS.map(t => t[0]);
+  if (!valid.includes(tab)) tab = "turn";
+  const narrow = window.matchMedia && window.matchMedia("(max-width:760px)").matches;
+  if (!narrow && (tab === "skills" || tab === "saves")) tab = "actions";
+  return '<section class="box"><div class="tabs" role="tablist">' + TABS.map(([id,l,m]) => '<button class="tab' + (m ? " m" : "") + '" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (tab === id) + '">' + esc(l) + '</button>').join("") + '</div><div class="panel" role="tabpanel">' + panel() + '</div></section>';
+}
+function panel(){
+  if (tab === "turn") return turnPanel();
+  if (tab === "skills") return '<table class="skills"><tbody>' + skillRows() + '</tbody></table>';
+  if (tab === "saves") return savesBox() + '<div style="height:12px"></div>' + (modSlot("sideBox") ? modSlot("sideBox") + '<div style="height:12px"></div>' : "") + sensesBox() + '<div style="height:12px"></div>' + trainingBox();
+  if (tab === "spells") return spellsPanel();
+  if (tab === "inventory") return invPanel();
+  const mt = MODS.find(m => m.tab && m.id === tab); if (mt) return mt.renderTab(ctxOf(mt));
+  if (tab === "features") return featPanel();
+  if (tab === "background") return bgPanel();
+  return actionsPanel();
+}
+function actionsPanel(){
+  const F = [["all","All"],["attack","Attack"],["Action","Action"],["Bonus Action","Bonus Action"],["Reaction","Reaction"],["Other","Other"],["limited","Limited Use"]];
+  let h = '<div class="filters" role="group" aria-label="Filter actions">' + F.map(([k,l]) => '<button class="filt" data-act="filt" data-f="' + k + '" aria-pressed="' + (filt === k) + '">' + l + '</button>').join("") + '</div>';
+  if (filt === "all" || filt === "attack"){
+    h += '<div class="sect"><h3>Attacks <span>' + ((B.attacksPerAction || 1) > 1 ? B.attacksPerAction + " per Attack action (Extra Attack)" : "1 per Attack action") + '</span></h3><div class="tscroll"><table class="grid"><thead><tr><th>Attack</th><th>Range</th><th>Hit</th><th>Damage</th><th>Notes</th></tr></thead><tbody>' +
+      B.attacks.map((w,i) => { const f = dmgFormula(w); const ex = (w.extra||[]).map(x => x.dice).join("+"); const full = f + (ex ? "+" + ex : "");
+        const rk = "atk:" + slug(w.name);
+        return '<tr><td><div class="nm">' + nameBtn(rk, w.name) + '</div><div class="sub">' + esc(w.sub || w.time) + (w.time !== "Action" ? " · " + esc(w.time) : "") + '</div></td><td class="small">' + esc(w.range) + '</td><td>' +
+        '<button class="rb" data-act="atk" data-i="' + i + '">' + sgn(atkHit(w)) + '</button></td><td class="dmg"><button class="rb" data-act="dmg" data-i="' + i + '" title="' + esc(full) + '">' + esc(f) + '</button>' + (w.versatile ? ' <button class="rb" data-act="dmg2" data-i="' + i + '" title="Two-handed">' + esc(dmgFormula(w, w.versatile)) + '</button>' : "") +
+        '<div class="sub">' + esc(w.type) + (ex ? " + " + (w.extra||[]).map(x => x.dice + " " + x.type).join(", ") : "") + '</div></td><td class="small">' + (stowed(w) ? '<span class="tag">Stowed</span>' : "") + (w.critRange ? '<span class="tag">Crit ' + w.critRange + '–20</span>' : "") + (w.tags||[]).map(t => '<span class="tag">' + esc(t) + '</span>').join("") + (w.note ? '<div class="sub">' + esc(w.note) + '</div>' : "") + '</td></tr>' + (openK[rk] ? '<tr class="rrow"><td colspan="5">' + rulesHTML(rk) + '</td></tr>' : ""); }).join("") +
+      '</tbody></table></div></div>';
+  }
+  const groups = ["Action","Bonus Action","Reaction","Other"];
+  groups.forEach(g => {
+    if (!(filt === "all" || filt === g)) return;
+    const items = g === "Other" ? B.actions.filter(a => !["Action","Bonus Action","Reaction"].includes(a.time)) : B.actions.filter(a => a.time === g);
+    let body = "";
+
+    if (g === "Bonus Action" && (filt === "Bonus Action")) body += '<p class="std">Pole Strike is in Attacks.</p>';
+    body += items.map(actionItem).join("");
+    const basics = UNIVERSAL.filter(u => g === "Action" ? (u.time === "Action" || u.time === "Attack") : g === "Other" ? u.time === "Movement" : false);
+    if (basics.length) body += '<div class="basics"><div class="lbl">Basic actions</div>' + basics.map(u => '<div class="item"><div class="row"><span class="nm">' + esc(u.name) + '</span>' + (u.time === "Attack" ? '<span class="tag">Replaces one attack</span>' : "") + '</div><p>' + esc(u.descFn ? u.descFn() : u.desc) + '</p></div>').join("") + '</div>';
+    if (g === "Action") body += '<p class="std">Attack and Magic are covered by your attacks and spells.</p>';
+    h += '<div class="sect"><h3>' + (g === "Other" ? "Other" : g + "s") + '</h3>' + body + '</div>';
+  });
+  if (filt === "limited" || filt === "all"){
+    h += '<div class="sect"><h3>Limited Use</h3>' + B.resources.map(r => '<div class="item"><div class="row"><span class="nm">' + esc(r.name) + '</span>' + resControl(r) + '</div>' + (r.srRegain ? '<div class="sub">Regain ' + r.srRegain + ' on a short rest</div>' : "") + '</div>').join("") + '</div>';
+  }
+  return h;
+}
+function actionItem(a){
+  const r = a.res ? resBy(a.res) : null;
+  const rk = "act:" + slug(a.name);
+  return '<div class="item"><div class="row">' + nameBtn(rk, a.name) + (r ? resControl(r) : "") + '</div><p>' + esc(a.desc) + '</p>' + (openK[rk] ? rulesHTML(rk) : "") + '</div>';
+}
+function spellsPanel(){
+  const sl = B.spellcasting.slots;
+  let h = '<div class="spellhead"><div class="mini"><span class="lbl">Modifier</span><span class="big">' + sgn(spellMod()) + '</span></div><div class="mini"><span class="lbl">Spell Attack</span>' + rollBtn("Spell attack", spellAtk()) + '</div><div class="mini"><span class="lbl">Save DC</span><span class="big">' + spellDC() + '</span></div></div>';
+  const pk = pactOf();
+  h += '<div class="slots">' + sl.map((n,i) => '<div class="slotrow"><span class="lbl">' + ORD[i+1] + ' level</span>' + pips("slot", i, n, S.slotsUsed[i]) + '<span class="reset">' + (n - S.slotsUsed[i]) + ' left</span></div>').join("") +
+    (pk ? '<div class="slotrow pact"><span class="lbl">Pact slots · ' + ORD[pk.level] + ' level</span>' + pips("pact", 0, pk.count, S.pactUsed) + '<span class="reset">' + pactLeft() + ' left</span></div>' : "") + '</div>';
+  const hidden = B.spells.filter(s => !castable(s));
+  const maxL = Math.max(0, ...B.spells.filter(castable).map(s => s.lvl));
+  for (let L = 0; L <= maxL; L++){
+    const list = B.spells.map((s,i) => [s,i]).filter(([s]) => s.lvl === L && castable(s));
+    if (!list.length) continue;
+    h += '<div class="sect"><h3>' + (L === 0 ? "Cantrips" : ORD[L] + " Level") + '</h3><div class="tscroll"><table class="grid"><thead><tr><th>Spell</th><th>Time</th><th>Range</th><th>Hit / DC</th><th></th></tr></thead><tbody>' +
+      list.map(([s,i]) => {
+        const hit = s.attack ? rollBtn(s.name + " (spell attack)", spellAtk()) : s.save ? '<span class="tag">' + s.save + ' ' + spellDC() + '</span>' : '<span class="muted">—</span>';
+        let cast = "";
+        if (L > 0){
+          const avail = sl.map((n,k) => ({k, left: n - S.slotsUsed[k]})).filter(o => o.k + 1 >= L);
+          const fr = s.free ? resBy(s.free) : null, freeLeft = fr ? fr.max - (S.used[fr.id] || 0) : 0;
+          const viaPact = pactFits(s);
+          const any = avail.some(o => o.left > 0) || freeLeft > 0 || (viaPact && pactLeft() > 0);
+          cast = '<button class="castbtn" data-act="cast" data-i="' + i + '"' + (any ? "" : " disabled") + '>Cast</button>';
+          if (castOpen === i) cast += '<div class="castrow">' + (fr ? '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="free"' + (freeLeft > 0 ? "" : " disabled") + '>Free</button>' : "") + avail.map(o => '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="' + (o.k+1) + '"' + (o.left > 0 ? "" : " disabled") + '>' + ORD[o.k+1] + '</button>').join("") +
+            (viaPact ? '<button class="castbtn lvl" data-act="castlvl" data-i="' + i + '" data-l="pact"' + (pactLeft() > 0 ? "" : " disabled") + '>Pact ' + ORD[pk.level] + '</button>' : "") + '</div>';
+        } else if (s.conc){ cast = '<button class="castbtn" data-act="castlvl" data-i="' + i + '" data-l="0">Cast</button>'; }
+        const rk = "spell:" + slug(s.name);
+        return '<tr><td><div class="nm">' + nameBtn(rk, s.name) + (s.conc ? ' <span class="tag" title="Concentration">C</span>' : "") + '</div><div class="sub">' + esc(s.src) + (s.note ? " · " + esc(s.note) : "") + '</div></td><td class="small">' + esc(s.time) + '</td><td class="small">' + esc(s.range) + '</td><td>' + hit + '</td><td>' + cast + '</td></tr>' + (openK[rk] ? '<tr class="rrow"><td colspan="5">' + rulesHTML(rk) + '</td></tr>' : "");
+      }).join("") + '</tbody></table></div></div>';
+  }
+  if (hidden.length) h += '<p class="small muted" id="hiddenSpells">Hidden until you have the slots: ' + hidden.map(x => esc(x.name) + " (" + ORD[x.lvl] + " level)").join(", ") + '.</p>';
+  return h;
+}
+const COINS = ["cp","sp","ep","gp","pp"];
+let coinAmt = "", coinDen = "gp", coinMsg = "";
+function coinAdjHTML(){
+  return '<div class="coinadj"><label class="lbl" for="coinAmt">Gain or spend</label><input id="coinAmt" type="number" inputmode="numeric" min="0" step="1" value="' + esc(coinAmt) + '" placeholder="0">' +
+    '<select id="coinDen" aria-label="Coin type">' + COINS.map(k => '<option value="' + k + '"' + (k === coinDen ? " selected" : "") + '>' + k + '</option>').join("") + '</select>' +
+    '<button class="btn" data-act="coin-spend">Spend</button><button class="btn primary" data-act="coin-gain">Gain</button>' +
+    (coinMsg ? '<span class="small muted" role="status">' + esc(coinMsg) + '</span>' : '') + '</div>';
+}
+function coinApply(sign){
+  const amt = Math.floor(+coinAmt || 0);
+  if (amt <= 0){ coinMsg = "Enter an amount first."; render(); return; }
+  const have = S.coins[coinDen] || 0;
+  if (sign < 0 && have < amt){ coinMsg = "You only have " + have.toLocaleString() + " " + coinDen + ". Edit your totals to make change first."; render(); return; }
+  S.coins[coinDen] = have + sign * amt;
+  coinMsg = (sign > 0 ? "Gained " : "Spent ") + amt.toLocaleString() + " " + coinDen + "."; coinAmt = ""; changed();
+}
+function invPanel(){
+  const att = B.inventory.filter(x => x.att).length;
+  const wt = B.inventory.reduce((t,x) => t + (x.wt||0) * (x.qty||1), 0);
+  const cap = B.abilities.STR * 15;
+  const c = S.coins || {};
+  let h = '<div class="inv-top">' + COINS.map(k => '<div class="coin"><input class="num coininp" type="number" inputmode="numeric" min="0" step="1" data-coin="' + k + '" value="' + (c[k]||0) + '" aria-label="' + k + ' coins"><span class="lbl">' + k + '</span></div>').join("") +
+    '<div class="coin"><b class="num">' + att + ' / 3</b><span class="lbl">Attuned</span></div><div class="coin"><b class="num">' + wt + ' / ' + cap + '</b><span class="lbl">lb carried</span></div></div>' + coinAdjHTML();
+  const row = (x) => { const rk = "item:" + slug(x.name); return '<tr><td><div class="nm eqrow">' + (x.canEq ? '<button class="filt eqbtn" data-act="equip" data-name="' + esc(x.name) + '" aria-pressed="' + isEq(x) + '" aria-label="' + (isEq(x) ? "Unequip " : "Equip ") + esc(x.name) + '">' + (isEq(x) ? "Equipped" : "Equip") + '</button>' : "") + nameBtn(rk, x.name) + (x.magic ? ' <span class="mg" title="Magic">◆ ' + esc(x.rarity || "") + '</span>' : "") + (x.att ? ' <span class="tag">Attuned</span>' : "") + '</div>' + (x.base ? '<div class="sub">' + esc(x.base) + '</div>' : "") + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : "") + (openK[rk] ? rulesHTML(rk) : "") + '</td><td class="num">' + (x.qty||1) + '</td><td class="num">' + (x.wt != null ? x.wt + " lb" : "—") + '</td></tr>'; };
+  const table = (list) => '<div class="tscroll"><table class="grid" style="min-width:340px"><thead><tr><th>Item</th><th>Qty</th><th>Weight</th></tr></thead><tbody>' + list.map(row).join("") + '</tbody></table></div>';
+  const eqL = B.inventory.filter(isEq), bagL = B.inventory.filter(x => !isEq(x));
+  h += '<div class="sect"><h3>Equipment <span>Worn, wielded or held</span></h3>' + (eqL.length ? table(eqL) : '<p class="small muted">Nothing equipped.</p>') + '</div>';
+  h += '<div class="sect"><h3>Backpack</h3>' + table(bagL) + '</div>';
+  h += modSlot("inventorySection");
+  if (B.otherPossessions && B.otherPossessions.length) h += '<div class="sect"><h3>Other Possessions</h3><div class="chips">' + B.otherPossessions.map(x => '<span class="chip">' + esc(x) + '</span>').join("") + '</div></div>';
+  return h;
+}
+function featPanel(){
+  const kindOf = (f) => f.kind || (/^(Paladin|Oath|Fighting)/.test(f.src) ? "class" : "feat");
+  const blk = (list) => list.map(f => { const rk = "feat:" + slug(f.name); return '<div class="item"><div class="row">' + nameBtn(rk, f.name) + '<span class="sub">' + esc(f.src) + '</span></div><p>' + esc(f.desc) + '</p>' + (openK[rk] ? rulesHTML(rk) : "") + '</div>'; }).join("");
+  return orphansHTML() + '<div class="sect"><h3>Class Features <span>' + esc(B.identity.classLine || (B.identity.class + " " + B.identity.level + " · " + B.identity.subclass)) + '</span></h3>' + blk(B.features.filter(f => kindOf(f) === "class")) + '</div>' +
+    '<div class="sect"><h3>Feats</h3>' + blk(B.features.filter(f => kindOf(f) === "feat")) + '</div>' +
+    '<div class="sect"><h3>Species Traits <span>' + esc(B.identity.species) + '</span></h3>' + (B.features.some(f => kindOf(f) === "species") ? blk(B.features.filter(f => kindOf(f) === "species")) : '<p class="small muted">Folded into the feats and skills above.</p>') + '</div>' +
+    lockedHTML();
+}
+// Features above the character's level (sheet-data `locked`): one collapsed group, sorted by level.
+function lockedHTML(){
+  const list = (B.locked || []).slice().sort((a, b) => a.level - b.level || String(a.name).localeCompare(String(b.name)));
+  if (!list.length) return "";
+  return '<div class="sect"><details id="comingLater"' + (laterOpen ? " open" : "") + '><summary>Coming later (' + list.length + ')</summary>' +
+    list.map(l => '<div class="item"><div class="row"><b>' + esc(l.name) + '</b><span class="sub">' + esc(l.unlock) + '</span></div></div>').join("") + '</details></div>';
+}
+function bgPanel(){
+  const I = B.identity, T = B.traits || {};
+  const id = [["Background",I.background],["Alignment",I.alignment],["Age",I.age],["Height",I.height],["Weight",I.weight],["Eyes",I.eyes],["Hair",I.hair],["Skin",I.skin]];
+  return '<div class="idgrid">' + id.map(([k,v]) => '<div><div class="lbl">' + k + '</div>' + esc(v || "—") + '</div>').join("") + '</div>' +
+    '<div class="prose">' + [["Personality","personality"],["Ideals","ideals"],["Bonds","bonds"],["Flaws","flaws"],["Appearance","appearance"],["Backstory","backstory"],["Allies","allies"],["Enemies","enemies"]].map(([l,k]) => T[k] ? '<h4>' + l + '</h4><p>' + esc(T[k]) + '</p>' : "").join("") + '</div>' +
+    (B.sourceNote ? '<div class="callout">' + esc(B.sourceNote) + ' Edit the Build Data page in Notion and press Reload to update this sheet.</div>' : "");
+}
+function renderRest(){
+  const el = $("#restSlot");
+  if (!rest || !B){ el.innerHTML = ""; return; }
+  if (rest === "short"){
+    const pools = hdPools(), srNames = B.resources.filter(r => r.reset === "SR" || r.srRegain).map(r => r.reset === "SR" ? r.name : r.srRegain + " " + r.name).concat(pactOf() ? ["Pact Magic slots"] : []);
+    el.innerHTML = '<div class="restpanel" role="region" aria-label="Short rest"><p><b>Short Rest.</b> Spend Hit Dice to heal (each die ' + sgn(M("CON")) + '). ' + pools.map(d => (d.n - (S.hdUsed[d.die] || 0)) + ' of ' + d.n + ' d' + d.die).join(", ") + ' left.' + (srNames.length ? ' Finishing restores ' + esc(srNames.join(" and ")) + '.' : "") + '</p>' +
+      pools.map(d => '<button class="btn good" data-act="spend-hd" data-die="' + d.die + '"' + ((S.hdUsed[d.die] || 0) < d.n ? "" : " disabled") + '>Spend a d' + d.die + '</button>').join("") + '<button class="btn primary" data-act="finish-short">Finish Short Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
+  } else {
+    el.innerHTML = '<div class="restpanel" role="region" aria-label="Long rest"><p><b>Long Rest?</b> Restores HP to ' + B.hp.max + ', all spell slots, Hit Dice and daily uses. Clears temp HP, death saves and concentration' + '.' + (B.inspirationOnLR ? ' You gain Heroic Inspiration.' : '') + MODS.map(m => m.restNote ? m.restNote("long", ctxOf(m)) || "" : "").join("") + (B.longRestNote ? ' ' + esc(B.longRestNote) : '') + '</p><button class="btn primary" data-act="finish-long">Take Long Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
+  }
+}
+
+/* ---------- events ---------- */
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.id === "hpAmt") hpAmt = t.value;
+  if (t.id === "coinAmt") coinAmt = t.value;
+  if (t.id === "coinDen") coinDen = t.value;
+  if (t.dataset && t.dataset.coin && S){ S.coins[t.dataset.coin] = Math.max(0, Math.floor(+t.value || 0)); persist(); }
+  if (t.dataset && t.dataset.pool) poolAmt[t.dataset.pool] = t.value;
+  if (t.id === "capq"){ capQ = t.value; renderCaps(); }
+  if (S) for (const m of MODS) if (m.onInput && m.onInput(t, ctxOf(m))) break;
+  if (t.id === "playName" && saveForm){ saveForm.name = t.value; t.removeAttribute("aria-invalid"); }
+  if (t.id === "playNote" && saveForm) saveForm.note = t.value;
+  if (t.dataset && t.dataset.amt && S){ const st = S.plan.steps.find(x => x.id === t.dataset.amt); if (st){ st.amt = t.value; persist(); } }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.step && S){ const st = S.plan.steps.find(x => x.id === t.dataset.step); if (st){ st.lvl = t.value === "free" || t.value === "pact" ? t.value : parseInt(t.value, 10); changed(); } }
+  if (t.dataset && t.dataset.amt && S) render();
+  if (S) for (const m of MODS) if (m.onChange && m.onChange(t, ctxOf(m))) break;
+  if (EDITABLE && t.dataset && t.dataset.edTiming){ const k = t.dataset.edTiming, v = t.value; editOverride(k, o => { o.timing = v; }); }
+  if (EDITABLE && t.dataset && t.dataset.edNote !== undefined && t.dataset.edNote){ const k = t.dataset.edNote, v = t.value.trim(); editOverride(k, o => { if (v) o.note = v; else delete o.note; }); }
+  if (t.id === "importFile" && t.files && t.files[0]) importBackup(t.files[0]);
+});
+document.addEventListener("toggle", (e) => { if (e.target.id === "comingLater"){ laterOpen = e.target.open; store("later", laterOpen ? "1" : "0"); } }, true);
+document.addEventListener("click", (e) => {
+  const m = e.target.closest(".mode[data-mode]");
+  if (m){ setMode(m.dataset.mode); return; }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act, i = parseInt(b.dataset.i, 10);
+  if (B && S && MODS.some(m => m.onAction && m.onAction(act, b, ctxOf(m)))) return;
+  if (act === "ed-intent" && EDITABLE){ const k = b.dataset.k, v = b.dataset.v, cur = (idx[k] && idx[k].intent) || []; editOverride(k, o => { o.intent = cur.includes(v) ? cur.filter(x => x !== v) : cur.concat([v]); }); return; }
+  if (act === "orphan-drop" && EDITABLE){ delete EDITS.overrides[b.dataset.k]; saveEdits(); useSheetData(applyEdits()); render(); return; }
+  if (act === "export-changes"){ exportChanges(); return; }
+  if (act === "export-copy"){ const t = document.getElementById("exportText"); try { navigator.clipboard.writeText(t.value).then(() => setSync("saved", "Copied. Paste it into a message to Ian."), () => { t.select(); }); } catch(err){ t.select(); } return; }
+  if (act === "export-close"){ const el = document.getElementById("exportPanel"); if (el) el.remove(); return; }
+  if (act === "import-backup"){ const f = document.getElementById("importFile"); if (f) f.click(); return; }
+  if (B && S && turnClick(act, b)) return;
+  const shiftMode = () => { if (e.shiftKey) setMode("adv"); else if (e.altKey || e.ctrlKey || e.metaKey) setMode("dis"); };
+  switch (act){
+    case "d20": shiftMode(); if (b.dataset.adv) setMode("adv"); rollD20(b.dataset.label, parseInt(b.dataset.b, 10), b.dataset.dice ? {addDice: b.dataset.dice} : null); break;
+    case "atk": { shiftMode(); const w = B.attacks[i]; const ex = (w.extra||[]).map(x => x.dice).join("+"); rollD20(w.name + " to hit", atkHit(w), {dmg: dmgFormula(w) + (ex ? "+" + ex : ""), name: w.name, critMin: w.critRange}); break; }
+    case "dmg": case "dmg2": { const w = B.attacks[i]; const ex = (w.extra||[]).map(x => x.dice).join("+"); rollDamage(w.name + " damage", dmgFormula(w, act === "dmg2" ? w.versatile : null) + (ex ? "+" + ex : ""), false); break; }
+    case "crit-dmg": { const en = log[i]; if (en && en.critDmg){ rollDamage(en.critDmg.name + " damage", en.critDmg.dmg, true); } break; }
+    case "toggle-log": { const h = $("#history"); h.hidden = !h.hidden; b.setAttribute("aria-pressed", String(!h.hidden)); break; }
+    case "tab": tab = b.dataset.tab; store("tab2", tab); castOpen = -1; render(); break;
+    case "filt": filt = b.dataset.f; render(); break;
+    case "reload": loadData(true); break;
+    case "save-now": saveNow(); break;
+    case "perms": (async () => { try { const p = await window.claude.use("permissions"); if (p) await p.manage(); } catch(err){ setSync("error", "Open this artifact's Permissions menu and turn Notion on."); } })(); break;
+    case "insp": S.inspiration = !S.inspiration; changed(); break;
+    case "coin-gain": coinApply(1); break;
+    case "coin-spend": coinApply(-1); break;
+    case "equip": { const it = itemBy(b.dataset.name); if (it && it.canEq){ S.eq[it.name] = !isEq(it); changed(); } break; }
+    case "heal": { const n = parseInt(hpAmt, 10); if (n > 0){ S.hp = Math.min(B.hp.max, S.hp + n); if (S.hp > 0) S.deathSaves = {s:0,f:0}; hpAmt = ""; changed(); } break; }
+    case "damage": { let n = parseInt(hpAmt, 10); if (n > 0){ const fromTemp = Math.min(S.temp || 0, n); S.temp = (S.temp||0) - fromTemp; n -= fromTemp; S.hp = Math.max(0, S.hp - n); hpAmt = ""; changed(); } break; }
+    case "temp": { const n = parseInt(hpAmt, 10); S.temp = n > 0 ? n : 0; hpAmt = ""; changed(); break; }
+    case "res": { const id = b.dataset.id; const used = S.used[id] || 0; S.used[id] = i < used ? i : i + 1; changed(); break; }
+    case "slot": { const k = parseInt(b.dataset.id, 10); const used = S.slotsUsed[k]; S.slotsUsed[k] = i < used ? i : i + 1; changed(); break; }
+    case "pact": { const used = S.pactUsed || 0; S.pactUsed = i < used ? i : i + 1; changed(); break; }
+    case "ds": { const k = b.dataset.id; const used = S.deathSaves[k]; S.deathSaves[k] = i < used ? i : i + 1; changed(); break; }
+    case "deathroll": { const r = rollDie(20); let msg;
+      if (r === 20){ S.hp = 1; S.deathSaves = {s:0,f:0}; msg = "Nat 20: back up with 1 HP"; }
+      else if (r === 1){ S.deathSaves.f = Math.min(3, S.deathSaves.f + 2); msg = "Nat 1: two failures"; }
+      else if (r >= 10){ S.deathSaves.s = Math.min(3, S.deathSaves.s + 1); msg = "Success"; }
+      else { S.deathSaves.f = Math.min(3, S.deathSaves.f + 1); msg = "Failure"; }
+      pushRoll({t: "Death save · " + msg, total: r, bd: "d20 [" + r + "]", crit: r === 20, fumble: r === 1}); changed(); break; }
+    case "pool-use": case "pool-add": { const id = b.dataset.id, r = resBy(id); const n = parseInt(poolAmt[id], 10); if (r && n > 0){ S.used[id] = act === "pool-use" ? Math.min(r.max, S.used[id] + n) : Math.max(0, S.used[id] - n); poolAmt[id] = ""; changed(); } break; }
+    case "cond-toggle": condOpen = !condOpen; render(); break;
+    case "cond": { const c = b.dataset.c; S.conditions = S.conditions.includes(c) ? S.conditions.filter(x => x !== c) : S.conditions.concat(c); changed(); break; }
+    case "cast": castOpen = castOpen === i ? -1 : i; render(); break;
+    case "castlvl": { const s = B.spells[i], free = b.dataset.l === "free", pact = b.dataset.l === "pact" && pactFits(s), L = free ? s.lvl : pact ? pactOf().level : parseInt(b.dataset.l, 10);
+      if (b.dataset.l === "pact" && !pact) break;
+      if (free){ const r = resBy(s.free); if (!r || (S.used[r.id] || 0) >= r.max) break; S.used[r.id] = (S.used[r.id] || 0) + 1; }
+      else if (pact){ if (pactLeft() <= 0) break; S.pactUsed = (S.pactUsed || 0) + 1; }
+      else if (L > 0){ if (S.slotsUsed[L-1] >= B.spellcasting.slots[L-1]) break; S.slotsUsed[L-1] += 1; }
+      if (s.conc) S.concentration = s.name + (L > s.lvl ? " (" + ORD[L] + ")" : "");
+      if (s.effect && effBy(s.effect)) S.effects[s.effect] = true;
+      if (s.dice) rollDamage((free ? "Free " : "") + s.name + (L ? " " + ORD[L] + (pact ? " pact slot" : "") : "") + (s.dice.kind === "heal" ? " healing" : ""), spellDice(s, L), false);
+      else pushRoll({t: "Cast " + s.name + (L ? " · " + ORD[L] + (pact ? " pact" : "") + " slot" : ""), total: "✓", bd: s.save ? s.save + " save DC " + spellDC() : s.attack ? "Spell attack " + sgn(spellAtk()) : s.time + " · " + s.range});
+      castOpen = -1; changed(); break; }
+    case "end-conc": S.concentration = ""; changed(); break;
+    case "eff-end": delete S.effects[b.dataset.id]; changed(); break;
+    case "short-rest": rest = rest === "short" ? null : "short"; renderRest(); break;
+    case "long-rest": rest = rest === "long" ? null : "long"; renderRest(); break;
+    case "cancel-rest": rest = null; renderRest(); break;
+    case "spend-hd": { const die = parseInt(b.dataset.die, 10), pool = hdPools().find(d => d.die === die); if (!pool || (S.hdUsed[die] || 0) >= pool.n) break; const r = rollExpr("1d" + die + sgn(M("CON"))); const heal = Math.max(1, r.total); S.hdUsed[die] = (S.hdUsed[die] || 0) + 1; S.hp = Math.min(B.hp.max, S.hp + heal); pushRoll({t: "Hit Die", total: heal, bd: r.bd, dmg: true}); changed(); break; }
+    case "finish-short": B.resources.forEach(r => { if (r.reset === "SR") S.used[r.id] = 0; if (r.srRegain) S.used[r.id] = Math.max(0, S.used[r.id] - r.srRegain); }); if (pactOf()) S.pactUsed = 0; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("short", ctxOf(m))); rest = null; changed(); break;
+    case "finish-long": S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); if (pactOf()) S.pactUsed = 0; B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
+  }
+});
+
+/* ---------- boot ---------- */
+(async function boot(){
+  const cached = readCache();
+  if (cached && cached.SD && cached.SD.schema === "sheet-data/1"){ useSheetData(cached.SD); S = normalizeState(cached.S); P = cached.P || null; render(); setSync("saving", "Showing your copy from " + hhmm(cached.at) + ". Checking for changes…"); }
+  if (!STORE || !(await STORE.available())){
+    const c = {msg: "This view can't reach Notion. Open the sheet in claude.ai to load and save."};
+    setSync("error", c.msg + (B ? " Showing your last loaded copy." : ""));
+    if (!B) renderFatal(c);
+    return;
+  }
+  if (EDITABLE){
+    const sync = document.getElementById("sync");
+    sync.insertAdjacentHTML("beforeend", '<button class="linkbtn" data-act="export-changes">Export my changes</button><button class="linkbtn" data-act="import-backup">Import a backup</button><input id="importFile" type="file" accept="application/json,.json" hidden>');
+  }
+  loadData(false);
+})();
+})();
+</script>

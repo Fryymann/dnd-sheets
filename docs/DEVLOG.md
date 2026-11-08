@@ -18,7 +18,15 @@ Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](
   always empty), and free casts from feat, species or background spells (`<spell>-free` resource, `spell.free`).
   All additive to `sheet-data/1`. Toki (free Healing Word, his aura immunity) and Dyp (free Faerie Fire and Darkness,
   poison resistance) pick these up on their next sync; Toki's carried `defenses` fix still wins.
-- **Still open:** `saveBonuses` is not compiled (Toki's item +1 lives in a fix); Dyp's sync.
+- **Bjorn's Bloodwell Vial** (DM ruling: adjusted for a wizard) is two `custom.fixes`: DC 20 / +13.
+- **Dyp** (Rogue 10 Soulknife / Warlock 8 Fiend): slug `dyp`; 112 rows created; Weapon Mastery linked to Toki's Paladin
+  row, 2014 Web and Fabricate linked to the 2024 rows, all three keeping the stored definition. 70 Sheet Support values.
+  Matches-DDB fixes: a later class's `availableToMulticlass:false` traits dropped (his Warlock saves; Bob loses the
+  Artificer INT save on his next sync), `saveBonuses` compiled, senses deduplicated, ability-based limited uses
+  (Dark One's Own Luck 5; Bob's Tinker's Magic, Toki's Death Coil pool on their next sync).
+- **Planner:** several same-name rows with the same legacy flag now get no recommendation (it had offered Bob's
+  Fighter Weapon Mastery for Dyp's Rogue one).
+- **Open, next design:** no weapon attacks and few class actions for characters synced from DDB alone.
 
 ### What was built
 
