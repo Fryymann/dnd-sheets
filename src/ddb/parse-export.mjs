@@ -22,6 +22,37 @@ const SLOT_TABLE = [
   [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
   [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
+// Regular spell slots (2024 multiclass rules) and Warlock Pact Magic, from the export's character.classes.
+// A class counts as a caster when its class or subclass definition has canCastSpells. The Warlock never
+// pools: its table row is its pact slots (one non-zero entry; index + 1 is the slot level).
+export function spellSlots(classes) {
+  let pact = null;
+  const casters = [];
+  for (const k of classes || []) {
+    const def = k.definition || {};
+    const sub = k.subclassDefinition || null;
+    if (def.name === "Warlock") {
+      const row = ((def.spellRules && def.spellRules.levelSpellSlots) || [])[k.level] || [];
+      const i = row.findIndex((n) => n);
+      if (i >= 0) pact = { count: row[i], level: i + 1 };
+      continue;
+    }
+    if (def.canCastSpells) casters.push({ level: k.level, rules: def.spellRules });
+    else if (sub && sub.canCastSpells) casters.push({ level: k.level, rules: sub.spellRules || def.spellRules });
+  }
+  const usable = casters.filter((k) => k.rules && (k.rules.levelSpellSlots || []).length);
+  if (!usable.length) return { slots: [], pact };
+  if (usable.length === 1) {
+    const t = usable[0].rules.levelSpellSlots;
+    return { slots: (t[Math.min(usable[0].level, t.length - 1)] || []).filter((n) => n), pact };
+  }
+  let level = 0;
+  for (const k of usable) {
+    const div = k.rules.multiClassSpellSlotDivisor || 1;
+    level += k.rules.multiClassSpellSlotRounding === 2 ? Math.ceil(k.level / div) : Math.floor(k.level / div);
+  }
+  return { slots: level ? SLOT_TABLE[Math.min(level, 20) - 1].slice() : [], pact };
+}
 const mod = (score) => Math.floor((score - 10) / 2);
 const slugish = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -199,23 +230,10 @@ export function parseExport(envelope) {
   const hp = { max: hpMax, base: c.baseHitPoints, removed: c.removedHitPoints || 0, temp: c.temporaryHitPoints || 0, dice: classes.map((k) => ({ die: k.hitDie, n: k.level })) };
   const speed = { walk: ((race.weightSpeeds && race.weightSpeeds.normal && race.weightSpeeds.normal.walk) || 30) + bonus("speed") + bonus("innate-speed-walking") };
 
-  const slots = (() => {
-    const recorded = (c.spellSlots || []).filter((s) => s.available).map((s) => s.available);
-    if (recorded.length) return recorded;
-    const casters = c.classes.filter((k) => k.definition.spellRules && (k.definition.spellRules.levelSpellSlots || []).length);
-    if (!casters.length) return [];
-    if (casters.length === 1) {
-      const t = casters[0].definition.spellRules.levelSpellSlots;
-      return (t[Math.min(casters[0].level, t.length - 1)] || []).filter((n) => n);
-    }
-    let caster = 0;
-    for (const k of casters) {
-      const r = k.definition.spellRules;
-      const div = r.multiClassSpellSlotDivisor || 1;
-      caster += r.multiClassSpellSlotRounding === 2 ? Math.ceil(k.level / div) : Math.floor(k.level / div);
-    }
-    return caster ? SLOT_TABLE[Math.min(caster, 20) - 1].slice() : [];
-  })();
+  const computed = spellSlots(c.classes);
+  const recorded = (c.spellSlots || []).filter((s) => s.available).map((s) => s.available);
+  const slots = recorded.length ? recorded : computed.slots;
+  const pact = computed.pact;
 
   // ---- limited-use actions → resources ----
   const actions = [];
@@ -237,7 +255,7 @@ export function parseExport(envelope) {
       classLine: classes.map((k) => `${k.name} ${k.level}${k.subclass ? " (" + k.subclass + ")" : ""}`).join(" · "),
       xp: c.currentXp || 0, age: c.age ?? "", height: c.height ?? "", weight: c.weight ?? "", eyes: c.eyes ?? "", hair: c.hair ?? "", skin: c.skin ?? "", gender: c.gender ?? "", faith: c.faith ?? "",
     },
-    abilities, prof, classes, hp, speed, saveProf, skills, training, masteries, bonuses, senses, slots,
+    abilities, prof, classes, hp, speed, saveProf, skills, training, masteries, bonuses, senses, slots, pact,
     spells: [...spells.values()], items, feats, features,
     background: background ? { key: background.ddbKey } : null,
     species: { key: sp.ddbKey },

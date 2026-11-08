@@ -138,3 +138,13 @@ test("Bob (Fighter 2 / Artificer 3) parses: multiclass levels, the artificer's s
   assert.deepEqual(b.ddb.abilities, { STR: 16, DEX: 13, CON: 13, INT: 18, WIS: 11, CHA: 10 });
   assert.deepEqual(b.ddb.hp.dice, [{ die: 10, n: 2 }, { die: 8, n: 3 }]);
 });
+
+test("Pact Magic is read from the Warlock table, not pooled into slots", () => {
+  const dyp = parseExport(load("dyp-2026-11-08"));
+  assert.deepEqual(dyp.ddb.slots, []);
+  assert.deepEqual(dyp.ddb.pact, { count: 2, level: 4 });
+  assert.ok(dyp.checks.some((k) => k.code === "suspect-pactmagic"));
+  const bjorn = parseExport(load("bjorn-2026-11-08"));
+  assert.deepEqual(bjorn.ddb.slots, [4, 3, 3, 3, 2, 1, 1]);
+  assert.equal(bjorn.ddb.pact, null);
+});

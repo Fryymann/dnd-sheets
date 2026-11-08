@@ -9,6 +9,10 @@ export function runChecks(ddb, raw) {
     out.push({ code: "suspect-spellslots", field: "spellSlots[].available", ddbValue: 0,
       note: `All zero in the export; slots taken from the class table instead: ${ddb.slots.join("/")}.` });
   }
+  if (ddb.pact && (c.pactMagic || []).every((s) => !s.available)) {
+    out.push({ code: "suspect-pactmagic", field: "pactMagic[].available", ddbValue: 0,
+      note: `All zero in the export; pact slots taken from the Warlock table instead: ${ddb.pact.count} × level ${ddb.pact.level}.` });
+  }
   const all = [...(c.classSpells || []).flatMap((g) => g.spells || [])];
   if (all.length && all.every((s) => !s.prepared)) {
     out.push({ code: "suspect-prepared", field: "classSpells[].spells[].prepared", ddbValue: false,
