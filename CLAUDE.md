@@ -17,3 +17,4 @@
 - Run `npm run test:unit` and `npm test` before publishing. The Notion token is in `.env`; never print or commit it.
 - Write shell-free: this machine's tool layer mangles `backslash-u escapes (U+2028)` and doubled backslashes in heredocs; prefer the
   Edit tool or a script file for code with escapes.
+- To sync a D&D Beyond export (import, level up, new character) use the `ddb-sync` skill (`.claude/skills/ddb-sync/`); the rules are in `docs/guides/`.

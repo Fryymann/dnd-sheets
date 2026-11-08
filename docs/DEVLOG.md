@@ -6,6 +6,41 @@ Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](
 
 ---
 
+## 2026-11-08: guided DDB sync (Clyde)
+
+### What was built
+
+- **A `ddb-sync` skill** (`.claude/skills/ddb-sync/SKILL.md`) that takes an export from plan to compiled Sheet Data,
+  and three guides in `docs/guides/`: `ddb-export.md`, `sync-rules.md`, `feature-review.md`. The skill points at the
+  guides and does not restate their rules.
+- **Planner and apply**: `scripts/sync-plan.mjs` (read-only), `scripts/new-character.mjs`, `scripts/sync-apply.mjs`
+  (`--dry-run` first), `sync-decisions/1` files, `scripts/rehash-rows.mjs` (one-time).
+- **Parser**: 2024 multiclass slot math, Pact Magic (`ddb.pact`, `spellcasting.pact`), locked features
+  (`ddb.lockedFeatures`, Sheet Data `locked`), creatures, class spells attributed by `componentId`.
+- **Notion**: `DDB Aliases`, `Sync Decisions`, `Sheet Support` (Features, Feats) and `Locked Features` (Characters).
+
+### Decisions worth remembering
+
+- **Identity is the DDB ID** from the `DnD Beyond` URL. Names only suggest.
+- **Hash ignores per-character fields** (`VOLATILE_FIELDS`, today only `prerequisites`), or War Caster would flip between
+  Bjorn's and Dyp's exports.
+- **Near-matches are scoped** to the same parent row and, for features, the same level, so every class's "Ability Score
+  Improvement" is not a duplicate.
+- **Prepared spells are out of scope**; the Wizard spellbook is a module candidate.
+- **Run files live in `.superpowers/sdd/ddb-sync-runs/`** (git-ignored), not a session scratchpad.
+
+### Gotchas
+
+- **`pactMagic[].available` is 0** too: the fifth export lie (`suspect-pactmagic`).
+- **Warlock levels never pool** into the multiclass table; Rogue 10 (Soulknife) / Warlock 8 has no regular slots.
+- **A link records a decline** of the export's hash when the row's definition differs and `acceptChanged` does not name
+  the key. Ask the two questions together.
+- **The plan does not print the definition hash** that `acceptChanged` / `declineChanged` need; the skill computes it with
+  `hashOf`.
+- **Portal Leap is not a module yet**: Bob has only the hand-made `act:portal-jump` entry.
+
+---
+
 ## 2026-11-07 / 08: from prototype to a system (Clyde)
 
 ### Where it started
