@@ -11,7 +11,10 @@ the export itself is in [ddb-export.md](ddb-export.md); how new features are tri
   (`src/sync/identify.mjs`). Two rows with one ID is an error: merge them first.
 - A name is only a hint. If no row has the ID but a name is similar, ask Ian whether it is that row; if yes, set the
   row's `DnD Beyond` URL and run again. Never create a row on a name match.
-- If nothing matches, ask before creating a Characters row. Creating one is a one-time decision.
+- If nothing matches, ask before creating a Characters row. Creating one is a one-time decision. On Ian's yes, add a
+  row to the Characters database through the Notion connector with `Name` set to the export's name and `DnD Beyond`
+  set to `https://www.dndbeyond.com/characters/<characterId>`, then run `new-character.mjs` and re-plan to confirm the
+  ID match.
 - A character with a row but no `characters/<slug>.json` is new: run `node scripts/new-character.mjs <slug>
   <characterPageId>` (it makes the config plus the Live State and Saved Plays pages). The Character Build page is made
   by the first apply.
@@ -74,7 +77,7 @@ row sees it. The importer holds the whole update until Ian says yes.
   key. Today that is only `prerequisites` (War Caster differs between Bjorn and Dyp). Add a field only on evidence
   from comparing same-key definitions across exports.
 - Accept: `acceptChanged: [{ddbKey, hash}]`. Decline: `declineChanged: [{ddbKey, hash}]`. In both, `hash` is the export
-  definition's hash; the plan does not print it, so compute it with `hashOf(def.raw)` (the skill gives the command).
+  definition's hash, which the plan gives as `hash` on each `rows.changed` and `rows.nearMatch` entry (`hashOf(def.raw)`).
   An accepted or declined hash is recorded on the row, so neither character's export reopens the question.
 - A plan line marked "same definition; only the stored hash is old" means the row was hashed before the stable-hash
   rule. `node scripts/rehash-rows.mjs [--dry-run]` rewrites every row's hash once, flagging nothing as changed.

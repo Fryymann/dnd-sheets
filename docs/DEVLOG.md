@@ -35,8 +35,8 @@ Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](
 - **Warlock levels never pool** into the multiclass table; Rogue 10 (Soulknife) / Warlock 8 has no regular slots.
 - **A link records a decline** of the export's hash when the row's definition differs and `acceptChanged` does not name
   the key. Ask the two questions together.
-- **The plan does not print the definition hash** that `acceptChanged` / `declineChanged` need; the skill computes it with
-  `hashOf`.
+- **Changed and near-match plan entries carry `hash`**, the export definition's `hashOf`, which `acceptChanged` /
+  `declineChanged` need.
 - **Portal Leap is not a module yet**: Bob has only the hand-made `act:portal-jump` entry.
 
 ---

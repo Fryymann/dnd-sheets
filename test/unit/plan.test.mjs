@@ -115,7 +115,7 @@ test("a feat with a new key near-matches an existing feat of the same name; lega
   rowsByDb.feats.push(tokiAlert);
   const plan = buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null });
   assert.deepEqual(plan.rows.nearMatch.filter((n) => n.ddbKey === alert.ddbKey), [{
-    db: "feats", ddbKey: alert.ddbKey, name: "Alert", legacy: false,
+    db: "feats", ddbKey: alert.ddbKey, name: "Alert", hash: hashOf(alert.raw), legacy: false,
     candidate: { pageId: "page-toki-alert", ddbKey: "1088085227:12", name: "Alert", legacy: false }, recommend: "link",
   }]);
   assert.ok(!plan.rows.create.some((c) => c.ddbKey === alert.ddbKey));
@@ -189,7 +189,7 @@ test("a changed definition lists the differing fields, unless its hash was alrea
   };
   const build = { ddb: parsed.ddb, custom: emptyCustom() };
   const plan = buildPlan({ envelope, parsed, build, rowsByDb: make({}), identity, decisions: null });
-  assert.deepEqual(plan.rows.changed, [{ db: "feats", ddbKey: tough.ddbKey, name: "Tough", pageId: `page-${tough.ddbKey}`, fields: ["description"] }]);
+  assert.deepEqual(plan.rows.changed, [{ db: "feats", ddbKey: tough.ddbKey, name: "Tough", hash: want, pageId: `page-${tough.ddbKey}`, fields: ["description"] }]);
 
   for (const kind of ["declined", "accepted"]) {
     const p = buildPlan({ envelope, parsed, build, rowsByDb: make({ syncDecisions: [{ kind, hash: want, at: "2026-11-08" }] }), identity, decisions: null });
@@ -202,7 +202,7 @@ test("a changed definition lists the differing fields, unless its hash was alrea
 
   // The same definition under an old-style stored hash: still listed (the importer will hold it back too), marked.
   const oldHash = buildPlan({ envelope, parsed, build, rowsByDb: make({ raw: { ...tough.raw, prerequisites: ["varies"] } }), identity, decisions: null });
-  assert.deepEqual(oldHash.rows.changed, [{ db: "feats", ddbKey: tough.ddbKey, name: "Tough", pageId: `page-${tough.ddbKey}`, fields: [], staleHash: true }]);
+  assert.deepEqual(oldHash.rows.changed, [{ db: "feats", ddbKey: tough.ddbKey, name: "Tough", hash: want, pageId: `page-${tough.ddbKey}`, fields: [], staleHash: true }]);
   assert.match(formatPlan(oldHash), /Tough.*stored hash/);
 
   // Without the row's stored definition, the field list falls back to what the properties show.
@@ -384,4 +384,24 @@ test("review lists created rows and rows new to this character with no review st
   rowsByDb.feats.find((r) => r.keys[0] === speedy.ddbKey).sheetSupport = "Nothing needed";
   const plan = buildPlan({ envelope, parsed, build: { ddb: before, custom: emptyCustom() }, rowsByDb, identity, decisions: null });
   assert.deepEqual(plan.review, [{ db: "feats", ddbKey: tough.ddbKey, name: "Tough", locked: false }]);
+});
+
+test("changed and near-match entries carry the export definition's stable hash", () => {
+  const envelope = envelopeOf(DYP);
+  const parsed = parseExport(envelope);
+  const rowsByDb = rowsFromParse(parsed);
+  const tough = parsed.definitions.feats.find((f) => f.name === "Tough");
+  const i = rowsByDb.feats.findIndex((r) => r.keys[0] === tough.ddbKey);
+  rowsByDb.feats[i] = { ...rowsByDb.feats[i], hash: "0000000000000000" };
+  const plan = buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null });
+  const c = plan.rows.changed.find((x) => x.ddbKey === tough.ddbKey);
+  assert.equal(c.hash, hashOf(tough.raw));
+
+  const rows2 = rowsFromParse(parsed);
+  const j = rows2.feats.findIndex((r) => r.keys[0] === tough.ddbKey);
+  rows2.feats[j] = { ...rows2.feats[j], keys: ["other:key"] };
+  const plan2 = buildPlan({ envelope, parsed, build: null, rowsByDb: rows2, identity, decisions: null });
+  const n = plan2.rows.nearMatch.find((x) => x.ddbKey === tough.ddbKey);
+  assert.ok(n, "Tough is a near-match when its row has another key");
+  assert.equal(n.hash, hashOf(tough.raw));
 });

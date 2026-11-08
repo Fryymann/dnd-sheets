@@ -26,7 +26,7 @@ guides, so read them rather than guessing: [ddb-export](../../../docs/guides/ddb
 
 ## Steps
 
-Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scratch; `mkdir -p` its folder).
+Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scratch; run `mkdir -p .superpowers/sdd/ddb-sync-runs` first). `<run>-plan.json` is the record of what was asked: keep every version the plan script writes there.
 
 1. **Read and say the date.** Open the export, check `source` is `dndbeyond-character-v5`, and tell Ian the
    `exportedAt` date and the character name. If it looks stale, ask before going on.
@@ -35,7 +35,10 @@ Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scra
    - matched by ID: go on;
    - similar names only: ask Ian whether it is that row; if yes, he sets its `DnD Beyond` URL (or you do, on his say),
      then re-plan;
-   - no match: ask before creating a Characters row, and only create it on a yes.
+   - no match: ask before creating a Characters row. Only on Ian's yes, create a new row in the Characters database
+     (data source `characters` in `notion-ids.json`) through the Notion connector, with `Name` set to the export's
+     name and `DnD Beyond` set to `https://www.dndbeyond.com/characters/<characterId>`. Then run step 3 with the new
+     page id and re-plan to confirm the match by ID.
 3. **Set up if new.** If the plan says "none (new character)", pick a slug with Ian and run
    `node scripts/new-character.mjs <slug> <characterPageId>`. The Character Build page is made by the first apply.
 4. **Narrate.** Tell Ian what changed for the character (identity, added and removed features, spells, items,
@@ -43,18 +46,16 @@ Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scra
    export's date.
 5. **Ask.** For each near-match, changed row and conflict in the plan, one at a time with a recommendation (see
    sync-rules sections 4 to 6). Do the rules-anomaly checklist from the plan's `facts` and label your findings as
-   judgment. For a link whose definition may differ, re-plan with the decisions so far
+   judgment. For a link whose definition may differ, first write the decisions so far to `<run>-decisions.json` (same
+   `sync-decisions/1` shape; step 7 completes and rewrites it), then re-plan
    (`node scripts/sync-plan.mjs <export.json> --decisions <run>-decisions.json --out <run>-plan.json`) and ask the
-   changed-definition question with it. The hash for `acceptChanged` / `declineChanged` is the export definition's:
-   ```
-   node --input-type=module -e "import {readFileSync} from 'node:fs'; import {parseExport} from './src/ddb/parse-export.mjs'; import {hashOf} from './src/import/rows.mjs'; const p=parseExport(JSON.parse(readFileSync(process.argv[1],'utf8'))); for (const db in p.definitions) for (const d of p.definitions[db]) if (d.ddbKey===process.argv[2]) console.log(hashOf(d.raw))" <export.json> <ddbKey>
-   ```
+   changed-definition question with it. The hash for `acceptChanged` / `declineChanged` is the `hash` on the plan's changed or near-match entry.
 6. **Triage features.** For each Review candidate propose a `Sheet Support` value with a one-line reason
    (feature-review guide). Put the whole list to Ian once, and record his answers in `review`.
-7. **Write the decisions file** `<run>-decisions.json` (`sync-decisions/1`, shape in sync-rules section 7). Use the Write
-   tool, not a heredoc. Keep the copy of the plan beside it.
+7. **Write the decisions file** `<run>-decisions.json` (`sync-decisions/1`, shape in sync-rules section 7). Complete and rewrite the file started in step 5. Use
+   the Write tool, not a heredoc. `<run>-plan.json` stays beside it as the record of what was asked.
 8. **Dry run.** `node scripts/sync-apply.mjs <slug> <export.json> <run>-decisions.json --dry-run`. Show Ian the report.
-   A refusal ("matches nothing", "needs a link or separate decision") means fix the decisions file, not the code.
+   A refusal ("The decisions file has entries that match nothing, so nothing was written:" or "Near-match definitions need a link or separate decision first:") means fix the decisions file, not the code.
 9. **Apply.** `node scripts/sync-apply.mjs <slug> <export.json> <run>-decisions.json`. It imports, records the answers
    and writes `docs/imports/<date>-<slug>.md`.
 10. **Compile.** `node scripts/compile.mjs <slug>`. Report entry count and warnings.

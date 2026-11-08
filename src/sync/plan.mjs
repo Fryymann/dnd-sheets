@@ -135,7 +135,7 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
       if (row) {
         const hash = hashOf(def.raw);
         if (row.hash !== hash && !answered(row, def.ddbKey, hash)) {
-          const c = { db, ddbKey: def.ddbKey, name: def.name, pageId: row.pageId, fields: diffFields(row, def) };
+          const c = { db, ddbKey: def.ddbKey, name: def.name, hash, pageId: row.pageId, fields: diffFields(row, def) };
           // Same definition, but the row was hashed under an older hash rule (scripts/rehash-rows.mjs clears these).
           if (row.raw && typeof row.raw === "object" && hashOf(row.raw) === hash) c.staleHash = true;
           changed.push(c);
@@ -151,7 +151,7 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
         && !(r.syncDecisions || []).some((x) => x.kind === "separate" && x.otherKey === def.ddbKey));
       if (cands.length) {
         const best = cands.find((r) => !!r.legacy === !!def.legacy) || cands[0];
-        nearMatch.push({ db, ddbKey: def.ddbKey, name: def.name, legacy: def.legacy,
+        nearMatch.push({ db, ddbKey: def.ddbKey, name: def.name, hash: hashOf(def.raw), legacy: def.legacy,
           candidate: { pageId: best.pageId, ddbKey: best.keys[0], name: best.name, legacy: !!best.legacy },
           recommend: !!best.legacy === !!def.legacy ? "link" : null });
         continue;
