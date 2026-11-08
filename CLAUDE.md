@@ -15,5 +15,5 @@
 - DDB exports lie in four places (see `src/ddb/checks.mjs`): chosen ASIs/proficiencies have `isGranted:false`,
   `spellSlots[].available` is 0, `prepared` is always false, and magic weapon bonuses hide in `grantedModifiers`.
 - Run `npm run test:unit` and `npm test` before publishing. The Notion token is in `.env`; never print or commit it.
-- Write shell-free: this machine's tool layer mangles ` ` and doubled backslashes in heredocs; prefer the
+- Write shell-free: this machine's tool layer mangles `backslash-u escapes (U+2028)` and doubled backslashes in heredocs; prefer the
   Edit tool or a script file for code with escapes.

@@ -45,7 +45,7 @@ Task 9: Ruling: the engine keeps its internal model; a toEngine(sheetData) adapt
 Task 9: Ruling: Bob's sheet-data fixture is synthesized from his prototype (scripts/make-fixtures.mjs) because he has no DDB export; Toki's uses the real export+migration+compile path — cost if wrong: Bob's engine tests don't exercise DDB-derived entries until his export is imported (regenerate then).
 Task 9: Ruling: Toki plays with steps already missing on the prototype (inspired-strike, war-caster) are allowed those two "isn't in the build" warnings only.
 Task 9: Ruling: build.mjs exports buildPage(); live builds without notion.sheetData still build (warning) and the sheet says "no Sheet Data page yet" at runtime.
-Task 9: Note: tool layer turned " " text into the real character in written files; scriptJson now builds escapes from char codes (verified </script> round-trips).
+Task 9: Note: tool layer turned "backslash-u escapes (U+2028)" text into the real character in written files; scriptJson now builds escapes from char codes (verified </script> round-trips).
 Task 9: complete (commits cdf9a7e..5603e2b, tests: npx playwright test →   22 passed (14.6s))
 Task 10: Ruling: slots grew beyond the plan's list to fit the four modules without bending them: sideBox, inventorySection, planButtons, playChip, tab/renderTab, plus hooks initiative, attack (the plan's entryDecorator), restNote, onRest, onAction/onInput/onChange — documented in docs/modules.md.
 Task 10: Ruling: "Target is a Dragon" keeps plan.vsDragon and play.vsDragon as data fields (existing Saved Plays carry them); the module owns the toggle, chip and attack decorator — cost if wrong: a field name in core state that only one module uses.
