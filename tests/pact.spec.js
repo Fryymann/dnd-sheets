@@ -74,6 +74,22 @@ test("pact: the planner's slot picker offers Pact (4th) and choosing it spends a
   expect((await lastSavedState(page, "bob")).pactUsed).toBe(0);
 });
 
+test("pact: a saved play with a pact-cast spell shows the pact level on its chip and saves lvl pact", async ({ page }) => {
+  await open(page);
+  await page.locator('#capwrap [data-act="cap-add"][data-k="spell:guiding-bolt"]').first().click();
+  await expect(page.locator("#plan select[data-step]")).toHaveValue("pact");
+  await page.locator('[data-act="play-save-open"]').click();
+  await page.locator("#playName").fill("Pact bolt");
+  await page.locator('[data-act="play-save"]').click();
+  const chip = page.locator(".playcard .pstep", { hasText: "Guiding Bolt" });
+  await expect(chip).toHaveText("Guiding Bolt (pact 4th)");
+  await expect(page.locator(".playcard")).not.toContainText("undefined");
+  await expect.poll(async () => (await page.evaluate(() => window.__writes)).filter((w) => w.page_id === "pl-bob").length).toBeGreaterThan(0);
+  const w = (await page.evaluate(() => window.__writes)).filter((x) => x.page_id === "pl-bob").at(-1);
+  const plays = JSON.parse(w.new_str.match(/```json\n([\s\S]*?)\n```/)[1]);
+  expect(plays.plays.find((p) => p.name === "Pact bolt").steps).toEqual([{ k: "spell:guiding-bolt", lvl: "pact" }]);
+});
+
 test("pact: the planner treats pact slots like slots (one slot spell per turn; not more than you have)", async ({ page }) => {
   await open(page);
   for (const k of ["spell:guiding-bolt", "spell:cure-wounds", "spell:false-life"]) await page.locator(`#capwrap [data-act="cap-add"][data-k="${k}"]`).first().click();

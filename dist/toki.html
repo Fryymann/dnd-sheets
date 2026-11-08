@@ -1122,7 +1122,7 @@ function playsHTML(){
   h += '<div class="playchips">' + P.plays.map(p => '<button class="playchip" data-act="play-open" data-id="' + esc(p.id) + '" aria-expanded="' + (openPlay === p.id) + '">' + esc(p.name) + '</button>').join("") + '</div>';
   const p = P.plays.find(x => x.id === openPlay);
   if (p){
-    const chips = p.steps.map(s => { if (s.k === "sep:round") return '<span class="cost">Next round</span>'; const e = idx[s.k]; return e ? '<span class="pstep ' + TIME_CLS[e.time] + '">' + esc(e.name) + (s.lvl ? " (" + (s.lvl === "free" ? "free" : ORD[s.lvl]) + ")" : "") + '</span>' : '<span class="pstep miss">' + esc(s.k) + '</span>'; }).join('<span class="arrow" aria-hidden="true">→</span>');
+    const chips = p.steps.map(s => { if (s.k === "sep:round") return '<span class="cost">Next round</span>'; const e = idx[s.k]; return e ? '<span class="pstep ' + TIME_CLS[e.time] + '">' + esc(e.name) + (s.lvl ? " (" + (s.lvl === "free" ? "free" : s.lvl === "pact" ? "pact" + (pactOf() ? " " + ORD[pactOf().level] : "") : ORD[s.lvl]) + ")" : "") + '</span>' : '<span class="pstep miss">' + esc(s.k) + '</span>'; }).join('<span class="arrow" aria-hidden="true">→</span>');
     h += '<div class="playcard"><div class="srow"><span class="nm">' + esc(p.name) + '</span>' + MODS.map(m => m.playChip ? m.playChip(p, ctxOf(m)) : "").join("") + '<span class="sub">' + esc(p.origin === "You" ? "Saved by you" : p.origin === "Starter" ? "Starter play" : "From your " + (p.origin || "notes")) + '</span></div>' +
       (p.note ? '<p>' + esc(p.note) + '</p>' : "") + '<div class="pchain">' + chips + '</div><div class="row">' +
       '<button class="btn primary" data-act="play-load" data-id="' + esc(p.id) + '">' + (S.plan.steps.length ? "Replace plan" : "Load into plan") + '</button>' +
@@ -1534,7 +1534,7 @@ document.addEventListener("click", (e) => {
       else if (L > 0){ if (S.slotsUsed[L-1] >= B.spellcasting.slots[L-1]) break; S.slotsUsed[L-1] += 1; }
       if (s.conc) S.concentration = s.name + (L > s.lvl ? " (" + ORD[L] + ")" : "");
       if (s.effect && effBy(s.effect)) S.effects[s.effect] = true;
-      if (s.dice) rollDamage((free ? "Free " : "") + s.name + (L ? " " + ORD[L] : "") + (s.dice.kind === "heal" ? " healing" : ""), spellDice(s, L), false);
+      if (s.dice) rollDamage((free ? "Free " : "") + s.name + (L ? " " + ORD[L] + (pact ? " pact slot" : "") : "") + (s.dice.kind === "heal" ? " healing" : ""), spellDice(s, L), false);
       else pushRoll({t: "Cast " + s.name + (L ? " · " + ORD[L] + (pact ? " pact" : "") + " slot" : ""), total: "✓", bd: s.save ? s.save + " save DC " + spellDC() : s.attack ? "Spell attack " + sgn(spellAtk()) : s.time + " · " + s.range});
       castOpen = -1; changed(); break; }
     case "end-conc": S.concentration = ""; changed(); break;
