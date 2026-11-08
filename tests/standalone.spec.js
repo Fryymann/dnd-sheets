@@ -14,7 +14,7 @@ const page1 = (sd = baseSD()) => buildPage({ ...character, mode: "standalone" },
 async function openStandalone(page, html, { downloads = "ok", seed = null } = {}) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.route("**/*", (r) => (r.request().url().startsWith("http://sheet.test/") ? r.fulfill({ contentType: "text/html", body: html }) : r.abort()));
+  await page.route("**/*", (r) => (r.request().url().startsWith("http://sheet.test/") ? r.fulfill({ contentType: "text/html; charset=utf-8", body: html }) : r.abort()));
   await page.addInitScript(({ downloads, seed }) => {
     window.__uses = []; window.__saved = [];
     if (seed && !sessionStorage.getItem("seeded")) { for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v)); sessionStorage.setItem("seeded", "1"); }

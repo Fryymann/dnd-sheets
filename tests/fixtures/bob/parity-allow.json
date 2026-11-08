@@ -1,0 +1,36 @@
+{
+  "spellcasting": [
+    {
+      "pattern": "[ ]?[(][0-9]+ ft[A-Za-z ]*[)]",
+      "why": "Ranges from DDB include the area, e.g. \"60 ft (20 ft Cube)\"; the prototype wrote \"60 ft\". Hit and DC are still compared."
+    },
+    {
+      "newLines": [
+        [
+          "3RD LEVEL"
+        ],
+        [
+          "Haste"
+        ],
+        [
+          "Item"
+        ],
+        [
+          "30 ft",
+          "CAST"
+        ],
+        [
+          "SPELL",
+          "HIT / DC"
+        ],
+        [
+          "C"
+        ],
+        [
+          "▸"
+        ]
+      ],
+      "why": "DDB lists Blackrazor's Haste as a 3rd-level item spell; the prototype had only a \"Blackrazor's Haste\" action. Waiting on Ian: keep it, or hide it with an override. Also its table header, Concentration marker and expander for the new 3rd-level group (counted: only the extra copies are dropped)."
+    }
+  ]
+}

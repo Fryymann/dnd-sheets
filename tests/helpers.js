@@ -18,7 +18,7 @@ export function setupFor(slug, overrides = {}) {
 export async function serve(page, html, pages) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.route("**/*", (r) => (r.request().url().startsWith("http://sheet.test/") ? r.fulfill({ contentType: "text/html", body: html }) : r.abort()));
+  await page.route("**/*", (r) => (r.request().url().startsWith("http://sheet.test/") ? r.fulfill({ contentType: "text/html; charset=utf-8", body: html }) : r.abort()));
   await page.addInitScript((pages) => {
     window.__writes = [];
     const fenced = (o) => ({ content: [], payload: { text: "Page\n```json\n" + JSON.stringify(o, null, 1) + "\n```\n" } });

@@ -1,24 +1,23 @@
 {
  "schema": "sheet-data/1",
- "compiledAt": "2026-11-07T12:00:00.000Z",
+ "compiledAt": "2026-11-08T12:00:00.000Z",
  "characterId": "411fe8ecae8f8129b870e69b9ae5962e",
  "slug": "bob",
  "identity": {
   "name": "Bob Loblaw II",
-  "species": "Human",
-  "class": "Fighter 2 / Artificer 3",
-  "classLine": "Fighter 2 · Artificer 3 (Cartographer)",
-  "subclass": "Cartographer",
   "level": 5,
+  "species": "Human",
   "background": "Inquisitive",
-  "alignment": "",
+  "classLine": "Fighter 2 · Artificer 3 (Cartographer)",
   "xp": 0,
   "age": "",
   "height": "",
   "weight": "",
   "eyes": "",
   "hair": "",
-  "skin": ""
+  "skin": "",
+  "gender": "",
+  "faith": ""
  },
  "abilities": {
   "STR": 16,
@@ -30,17 +29,17 @@
  },
  "prof": 3,
  "saveProf": [
-  "STR",
-  "CON"
+  "CON",
+  "STR"
  ],
  "saveBonuses": [],
  "skills": {
-  "Athletics": 1,
   "Acrobatics": 1,
-  "Survival": 1,
   "Arcana": 1,
+  "Athletics": 1,
   "Insight": 1,
-  "Investigation": 1
+  "Investigation": 1,
+  "Survival": 1
  },
  "ac": {
   "armor": "Splint",
@@ -153,45 +152,6 @@
  },
  "inventory": [
   {
-   "name": "Bag of Holding",
-   "qty": 1,
-   "wt": 15,
-   "magic": true,
-   "rarity": "Uncommon",
-   "note": "Made with Replicate Magic Item. Holds up to 500 lb (64 cubic feet) and always weighs 15 lb."
-  },
-  {
-   "name": "Pipe of Smoke Monsters",
-   "canEq": true,
-   "qty": 1,
-   "wt": 0,
-   "eq": true,
-   "magic": true,
-   "rarity": "Common",
-   "note": "Made with Replicate Magic Item."
-  },
-  {
-   "name": "Javelin",
-   "canEq": true,
-   "qty": 8,
-   "wt": 2,
-   "eq": true
-  },
-  {
-   "name": "Quarterstaff",
-   "canEq": true,
-   "qty": 1,
-   "wt": 4,
-   "eq": true
-  },
-  {
-   "name": "Splint",
-   "canEq": true,
-   "qty": 1,
-   "wt": 60,
-   "eq": true
-  },
-  {
    "name": "Potion of Healing (Greater)",
    "qty": 1,
    "wt": 0.5,
@@ -199,96 +159,713 @@
    "rarity": "Uncommon"
   },
   {
-   "name": "Backpack",
+   "name": "Pike, +1",
+   "qty": 1,
+   "wt": 18,
    "canEq": true,
-   "qty": 1,
-   "wt": 5
-  },
-  {
-   "name": "Calligrapher's Supplies",
-   "qty": 1,
-   "wt": 5
-  },
-  {
-   "name": "Tinker's Tools",
-   "canEq": true,
-   "qty": 1,
-   "wt": 10,
-   "note": "Added by hand 2026-11-06. Hold them for Tinker's Magic and Replicate Magic Item."
-  },
-  {
-   "name": "Cartographer's Tools",
-   "canEq": true,
-   "qty": 1,
-   "wt": 6,
-   "note": "Added by hand 2026-11-06. Hold them after a long rest to make your Atlas maps."
-  },
-  {
-   "name": "Thieves' Tools",
-   "canEq": true,
-   "qty": 1,
-   "wt": 1,
-   "note": "Added by hand 2026-11-06. Also works as your spellcasting focus."
+   "eq": true,
+   "magic": true,
+   "rarity": "Uncommon"
   },
   {
    "name": "Blackrazor",
-   "canEq": true,
    "qty": 1,
    "wt": 6,
+   "canEq": true,
    "magic": true,
-   "rarity": "Legendary",
-   "note": "Requires attunement by a creature of non-lawful alignment. Sentient, chaotic neutral."
+   "rarity": "Artifact"
   },
   {
-   "name": "Caltrops",
-   "qty": 20,
-   "wt": 0.1,
-   "note": "One bag of 20 (2 lb total)."
-  },
-  {
-   "name": "Crowbar",
+   "name": "Pipe of Smoke Monsters",
    "qty": 1,
-   "wt": 5
+   "wt": 0,
+   "canEq": true,
+   "eq": true,
+   "magic": true,
+   "rarity": "Common"
+  },
+  {
+   "name": "Splint",
+   "qty": 1,
+   "wt": 60,
+   "canEq": true,
+   "eq": true,
+   "rarity": "Common"
+  },
+  {
+   "name": "Javelin",
+   "qty": 8,
+   "wt": 2,
+   "canEq": true,
+   "eq": true,
+   "rarity": "Common"
+  },
+  {
+   "name": "Quarterstaff",
+   "qty": 1,
+   "wt": 4,
+   "canEq": true,
+   "eq": true,
+   "rarity": "Common"
+  },
+  {
+   "name": "Backpack",
+   "qty": 1,
+   "wt": 5,
+   "canEq": true,
+   "eq": true,
+   "rarity": "Common"
   },
   {
    "name": "Map or Scroll Case",
-   "canEq": true,
    "qty": 1,
-   "wt": 1
+   "wt": 1,
+   "canEq": true,
+   "eq": true,
+   "rarity": "Common"
   },
   {
    "name": "Oil",
    "qty": 2,
-   "wt": 1
+   "wt": 1,
+   "rarity": "Common"
+  },
+  {
+   "name": "Calligrapher's Supplies",
+   "qty": 1,
+   "wt": 5,
+   "rarity": "Common"
   },
   {
    "name": "Rations",
    "qty": 10,
-   "wt": 2
+   "wt": 2,
+   "rarity": "Common"
   },
   {
    "name": "Rope",
    "qty": 1,
-   "wt": 5
+   "wt": 5,
+   "rarity": "Common"
   },
   {
    "name": "Tinderbox",
    "qty": 1,
-   "wt": 1
+   "wt": 1,
+   "rarity": "Common"
   },
   {
    "name": "Torch",
-   "canEq": true,
    "qty": 10,
-   "wt": 1
+   "wt": 1,
+   "rarity": "Common"
   },
   {
    "name": "Waterskin",
    "qty": 1,
-   "wt": 5
+   "wt": 5,
+   "rarity": "Common"
+  },
+  {
+   "name": "Caltrops",
+   "qty": 20,
+   "wt": 2,
+   "rarity": "Common"
+  },
+  {
+   "name": "Crowbar",
+   "qty": 1,
+   "wt": 5,
+   "rarity": "Common"
   }
  ],
  "entries": [
+  {
+   "key": "spell:mage-hand",
+   "kind": "spell",
+   "name": "Mage Hand",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "Conjuration cantrip · Action · 30 ft · 1 Minute",
+    "text": "A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again.\nWhen you cast the spell, you can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial.\nAs a Magic action on your later turns, you can control the hand thus again. As part of that action, you can move the hand up to 30 feet.\nThe hand can’t attack, activate magic items, or carry more than 10 pounds."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619008",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 0,
+    "range": "30 ft"
+   }
+  },
+  {
+   "key": "spell:booming-blade",
+   "kind": "spell",
+   "name": "Booming Blade",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "Evocation cantrip · Action · Self (5 ft Sphere) · 1 Round",
+    "text": "You brandish the weapon used in the spell’s casting and make a melee attack with it against one creature within 5 feet of you. On a hit, the target suffers the weapon attack’s normal effects and then becomes sheathed in booming energy until the start of your next turn. If the target willingly moves 5 feet or more before then, the target takes 1d8 thunder damage, and the spell ends.\nThis spell’s damage increases when you reach certain levels. At 5th level, the melee attack deals an extra 1d8 thunder damage to the target on a hit, and the damage the target takes for moving increases to 2d8. Both damage rolls increase by 1d8 at 11th level (2d8 and 3d8) and again at 17th level (3d8 and 4d8)."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2410",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 0,
+    "range": "Self (5 ft Sphere)",
+    "attack": true,
+    "turn": false,
+    "note": "Plan and roll it from the Booming Blade attack, which includes Blackrazor."
+   }
+  },
+  {
+   "key": "spell:cure-wounds",
+   "kind": "spell",
+   "name": "Cure Wounds",
+   "timing": "Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "1st-level abjuration · Action · Touch · Instantaneous",
+    "text": "A creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier.\nUsing a Higher-Level Spell Slot. The healing increases by 2d8 for each spell slot level above 1."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619079",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "Touch",
+    "dice": {
+     "base": "2d8",
+     "per": "2d8",
+     "mod": "INT",
+     "kind": "heal"
+    }
+   }
+  },
+  {
+   "key": "spell:jump",
+   "kind": "spell",
+   "name": "Jump",
+   "timing": "Bonus Action",
+   "intent": [
+    "Move"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "1st-level transmutation · Bonus Action · Touch · 1 Minute",
+    "text": "You touch a willing creature. Once on each of its turns until the spell ends, that creature can jump up to 30 feet by spending 10 feet of movement.\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618991",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "Touch",
+    "effect": "jump",
+    "note": "No concentration. For 1 minute, once per turn, spend 10 ft of movement to jump up to 30 ft (plan it as Leap). Cast it before the fight if you can."
+   }
+  },
+  {
+   "key": "spell:false-life",
+   "kind": "spell",
+   "name": "False Life",
+   "timing": "Action",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "1st-level necromancy · Action · Self · Instantaneous",
+    "text": "You gain 2d4 + 4 Temporary Hit Points.\nUsing a Higher-Level Spell Slot. You gain 5 additional Temporary Hit Points for each spell slot level above 1."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618866",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "Self",
+    "dice": {
+     "base": "2d4",
+     "flat": 4,
+     "kind": "heal"
+    },
+    "note": "Temporary HP, +5 per slot level above 1st."
+   }
+  },
+  {
+   "key": "spell:disguise-self",
+   "kind": "spell",
+   "name": "Disguise Self",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Artificer",
+   "rules": {
+    "meta": "1st-level illusion · Action · Self · 1 Hour",
+    "text": "You make yourself—including your clothing, armor, weapons, and other belongings on your person—look different until the spell ends. You can seem 1 foot shorter or taller and can appear heavier or lighter. You must adopt a form that has the same basic arrangement of limbs as you have. Otherwise, the extent of the illusion is up to you.\nThe changes wrought by this spell fail to hold up to physical inspection. For example, if you use this spell to add a hat to your outfit, objects pass through the hat, and anyone who touches it would feel nothing.\nTo discern that you are disguised, a creature must take the Study action to inspect your appearance and succeed on an Intelligence (Investigation) check against your spell save DC."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619102",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "Self"
+   }
+  },
+  {
+   "key": "spell:mending",
+   "kind": "spell",
+   "name": "Mending",
+   "timing": "Other",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Tinker's Magic",
+   "rules": {
+    "meta": "Transmutation cantrip · 1 Minute · Touch · Instantaneous",
+    "text": "This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no larger than 1 foot in any dimension, you mend it, leaving no trace of the former damage.\nThis spell can physically repair a magic item, but it can’t restore magic to such an object."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619033",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 0,
+    "range": "Touch",
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:faerie-fire",
+   "kind": "spell",
+   "name": "Faerie Fire",
+   "timing": "Action",
+   "intent": [
+    "Buff",
+    "Reveal"
+   ],
+   "planner": {
+    "grantsAdv": true,
+    "advNote": "Attacks against outlined targets have Advantage"
+   },
+   "src": "Cartographer",
+   "rules": {
+    "meta": "1st-level evocation · Action · 60 ft (20 ft Cube) · Concentration, 1 Minute",
+    "text": "Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can’t benefit from the Invisible condition.\nAttack rolls against an affected creature or object have Advantage if the attacker can see it."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618858",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "60 ft (20 ft Cube)",
+    "conc": true,
+    "save": "DEX",
+    "alwaysPrepared": true,
+    "free": "ff-free",
+    "note": "Free 4 times per long rest (Mapping Magic). Attacks against outlined creatures have advantage."
+   }
+  },
+  {
+   "key": "spell:guiding-bolt",
+   "kind": "spell",
+   "name": "Guiding Bolt",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Buff"
+   ],
+   "planner": {
+    "grantsAdv": true,
+    "advNote": "Next attack against the target has Advantage"
+   },
+   "src": "Cartographer",
+   "rules": {
+    "meta": "1st-level evocation · Action · 120 ft · 1 Round",
+    "text": "You hurl a bolt of light toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 4d6 Radiant damage, and the next attack roll made against it before the end of your next turn has Advantage.\nUsing a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619136",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "120 ft",
+    "dice": {
+     "base": "4d6",
+     "per": "1d6",
+     "type": "Radiant",
+     "kind": "dmg",
+     "onHit": true
+    },
+    "attack": true,
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:healing-word",
+   "kind": "spell",
+   "name": "Healing Word",
+   "timing": "Bonus Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "Cartographer",
+   "rules": {
+    "meta": "1st-level abjuration · Bonus Action · 60 ft · Instantaneous",
+    "text": "A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.\nUsing a Higher-Level Spell Slot. The healing increases by 2d4 for each spell slot level above 1."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619143",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "60 ft",
+    "dice": {
+     "base": "2d4",
+     "per": "2d4",
+     "mod": "INT",
+     "kind": "heal"
+    },
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:haste",
+   "kind": "spell",
+   "name": "Haste",
+   "timing": "Action",
+   "intent": [],
+   "planner": {},
+   "src": "Item",
+   "rules": {
+    "meta": "3rd-level transmutation · Action · 30 ft · Concentration, 1 Minute",
+    "text": "Choose a willing creature that you can see within range. Until the spell ends, the target’s Speed is doubled, it gains a +2 bonus to Armor Class, it has Advantage on Dexterity saving throws, and it gains an additional action on each of its turns. That action can be used to take only the Attack (one attack only), Dash, Disengage, Hide, or Utilize action.\nWhen the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn, as a wave of lethargy washes over it."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619141",
+   "overridden": [],
+   "spell": {
+    "lvl": 3,
+    "range": "30 ft",
+    "conc": true
+   }
+  },
+  {
+   "key": "act:second-wind",
+   "kind": "action",
+   "name": "Second Wind",
+   "timing": "Bonus Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "Level 1",
+   "rules": {
+    "meta": "",
+    "text": "You have a limited well of physical and mental stamina that you can draw on. As a Bonus Action, you can use it to regain Hit Points equal to 1d10 plus your Fighter level.\nYou can use this feature twice. You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest.\nWhen you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:10292233",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "res": "second-wind",
+    "dice": "1d10+2",
+    "diceType": "healing",
+    "noAvg": true,
+    "desc": "Regain 1d10+2 HP. Two uses per long rest, and you regain one on a short rest."
+   }
+  },
+  {
+   "key": "feat:weapon-mastery",
+   "kind": "feature",
+   "name": "Weapon Mastery",
+   "timing": "Passive",
+   "intent": [
+    "Control"
+   ],
+   "planner": {},
+   "src": "Level 1",
+   "rules": {
+    "meta": "",
+    "text": "Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices.\nWhen you reach certain Fighter levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Fighter Features table."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:10292234",
+   "overridden": [
+    "feature"
+   ],
+   "feature": {
+    "desc": "Use three mastery properties. DDB has no picks saved, so the sheet assumes Graze (Blackrazor), Topple (Quarterstaff) and Slow (Javelin). Swap one on a long rest."
+   }
+  },
+  {
+   "key": "act:action-surge",
+   "kind": "action",
+   "name": "Action Surge",
+   "timing": "Free",
+   "intent": [
+    "Buff"
+   ],
+   "planner": {
+    "grantsAction": true
+   },
+   "src": "Level 2",
+   "rules": {
+    "meta": "",
+    "text": "You can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action, except the Magic action.\nOnce you use this feature, you can’t do so again until you finish a Short or Long Rest. Starting at level 17, you can use it twice before a rest but only once on a turn."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:10292235",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "res": "action-surge",
+    "desc": "On your turn, take one more action (not the Magic action). Once per short or long rest."
+   }
+  },
+  {
+   "key": "act:tactical-mind",
+   "kind": "action",
+   "name": "Tactical Mind",
+   "timing": "Free",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Level 2",
+   "rules": {
+    "meta": "",
+    "text": "You have a mind for tactics on and off the battlefield. When you fail an ability check, you can expend a use of your Second Wind to push yourself toward success. Rather than regaining Hit Points, you roll 1d10 and add the number rolled to the ability check, potentially turning it into a success. If the check still fails, this use of Second Wind isn’t expended."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:10292236",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "res": "second-wind",
+    "dice": "1d10",
+    "diceType": "added to the check",
+    "noAvg": true,
+    "desc": "When you fail an ability check, spend a Second Wind use to add 1d10 to it. If it still fails, the use isn't spent."
+   }
+  },
+  {
+   "key": "feat:adventurer-s-atlas",
+   "kind": "feature",
+   "name": "Adventurer's Atlas",
+   "timing": "Passive",
+   "intent": [
+    "Buff",
+    "Reveal"
+   ],
+   "planner": {},
+   "src": "Level 3",
+   "rules": {
+    "meta": "",
+    "text": "Whenever you finish a Long Rest while holding Cartographer’s Tools, you can use that tool to create a set of magical maps by touching at least two creatures (one of whom can be yourself), up to a maximum number of creatures equal to 1 plus your Intelligence modifier (minimum of two creatures). Each target receives a magical map, which constantly updates to show the relative position of all the map holders but is illegible to all others. The maps last until you die or until you use this feature again, at which point any existing maps created by this feature immediately vanish.\nWhile carrying the map, a target gains the following benefits.\nAwareness. The target adds 1d4 to its Initiative rolls.\nPositioning. The target knows the location of all other map holders that are on the same plane of existence as itself. When casting a spell or creating another effect that requires being able to see the effect’s target, a map holder can target another map holder regardless of sight or cover, so long as the other map holder is still within the effect’s range."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:12497182",
+   "overridden": [
+    "feature"
+   ],
+   "feature": {
+    "desc": "Maps for up to 5 creatures after a long rest: +1d4 Initiative, see each other's location, and target each other without sight."
+   }
+  },
+  {
+   "key": "act:tinker-s-magic",
+   "kind": "action",
+   "name": "Tinker’s Magic",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Level 1",
+   "rules": {
+    "meta": "",
+    "text": "You know the Mending cantrip.\nAs a Magic action while holding Tinker’s Tools, you can create one item in an unoccupied space within 5 feet of yourself, choosing the item from the following list:\nBall Bearings\tFlask\tPouch\nBasket\tGrappling Hook\tRope\nBedroll\tHunting Trap\tSack\nBell\tJug\tShovel\nBlanket\tLamp\tSpikes, Iron\nBlock and Tackle\tManacles\tString\nBottle, Glass\tNet\tTinderbox\nBucket\tOil\tTorch\nCaltrops\tPaper\tVial\nCandle\tParchment\t\nCrowbar\tPole\t\nSee the rules for the item in the Player’s Handbook. The item lasts until you finish a Long Rest, at which point it vanishes.\nYou can use this feature a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a Long Rest."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:12497128",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "res": "tinker",
+    "desc": "Magic action while holding Tinker's Tools: create one item from the Tinker's Magic list within 5 ft. It lasts until your next long rest. Pick and track items in the Inventory tab."
+   }
+  },
+  {
+   "key": "act:replicate-magic-item",
+   "kind": "action",
+   "name": "Replicate Magic Item",
+   "timing": "Other",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Level 2",
+   "rules": {
+    "meta": "",
+    "text": "You have learned arcane plans that you use to make magic items.\nPlans Known. When you gain this feature, choose four plans to learn from the Magic Item Plans (Artificer Level 2+) table (see the Dungeon Master’s Guide for the items’ descriptions). Bag of Holding, Cap of Water Breathing, Sending Stones, and Wand of the War Mage are recommended. Whenever you gain an Artificer level, you can replace one of the plans you know with a new plan for which you qualify.\nYou learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table. When you choose a plan to learn, you choose it from any Magic Item Plans table for which you qualify; your qualification is based on your Artificer level.\nCreating an Item. When you finish a Long Rest, you can create one or two different magic items if you have Tinker’s Tools in hand. Each item is based on one of the plans you know for this feature.\nIf a created item requires Attunement, you can attune yourself to it the instant you create it. If you decide to attune to the item later, you must do so using the normal process for Attunement.\nWhen you reach certain Artificer levels specified in the Magic Items column of the Artificer Features table, the number of magic items you can create at the end of a Long Rest increases. Each item you create must be based on a different plan you know.\nYou can’t have more magic items from this feature than the number shown in the Magic Items column of the Artificer Features table for your level. If you try to exceed your maximum number of magic items for this feature, the oldest item vanishes, and then the new item appears.\nDuration. A magic item created by this feature functions as the normal magic item, except its magic isn’t permanent; when you die, the magic item vanishes after 1d4 days. If you replace a plan you know with a new plan, any magic item created with the replaced plan immediately vanishes.\nIf an item that you created with this feature is a container, such as a Bag of Holding , and it vanishes, its contents harmlessly appear in and around its space.\nSpellcasting Focus. You can use any Wand or Weapon created by this feature as a Spellcasting Focus in lieu of using a set of Artisan’s Tools.\nMagic Item Plans (Artificer Level 2+)\nMagic Item Plan\tAttunement\nAlchemy Jug\tNo\nBag of Holding\tNo\nCap of Water Breathing\tNo\nCommon magic item that isn’t a Potion, a Scroll, or cursed*\tVaries\nGoggles of Night\tNo\nManifold Tool&dagger;\tYes\nRepeating Shot&dagger;\tYes\nReturning Weapon&dagger;\tNo\nRope of Climbing\tNo\nSending Stones\tNo\nShield, +1\tNo\nWand of Magic Detection\tNo\nWand of Secrets\tNo\nWand of the War Mage, +1\tYes\nWeapon, +1\tNo\nWraps of Unarmed Power, +1\tNo\n*You can learn this option multiple times and must select a different item each time; each item selected counts as a different plan.\n&dagger; See the appendix.\nMagic Item Plans (Artificer Level 6+)\nMagic Item Plan\tAttunement\nArmor, +1\tNo\nBoots of Elvenkind\tNo\nBoots of the Winding Path&dagger;\tYes\nCloak of Elvenkind\tYes\nCloak of the Manta Ray\tYes\nDazzling Weapon&dagger;\tYes\nEyes of Charming\tYes\nEyes of Minute Seeing\tNo\nGloves of Thievery\tNo\nHelm of Awareness&dagger;\tNo\nLantern of Revealing\tNo\nMind Sharpener&dagger;\tYes\nNecklace of Adaptation\tYes\nPipes of Haunting\tNo\nRepulsion Shield&dagger;\tNo\nRing of Swimming\tNo\nRing of Water Walking\tNo\nSentinel Shield\tNo\nSpell-Refueling Ring&dagger;\tYes\nWand of Magic Missiles\tNo\nWand of Web\tYes\nWeapon of Warning\tYes\n&dagger; See the appendix.\nMagic Item Plans (Artificer Level 10+)\nMagic Item Plan\tAttunement\nArmor of Resistance\tYes\nDagger of Venom\tNo\nElven Chain\tNo\nRing of Feather Falling\tYes\nRing of Jumping\tYes\nRing of Mind Shielding\tYes\nShield, +2\tNo\nUncommon Wondrous Item that isn’t cursed*\tVaries\nWand of the War Mage, +2\tYes\nWeapon, +2\tNo\nWraps of Unarmed Power, +2\tNo\n*You can learn this option multiple times and must select a different item each time; each item selected counts as a different plan.\nMagic Item Plans (Artificer Level 14+)\nMagic Item Plan\tAttunement\nArmor, +2\tNo\nArrow-Catching Shield\tYes\nFlame Tongue\tYes\nRare Wondrous Item that isn’t cursed*\tVaries\nRing of Free Action\tYes\nRing of Protection\tYes\nRing of the Ram\tYes\n*You can learn this option multiple times and must select a different item each time; each item selected counts as a different plan."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:12497142",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "desc": "After a long rest with Tinker's Tools in hand, make up to 2 magic items, each from a different plan: Pike +1, Bag of Holding, Sending Stones or Pipe of Smoke Monsters. Right now you carry the Bag of Holding and the Pipe."
+   }
+  },
+  {
+   "key": "feat:alert",
+   "kind": "feature",
+   "name": "Alert",
+   "timing": "Passive",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Feat",
+   "rules": {
+    "meta": "",
+    "text": "Origin Feat\nYou gain the following benefits.\nInitiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll.\nInitiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can’t make this swap if you or the ally has the Incapacitated condition."
+   },
+   "legacy": false,
+   "ddbKey": "1088085227:1789101",
+   "overridden": [
+    "feature"
+   ],
+   "feature": {
+    "desc": "Add your Proficiency Bonus (+3) to Initiative. After rolling Initiative you can swap with a willing ally."
+   }
+  },
+  {
+   "key": "act:interception",
+   "kind": "action",
+   "name": "Interception",
+   "timing": "Reaction",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Feat",
+   "rules": {
+    "meta": "",
+    "text": "Fighting Style Feat (Prerequisite: Fighting Style Feature)\nWhen a creature you can see hits another creature within 5 feet of you with an attack roll, you can take a Reaction to reduce the damage dealt to the target by 1d10 plus your Proficiency Bonus. You must be holding a Shield or a Simple or Martial weapon to use this Reaction."
+   },
+   "legacy": false,
+   "ddbKey": "1088085227:1789157",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "dice": "1d10+3",
+    "diceType": "damage prevented",
+    "noAvg": true,
+    "desc": "When a creature you can see hits someone within 5 ft of you, reduce that damage by 1d10+3. You must be holding a weapon or shield."
+   }
+  },
+  {
+   "key": "act:potion-of-healing-greater",
+   "kind": "action",
+   "name": "Potion of Healing (Greater)",
+   "timing": "Bonus Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "Item",
+   "rules": {
+    "meta": "Uncommon · Potion",
+    "text": "You regain 4d4 + 4 Hit Points when you drink this potion.\nWhatever its potency, the potion’s red liquid glimmers when agitated."
+   },
+   "legacy": false,
+   "ddbKey": "112130694:5133",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "res": "potion",
+    "dice": "4d4+4",
+    "diceType": "healing",
+    "noAvg": true,
+    "desc": "Drink it to regain 4d4+4 HP. Under 2024 rules drinking a potion is a Bonus Action."
+   }
+  },
+  {
+   "key": "act:pipe-of-smoke-monsters",
+   "kind": "action",
+   "name": "Pipe of Smoke Monsters",
+   "timing": "Action",
+   "intent": [
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Item",
+   "rules": {
+    "meta": "Common · Wondrous item",
+    "text": "While smoking this pipe, you can take a Magic action to exhale a puff of smoke that takes the form of a creature, such as a dragon, a flumph, or a slaad. The form must be small enough to fit in a 1-foot cube and loses its shape after a few seconds, becoming an ordinary puff of smoke."
+   },
+   "legacy": false,
+   "ddbKey": "112130694:9228924",
+   "overridden": [
+    "action"
+   ],
+   "action": {
+    "desc": "Magic action while smoking it: exhale a puff of smoke shaped like a creature small enough for a 1-foot cube. Flavor only."
+   }
+  },
   {
    "key": "atk:booming-blade",
    "kind": "attack",
@@ -464,32 +1041,6 @@
    }
   },
   {
-   "key": "spell:booming-blade",
-   "kind": "spell",
-   "name": "Booming Blade",
-   "timing": "Action",
-   "intent": [
-    "Damage",
-    "Control"
-   ],
-   "planner": {},
-   "src": "Artificer",
-   "rules": {
-    "meta": "",
-    "text": "Plan and roll it from the Booming Blade attack, which includes Blackrazor."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 0,
-    "range": "Self (5 ft)",
-    "turn": false,
-    "attack": true,
-    "note": "Plan and roll it from the Booming Blade attack, which includes Blackrazor."
-   }
-  },
-  {
    "key": "spell:friends",
    "kind": "spell",
    "name": "Friends",
@@ -511,339 +1062,6 @@
     "range": "10 ft",
     "conc": true,
     "note": "From Arcane Infiltrator. DDB doesn't list it on your spells."
-   }
-  },
-  {
-   "key": "spell:mage-hand",
-   "kind": "spell",
-   "name": "Mage Hand",
-   "timing": "Action",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "Artificer",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 0,
-    "range": "30 ft"
-   }
-  },
-  {
-   "key": "spell:mending",
-   "kind": "spell",
-   "name": "Mending",
-   "timing": "Other",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "Tinker's Magic",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 0,
-    "range": "Touch"
-   }
-  },
-  {
-   "key": "spell:cure-wounds",
-   "kind": "spell",
-   "name": "Cure Wounds",
-   "timing": "Action",
-   "intent": [
-    "Heal"
-   ],
-   "planner": {},
-   "src": "Artificer",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "Touch",
-    "dice": {
-     "base": "2d8",
-     "per": "2d8",
-     "mod": "INT",
-     "kind": "heal"
-    }
-   }
-  },
-  {
-   "key": "spell:disguise-self",
-   "kind": "spell",
-   "name": "Disguise Self",
-   "timing": "Action",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "Artificer",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "Self"
-   }
-  },
-  {
-   "key": "spell:faerie-fire",
-   "kind": "spell",
-   "name": "Faerie Fire",
-   "timing": "Action",
-   "intent": [
-    "Buff",
-    "Reveal"
-   ],
-   "planner": {},
-   "src": "Cartographer",
-   "rules": {
-    "meta": "",
-    "text": "Free 4 times per long rest (Mapping Magic). Attacks against outlined creatures have advantage."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "60 ft",
-    "conc": true,
-    "save": "DEX",
-    "free": "ff-free",
-    "grantsAdv": true,
-    "advNote": "Attacks against outlined targets have Advantage",
-    "note": "Free 4 times per long rest (Mapping Magic). Attacks against outlined creatures have advantage."
-   }
-  },
-  {
-   "key": "spell:false-life",
-   "kind": "spell",
-   "name": "False Life",
-   "timing": "Action",
-   "intent": [
-    "Protect"
-   ],
-   "planner": {},
-   "src": "Artificer",
-   "rules": {
-    "meta": "",
-    "text": "Temporary HP, +5 per slot level above 1st."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "Self",
-    "dice": {
-     "base": "2d4",
-     "flat": 4,
-     "kind": "heal"
-    },
-    "note": "Temporary HP, +5 per slot level above 1st."
-   }
-  },
-  {
-   "key": "spell:guiding-bolt",
-   "kind": "spell",
-   "name": "Guiding Bolt",
-   "timing": "Action",
-   "intent": [
-    "Damage",
-    "Buff"
-   ],
-   "planner": {},
-   "src": "Cartographer",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "120 ft",
-    "attack": true,
-    "grantsAdv": true,
-    "advNote": "Next attack against the target has Advantage",
-    "dice": {
-     "base": "4d6",
-     "per": "1d6",
-     "type": "Radiant",
-     "kind": "dmg",
-     "onHit": true
-    }
-   }
-  },
-  {
-   "key": "spell:healing-word",
-   "kind": "spell",
-   "name": "Healing Word",
-   "timing": "Bonus Action",
-   "intent": [
-    "Heal"
-   ],
-   "planner": {},
-   "src": "Cartographer",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "60 ft",
-    "dice": {
-     "base": "2d4",
-     "per": "2d4",
-     "mod": "INT",
-     "kind": "heal"
-    }
-   }
-  },
-  {
-   "key": "spell:jump",
-   "kind": "spell",
-   "name": "Jump",
-   "timing": "Bonus Action",
-   "intent": [
-    "Move"
-   ],
-   "planner": {},
-   "src": "Artificer",
-   "rules": {
-    "meta": "",
-    "text": "No concentration. For 1 minute, once per turn, spend 10 ft of movement to jump up to 30 ft (plan it as Leap). Cast it before the fight if you can."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "Touch",
-    "effect": "jump",
-    "note": "No concentration. For 1 minute, once per turn, spend 10 ft of movement to jump up to 30 ft (plan it as Leap). Cast it before the fight if you can."
-   }
-  },
-  {
-   "key": "act:second-wind",
-   "kind": "action",
-   "name": "Second Wind",
-   "timing": "Bonus Action",
-   "intent": [
-    "Heal"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "Regain 1d10+2 HP. Two uses per long rest, and you regain one on a short rest."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "res": "second-wind",
-    "dice": "1d10+2",
-    "diceType": "healing",
-    "noAvg": true,
-    "desc": "Regain 1d10+2 HP. Two uses per long rest, and you regain one on a short rest."
-   }
-  },
-  {
-   "key": "act:action-surge",
-   "kind": "action",
-   "name": "Action Surge",
-   "timing": "Free",
-   "intent": [
-    "Buff"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "On your turn, take one more action (not the Magic action). Once per short or long rest."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "res": "action-surge",
-    "grantsAction": true,
-    "desc": "On your turn, take one more action (not the Magic action). Once per short or long rest."
-   }
-  },
-  {
-   "key": "act:tactical-mind",
-   "kind": "action",
-   "name": "Tactical Mind",
-   "timing": "Free",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "When you fail an ability check, spend a Second Wind use to add 1d10 to it. If it still fails, the use isn't spent."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "res": "second-wind",
-    "dice": "1d10",
-    "diceType": "added to the check",
-    "noAvg": true,
-    "desc": "When you fail an ability check, spend a Second Wind use to add 1d10 to it. If it still fails, the use isn't spent."
-   }
-  },
-  {
-   "key": "act:interception",
-   "kind": "action",
-   "name": "Interception",
-   "timing": "Reaction",
-   "intent": [
-    "Protect"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "When a creature you can see hits someone within 5 ft of you, reduce that damage by 1d10+3. You must be holding a weapon or shield."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "dice": "1d10+3",
-    "diceType": "damage prevented",
-    "noAvg": true,
-    "desc": "When a creature you can see hits someone within 5 ft of you, reduce that damage by 1d10+3. You must be holding a weapon or shield."
    }
   },
   {
@@ -917,74 +1135,6 @@
    }
   },
   {
-   "key": "act:tinker-s-magic",
-   "kind": "action",
-   "name": "Tinker's Magic",
-   "timing": "Action",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "Magic action while holding Tinker's Tools: create one item from the Tinker's Magic list within 5 ft. It lasts until your next long rest. Pick and track items in the Inventory tab."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "res": "tinker",
-    "desc": "Magic action while holding Tinker's Tools: create one item from the Tinker's Magic list within 5 ft. It lasts until your next long rest. Pick and track items in the Inventory tab."
-   }
-  },
-  {
-   "key": "act:potion-of-healing-greater",
-   "kind": "action",
-   "name": "Potion of Healing (Greater)",
-   "timing": "Bonus Action",
-   "intent": [
-    "Heal"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "Drink it to regain 4d4+4 HP. Under 2024 rules drinking a potion is a Bonus Action."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "res": "potion",
-    "dice": "4d4+4",
-    "diceType": "healing",
-    "noAvg": true,
-    "desc": "Drink it to regain 4d4+4 HP. Under 2024 rules drinking a potion is a Bonus Action."
-   }
-  },
-  {
-   "key": "act:pipe-of-smoke-monsters",
-   "kind": "action",
-   "name": "Pipe of Smoke Monsters",
-   "timing": "Action",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "Magic action while smoking it: exhale a puff of smoke shaped like a creature small enough for a 1-foot cube. Flavor only."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "desc": "Magic action while smoking it: exhale a puff of smoke shaped like a creature small enough for a 1-foot cube. Flavor only."
-   }
-  },
-  {
    "key": "act:blackrazor-s-haste",
    "kind": "action",
    "name": "Blackrazor's Haste",
@@ -1028,204 +1178,200 @@
    "action": {
     "desc": "Adventurer's Atlas. After a long rest, holding Cartographer's Tools, give maps to up to 5 creatures including you. Holders add 1d4 to Initiative, know where the other holders are, and can target each other with spells without line of sight."
    }
-  },
-  {
-   "key": "act:replicate-magic-item",
-   "kind": "action",
-   "name": "Replicate Magic Item",
-   "timing": "Other",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "",
-   "rules": {
-    "meta": "",
-    "text": "After a long rest with Tinker's Tools in hand, make up to 2 magic items, each from a different plan: Pike +1, Bag of Holding, Sending Stones or Pipe of Smoke Monsters. Right now you carry the Bag of Holding and the Pipe."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "action": {
-    "desc": "After a long rest with Tinker's Tools in hand, make up to 2 magic items, each from a different plan: Pike +1, Bag of Holding, Sending Stones or Pipe of Smoke Monsters. Right now you carry the Bag of Holding and the Pipe."
-   }
-  },
-  {
-   "key": "feat:weapon-mastery",
-   "kind": "feature",
-   "name": "Weapon Mastery",
-   "timing": "Passive",
-   "intent": [
-    "Control"
-   ],
-   "planner": {},
-   "src": "Fighter 1",
-   "rules": {
-    "meta": "",
-    "text": "Use three mastery properties. DDB has no picks saved, so the sheet assumes Graze (Blackrazor), Topple (Quarterstaff) and Slow (Javelin). Swap one on a long rest."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "feature": {
-    "kind": "class",
-    "desc": "Use three mastery properties. DDB has no picks saved, so the sheet assumes Graze (Blackrazor), Topple (Quarterstaff) and Slow (Javelin). Swap one on a long rest."
-   }
-  },
-  {
-   "key": "feat:adventurer-s-atlas",
-   "kind": "feature",
-   "name": "Adventurer's Atlas",
-   "timing": "Passive",
-   "intent": [
-    "Buff",
-    "Reveal"
-   ],
-   "planner": {},
-   "src": "Cartographer 3",
-   "rules": {
-    "meta": "",
-    "text": "Maps for up to 5 creatures after a long rest: +1d4 Initiative, see each other's location, and target each other without sight."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "feature": {
-    "kind": "class",
-    "desc": "Maps for up to 5 creatures after a long rest: +1d4 Initiative, see each other's location, and target each other without sight."
-   }
-  },
-  {
-   "key": "feat:alert",
-   "kind": "feature",
-   "name": "Alert",
-   "timing": "Passive",
-   "intent": [
-    "Utility"
-   ],
-   "planner": {},
-   "src": "Origin Feat (Inquisitive)",
-   "rules": {
-    "meta": "",
-    "text": "Add your Proficiency Bonus (+3) to Initiative. After rolling Initiative you can swap with a willing ally."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "feature": {
-    "kind": "feat",
-    "desc": "Add your Proficiency Bonus (+3) to Initiative. After rolling Initiative you can swap with a willing ally."
-   }
   }
  ],
  "features": [
   {
-   "name": "Fighting Style: Interception",
+   "name": "Core Fighter Traits",
    "kind": "class",
-   "src": "Fighter 1",
-   "desc": "Reaction: reduce damage to a creature within 5 ft by 1d10+3."
+   "src": "Level 1",
+   "desc": "As a Level 1 Character:\n• Gain all the traits in the Core Fighter Traits table.\n• Gain the Fighter’s level 1 features.\nCore Fighter Traits\nPrimary Ability\tStrength or Dexterity\nHit Point Die\tD10 per Fighter level\nSaving Throw Proficiencies\tStrength and Constitution\nSkill Proficiencies\tChoose 2: Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Persuasion, Perception, or Survival\nWeapon Proficiencies\tSimple and Martial weapons\nArmor Training\tLight, Medium, and Heavy armor and Shields\nStarting Equipment\tChoose A, B, or C: (A) Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer’s Pack, and 4 GP; (B) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer’s Pack, and 11 GP; or (C) 155 GP"
+  },
+  {
+   "name": "Fighting Style",
+   "kind": "class",
+   "src": "Level 1",
+   "desc": "You gain a Fighting Style feat of your choice, and whenever you gain a Fighter level, you can replace the feat you chose with a different Fighting Style feat."
   },
   {
    "name": "Second Wind",
    "kind": "class",
-   "src": "Fighter 1",
-   "desc": "Bonus Action heal of 1d10+2. Two uses per long rest, one back on a short rest."
+   "src": "Level 1",
+   "desc": "As a Bonus Action, you can draw upon a limited well of physical and mental stamina and regain 1d10{{classlevel#signed}} HP.\nYou can use this {{scalevalue}} times per Long Rest, and can regain one expended use when you finish a Short Rest."
+  },
+  {
+   "name": "Weapon Mastery",
+   "kind": "class",
+   "src": "Level 1",
+   "desc": "Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices.\nWhen you reach certain Fighter levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Fighter Features table."
   },
   {
    "name": "Action Surge",
    "kind": "class",
-   "src": "Fighter 2",
-   "desc": "Take one extra action on your turn, once per short or long rest."
+   "src": "Level 2",
+   "desc": "On your turn you can take one additional action, except the Magic action.\nYou can use this feature {{scalevalue}} time(s) until you finish a Short or Long Rest."
   },
   {
    "name": "Tactical Mind",
    "kind": "class",
-   "src": "Fighter 2",
-   "desc": "Spend a Second Wind to add 1d10 to a failed ability check."
-  },
-  {
-   "name": "Spellcasting",
-   "kind": "class",
-   "src": "Artificer 1",
-   "desc": "INT casting (save DC 15, attack +7) through Thieves', Tinker's or Artisan's Tools."
-  },
-  {
-   "name": "Tinker's Magic",
-   "kind": "class",
-   "src": "Artificer 1",
-   "desc": "Mending, plus create a mundane item 4 times per long rest."
-  },
-  {
-   "name": "Replicate Magic Item",
-   "kind": "class",
-   "src": "Artificer 2",
-   "desc": "Plans: Pike +1, Bag of Holding, Sending Stones, Pipe of Smoke Monsters. Up to 2 items at a time."
+   "src": "Level 2",
+   "desc": "When you fail an ability check, you can expend a use of Second Wind, and instead of regaining HP, you roll 1d10 and add the result to the ability check. If the check still fails, this use of Second Wind isn’t expended."
   },
   {
    "name": "Tools of the Trade",
    "kind": "class",
-   "src": "Cartographer 3",
-   "desc": "Calligrapher's Supplies and Cartographer's Tools. Scribing spell scrolls takes half the time."
+   "src": "Level 3",
+   "desc": "You gain the following benefits.\nTool Proficiency. You gain proficiency with Calligrapher’s Supplies and Cartographer’s Tools. If you already have one of these proficiencies, you gain proficiency with one other type of Artisan’s Tools of your choice (or with two other types if you have both).\nScroll Crafting. When you scribe a Spell Scroll using the crafting rules in the Player’s Handbook, the amount of time required to craft it is halved."
   },
   {
    "name": "Cartographer Spells",
    "kind": "class",
-   "src": "Cartographer 3",
-   "desc": "Always prepared: Faerie Fire, Guiding Bolt, Healing Word."
+   "src": "Level 3",
+   "desc": "When you reach an Artificer level specified in the Cartographer Spells table, you thereafter always have the listed spells prepared."
+  },
+  {
+   "name": "Adventurer's Atlas",
+   "kind": "class",
+   "src": "Level 3",
+   "desc": "After a Long Rest while holding Cartographer’s Tools, you can create a set of magical maps by touching at least two creatures (one of whom can be yourself), up to a max of {{1+modifier:int#min:2,unsigned}}. Each target receives a magical map, which constantly updates to show the relative position of all the map holders but is illegible to all others. The maps last until you die or until you use this feature again, at which point any existing maps created by this feature immediately vanish.\nWhile carrying the map, a target gains the following benefits.\nAwareness. The target adds 1d4 to its Initiative rolls.\nPositioning. The target knows the location of all other map holders that are on the same plane of existence as itself. When casting a spell or creating another effect that requires being able to see the effect’s target, a map holder can target another map holder regardless of sight or cover, so long as the other map holder is still within the effect’s range."
   },
   {
    "name": "Mapping Magic",
    "kind": "class",
-   "src": "Cartographer 3",
-   "desc": "Free Faerie Fire 4 times per long rest, and Portal Jump."
+   "src": "Level 3",
+   "desc": "You gain the following benefits.\nIlluminated Cartography. You can cast Faerie Fire without expending a spell slot, outlining the affected creatures as if in ink. Per Long Rest, you can do {{modifier:int@min:1#unsigned}} time(s).\nPortal Jump. On your turn, you can spend an amount of movement equal to half your Speed (round down) to teleport to an unoccupied space you can see within 10 ft. of yourself or within 5 ft. of a creature that is within 30 ft. of you and holding one of your Adventurer’s Atlas maps. You can’t use this benefit if your Speed is 0."
   },
   {
-   "name": "Arcane Infiltrator",
-   "kind": "feat",
-   "src": "Origin Feat (Human Versatile)",
-   "desc": "Friends cantrip, and Cunning Diversion: Dodge as a Bonus Action 3 times per long rest."
+   "name": "Spellcasting",
+   "kind": "class",
+   "src": "Level 1",
+   "desc": "You can channel magical energy through objects. Intelligence is your spellcasting ability for your Artificer spells (Spell DC {{savedc:int}}, Spell Attack {{spellattack:int}}). You can use Thieves' Tools, Tinker's Tools, or another kind of Artisan's Tools as a Spellcasting Focus for your Artificer spells."
   },
   {
-   "name": "Inquisitive Ability Score Increase",
-   "kind": "feat",
-   "src": "Background",
-   "desc": "+2 and +1 (or +1/+1/+1) among CON, INT and CHA. +2 INT (16 to 18) and +1 CON (12 to 13)."
+   "name": "Tinker’s Magic",
+   "kind": "class",
+   "src": "Level 1",
+   "desc": "You know the Mending cantrip.\nAs a Magic action while holding Tinker's Tools, you can create one item in an unoccupied space within 5 ft. of yourself, from the provided list. The item lasts until you finish a Long Rest, at which point it vanishes. You can use this feature {{modifier:int#unsigned}} times per Long Rest."
   },
   {
-   "name": "Dark Bargain",
-   "kind": "feat",
-   "src": "Campaign",
-   "desc": "At your GM's discretion, you can take a Dark Bargain."
+   "name": "Artificer Subclass",
+   "kind": "class",
+   "src": "Level 3",
+   "desc": "You gain an Artificer subclass of your choice. A subclass is a specialization that grants you features at certain Artificer levels. For the rest of your career, you gain each of your subclass’s features that are of your Artificer level or lower."
   },
   {
-   "name": "Character Threads",
-   "kind": "feat",
-   "src": "Campaign",
-   "desc": "Threads are aspects added to a character with a short- or long-term goal."
+   "name": "Replicate Magic Item",
+   "kind": "class",
+   "src": "Level 2",
+   "desc": "You have learned arcane plans that you use to make magic items.\nYou know {{4+((classlevel-2)@min:0,max:16/4)@rounddown}} Magic Item Plans.\nWhen you finish a Long Rest, you can create {{scalevalue}} magic items. A magic item created by this feature functions as the normal magic item, except its magic isn't permanent; when you die the magic item vanishes after 1d4 days. If you replace a plan you know with a new plan, any magic item created with the replaced plan immediately vanishes. If an item that you created is a container, and it vanishes, its contents harmlessly appear in and around its space.\nAdditionally, you can use any Wand or Weapon created by this feature as a Spellcasting Focus."
   },
   {
-   "name": "Runestones",
-   "kind": "feat",
-   "src": "Campaign (Northlands Sagas)",
-   "desc": "Draw one Runestone at random at the start of the adventure path."
+   "name": "Magic Item Plans",
+   "kind": "class",
+   "src": "Level 2",
+   "desc": "You have learned arcane plans that you use to make magic items.\nAdditionally, you can use any Wand or Weapon created by this feature as a Spellcasting Focus."
+  },
+  {
+   "name": "Core Artificer Traits",
+   "kind": "class",
+   "src": "Level 1",
+   "desc": "As a Level 1 Character\n• Gain all the traits in the Core Artificer Traits table.\n• Gain the Artificer’s level 1 features, which are listed in the Artificer Features table.\nCore Artificer Traits\nPrimary Ability\tIntelligence\nHit Point Die\tD8 per Artificer level\nSaving Throw Proficiencies\tConstitution and Intelligence\nSkill Proficiencies\tChoose 2: Arcana, History, Investigation, Medicine, Nature, Perception, or Sleight of Hand\nWeapon Proficiencies\tSimple weapons\nTool Proficiencies\tThieves’ Tools, Tinker’s Tools, and one type of Artisan’s Tools of your choice\nArmor Training\tLight and Medium armor and Shields\nStarting Equipment\tChoose A or B: (A) Studded Leather Armor, Dagger, Thieves’ Tools, Tinker’s Tools, Dungeoneer’s Pack, and 16 GP; or (B) 150 GP"
   },
   {
    "name": "Resourceful",
    "kind": "species",
-   "src": "Human",
-   "desc": "Gain Heroic Inspiration whenever you finish a long rest."
+   "src": "",
+   "desc": "You gain Heroic Inspiration whenever you finish a Long Rest."
   },
   {
    "name": "Skillful",
    "kind": "species",
-   "src": "Human",
-   "desc": "Proficiency in Survival."
+   "src": "",
+   "desc": "You gain proficiency in one skill of your choice."
   },
   {
    "name": "Versatile",
    "kind": "species",
-   "src": "Human",
-   "desc": "An Origin feat: Arcane Infiltrator."
+   "src": "",
+   "desc": "You gain an Origin feat of your choice."
+  },
+  {
+   "name": "Creature Type",
+   "kind": "species",
+   "src": "",
+   "desc": "You're a Humanoid."
+  },
+  {
+   "name": "Size",
+   "kind": "species",
+   "src": "",
+   "desc": "Your Size is Medium or Small, chosen when you select this species."
+  },
+  {
+   "name": "Speed",
+   "kind": "species",
+   "src": "",
+   "desc": "Your Speed is 30 ft."
+  },
+  {
+   "name": "Ability Score Increases",
+   "kind": "species",
+   "src": "",
+   "desc": "When determining your character’s ability scores, increase one score by 2 and a different one by 1, or increase three scores by 1."
+  },
+  {
+   "name": "Languages",
+   "kind": "species",
+   "src": "",
+   "desc": "Your character knows at least three languages: Common plus two languages you roll or choose from the Standard Languages table. Knowledge of a language means your character can communicate in it, read it, and write it."
+  },
+  {
+   "name": "Alert",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "Initiative Proficiency. When you roll Initiative, add {{proficiency#signed}} to the roll.\nInitiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can’t make this swap if you or the ally has the Incapacitated condition."
+  },
+  {
+   "name": "Weapon Mastery",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "Your training with weapons allows you to use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices.\nWhen you reach certain Fighter levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Fighter Features table."
+  },
+  {
+   "name": "Interception",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "When a creature you can see hits another creature within 5 ft. of you with an attack roll, you can take a Reaction to reduce the damage dealt to the target by 1d10{{proficiency#signed}}. You must be holding a Shield or a Simple or Martial weapon to use this Reaction."
+  },
+  {
+   "name": "Dark Bargain",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "At your GM's discretion, you have taken a Dark Bargain."
+  },
+  {
+   "name": "Inquisitive Ability Score Increase",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "The Inquisitive Background allows you to choose between Constitution, Intelligence, and Charisma. Increase one of these scores by 2 and another one by 1, or increase all three by 1. None of these increases can raise a score above 20."
+  },
+  {
+   "name": "Character Threads",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "Threads are aspects added to characters at any time during their career that have a specific short or long-term goal."
+  },
+  {
+   "name": "Runestones",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "At the beginning of the Northlands Sagas adventure path, each player should draw one Runestone randomly."
+  },
+  {
+   "name": "Arcane Infiltrator",
+   "kind": "feat",
+   "src": "Feat",
+   "desc": "Cantrip. You learn the Friends cantrip. Int., Wis., or Cha. is your spellcasting ability for this spell (choose when you select this feat).\nCunning Diversion. You can take the Dodge action as a Bonus Action. You can use this benefit {{proficiency#unsigned}} times, and you regain all expended uses when you finish a Long Rest."
   }
  ],
  "modules": {

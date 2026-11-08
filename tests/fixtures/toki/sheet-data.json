@@ -1,14 +1,14 @@
 {
  "schema": "sheet-data/1",
- "compiledAt": "2026-11-07T12:00:00.000Z",
+ "compiledAt": "2026-11-08T12:00:00.000Z",
  "characterId": "18bfe8ecae8f80b0a027f3d1e05bd66f",
  "slug": "toki",
  "identity": {
   "name": "Toki Ironlung",
-  "level": 14,
+  "level": 15,
   "species": "Human",
   "background": "Knight of Solamnia",
-  "classLine": "Paladin 14 (Oath of the Crown (SCAG))",
+  "classLine": "Paladin 15 (Oath of the Crown (SCAG))",
   "xp": 48000,
   "age": 21,
   "height": "6'4\"",
@@ -81,11 +81,11 @@
  "hp": {
   "max": 221,
   "hitDie": 10,
-  "hitDice": 14,
+  "hitDice": 15,
   "dice": [
    {
     "die": 10,
-    "n": 14
+    "n": 15
    }
   ]
  },
@@ -252,6 +252,15 @@
    "qty": 1,
    "wt": 2,
    "canEq": true,
+   "eq": true,
+   "rarity": "Common"
+  },
+  {
+   "name": "Javelin",
+   "qty": 10,
+   "wt": 2,
+   "canEq": true,
+   "eq": true,
    "rarity": "Common"
   },
   {
@@ -384,7 +393,7 @@
     "dice": {
      "base": "2d8",
      "per": "2d8",
-     "mod": "CHA",
+     "mod": "INT",
      "kind": "heal"
     }
    }
@@ -438,100 +447,6 @@
    "spell": {
     "lvl": 3,
     "range": "120 ft"
-   }
-  },
-  {
-   "key": "spell:daylight",
-   "kind": "spell",
-   "name": "Daylight",
-   "timing": "Action",
-   "intent": [],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "3rd-level evocation · Action · 60 ft (60 ft Sphere) · 1 Hour",
-    "text": "For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight’s area is Bright Light and sheds Dim Light for an additional 60 feet.\nAlternatively, you cast the spell on an object that isn’t being worn or carried, causing the sunlight to fill a 60-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the sunlight.\nIf any of this spell’s area overlaps with an area of Darkness created by a spell of level 3 or lower, that other spell is dispelled."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2619083",
-   "overridden": [],
-   "spell": {
-    "lvl": 3,
-    "range": "60 ft (60 ft Sphere)"
-   }
-  },
-  {
-   "key": "spell:spirit-guardians",
-   "kind": "spell",
-   "name": "Spirit Guardians",
-   "timing": "Action",
-   "intent": [
-    "Damage",
-    "Control"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "3rd-level conjuration · Action · Self (15 ft Emanation) · Concentration, 10 Minute",
-    "text": "Protective spirits flit around you in a 15-foot Emanation for the duration. If you are good or neutral, their spectral form appears angelic or fey (your choice). If you are evil, they appear fiendish.\nWhen you cast this spell, you can designate creatures to be unaffected by it. Any other creature’s Speed is halved in the Emanation, and whenever the Emanation enters a creature’s space and whenever a creature enters the Emanation or ends its turn there, the creature must make a Wisdom saving throw. On a failed save, the creature takes 3d8 Radiant damage (if you are good or neutral) or 3d8 Necrotic damage (if you are evil). On a successful save, the creature takes half as much damage. A creature makes this save only once per turn.\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 3."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2619078",
-   "overridden": [
-    "src"
-   ],
-   "spell": {
-    "lvl": 3,
-    "range": "Self (15 ft Emanation)",
-    "conc": true,
-    "dice": {
-     "base": "3d8",
-     "per": "1d8",
-     "type": "Radiant",
-     "kind": "dmg"
-    },
-    "save": "WIS"
-   }
-  },
-  {
-   "key": "spell:lesser-restoration",
-   "kind": "spell",
-   "name": "Lesser Restoration",
-   "timing": "Bonus Action",
-   "intent": [],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "2nd-level abjuration · Bonus Action · Touch · Instantaneous",
-    "text": "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2619016",
-   "overridden": [],
-   "spell": {
-    "lvl": 2,
-    "range": "Touch"
-   }
-  },
-  {
-   "key": "spell:aura-of-life",
-   "kind": "spell",
-   "name": "Aura of Life",
-   "timing": "Action",
-   "intent": [],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "4th-level abjuration · Action · Self (30 ft Emanation) · Concentration, 10 Minute",
-    "text": "An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Resistance to Necrotic damage, and your Hit Point maximums can’t be reduced. If an ally with 0 Hit Points starts its turn in the aura, that ally regains 1 Hit Point."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2618884",
-   "overridden": [],
-   "spell": {
-    "lvl": 4,
-    "range": "Self (30 ft Emanation)",
-    "conc": true
    }
   },
   {
@@ -602,26 +517,6 @@
    }
   },
   {
-   "key": "spell:blinding-smite",
-   "kind": "spell",
-   "name": "Blinding Smite",
-   "timing": "Bonus Action",
-   "intent": [],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "3rd-level evocation · Bonus Action · Self · 1 Minute",
-    "text": "The target hit by the strike takes an extra 3d8 Radiant damage from the attack, and the target has the Blinded condition until the spell ends. At the end of each of its turns, the Blinded target makes a Constitution saving throw, ending the spell on itself on a success.\nUsing a Higher-Level Spell Slot. The extra damage increases by 1d8 for each spell slot level above 3."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2618936",
-   "overridden": [],
-   "spell": {
-    "lvl": 3,
-    "range": "Self"
-   }
-  },
-  {
    "key": "spell:shining-smite",
    "kind": "spell",
    "name": "Shining Smite",
@@ -657,6 +552,191 @@
    }
   },
   {
+   "key": "spell:wrathful-smite",
+   "kind": "spell",
+   "name": "Wrathful Smite",
+   "timing": "Bonus Action",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Paladin",
+   "rules": {
+    "meta": "1st-level necromancy · Bonus Action · Self · 1 Minute",
+    "text": "The target takes an extra 1d6 Necrotic damage from the attack, and it must succeed on a Wisdom saving throw or have the Frightened condition until the spell ends. At the end of each of its turns, the Frightened target repeats the save, ending the spell on itself on a success.\nUsing a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619220",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "Self",
+    "dice": {
+     "base": "1d6",
+     "per": "1d6",
+     "type": "Necrotic",
+     "kind": "dmg",
+     "onHit": true
+    },
+    "save": "WIS",
+    "note": "WIS save or Frightened."
+   }
+  },
+  {
+   "key": "spell:staggering-smite",
+   "kind": "spell",
+   "name": "Staggering Smite",
+   "timing": "Bonus Action",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Paladin",
+   "rules": {
+    "meta": "4th-level enchantment · Bonus Action · Self · Instantaneous",
+    "text": "The target takes an extra 4d6 Psychic damage from the attack, and the target must succeed on a Wisdom saving throw or have the Stunned condition until the end of your next turn.\nUsing a Higher-Level Spell Slot. The extra damage increases by 1d6 for each spell slot level above 4."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619084",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 4,
+    "range": "Self",
+    "dice": {
+     "base": "4d6",
+     "per": "1d6",
+     "type": "Psychic",
+     "kind": "dmg",
+     "onHit": true
+    },
+    "save": "WIS",
+    "note": "WIS save or Stunned until the end of your next turn."
+   }
+  },
+  {
+   "key": "spell:shield-of-faith",
+   "kind": "spell",
+   "name": "Shield of Faith",
+   "timing": "Bonus Action",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Paladin",
+   "rules": {
+    "meta": "1st-level abjuration · Bonus Action · 60 ft · Concentration, 10 Minute",
+    "text": "A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619020",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "60 ft",
+    "conc": true,
+    "note": "+2 AC to one creature."
+   }
+  },
+  {
+   "key": "spell:find-greater-steed",
+   "kind": "spell",
+   "name": "Find Greater Steed",
+   "timing": "Other",
+   "intent": [
+    "Move",
+    "Utility"
+   ],
+   "planner": {},
+   "src": "Paladin",
+   "rules": {
+    "meta": "4th-level conjuration · 10 Minutes · 30 ft · Instantaneous",
+    "text": "You summon a spirit that assumes the form of a loyal, majestic mount. Appearing in an unoccupied space within range, the spirit takes on a form you choose: a griffon, a pegasus, a peryton, a dire wolf, a rhinoceros, or a saber-toothed tiger. The creature has the statistics provided in the Monster Manual for the chosen form, though it is a celestial, a fey, or a fiend (your choice) instead of its normal creature type. Additionally, if it has an Intelligence score of 5 or lower, its Intelligence becomes 6, and it gains the ability to understand one language of your choice that you speak.\nYou control the mount in combat. While the mount is within 1 mile of you, you can communicate with it telepathically. While mounted on it, you can make any spell you cast that targets only you also target the mount.\nThe mount disappears temporarily when it drops to 0 hit points or when you dismiss it as an action. Casting this spell again re-summons the bonded mount, with all its hit points restored and any conditions removed.\nYou can’t have more than one mount bonded by this spell or find steed at the same time. As an action, you can release a mount from its bond, causing it to disappear permanently.\nWhenever the mount disappears, it leaves behind any objects it was wearing or carrying."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:14871",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 4,
+    "range": "30 ft"
+   }
+  },
+  {
+   "key": "spell:aura-of-purity",
+   "kind": "spell",
+   "name": "Aura of Purity",
+   "timing": "Action",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Paladin",
+   "rules": {
+    "meta": "4th-level abjuration · Action · Self (30 ft Emanation) · Concentration, 10 Minute",
+    "text": "An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Resistance to Poison damage and Advantage on saving throws to avoid or end effects that include the Blinded, Charmed, Deafened, Frightened, Paralyzed, Poisoned, or Stunned condition."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618888",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 4,
+    "range": "Self (30 ft Emanation)",
+    "conc": true,
+    "note": "Allies in 30 ft resist Poison and have advantage on saves against most conditions."
+   }
+  },
+  {
+   "key": "spell:searing-orb",
+   "kind": "spell",
+   "name": "Searing Orb",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Debuff"
+   ],
+   "planner": {},
+   "src": "Paladin",
+   "rules": {
+    "meta": "2nd-level evocation · Action · 60 ft (10 ft Sphere) · Instantaneous",
+    "text": "You create and hurl a pulsing orb of energy at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 3d4 Radiant damage. Hit or miss, the orb then explodes in a flash of light. The target and each creature within 10 feet of it make a Constitution saving throw. On a failed save, a creature has the Blinded condition until the end of its next turn.\nUsing a Higher-Level Spell Slot. The damage increases by 1d4 for each spell slot level above 2."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:3294072",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 2,
+    "range": "60 ft (10 ft Sphere)",
+    "dice": {
+     "base": "3d4",
+     "per": "1d4",
+     "type": "Radiant",
+     "kind": "dmg",
+     "onHit": true
+    },
+    "save": "CON",
+    "attack": true,
+    "note": "Then everyone within 10 ft of the target makes a CON save or is Blinded until the end of its next turn."
+   }
+  },
+  {
    "key": "spell:find-steed",
    "kind": "spell",
    "name": "Find Steed",
@@ -680,8 +760,237 @@
    "spell": {
     "lvl": 2,
     "range": "30 ft",
+    "alwaysPrepared": true,
     "note": "Free once per long rest (Faithful Steed). Your steed is Braegor, a pegasus in plate barding (AC 18). Cast at 4th for a flying steed.",
     "free": "steed"
+   }
+  },
+  {
+   "key": "spell:command",
+   "kind": "spell",
+   "name": "Command",
+   "timing": "Action",
+   "intent": [
+    "Control"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "1st-level enchantment · Action · 60 ft · Instantaneous",
+    "text": "You speak a one-word command to a creature you can see within range. The target must succeed on a Wisdom saving throw or follow the command on its next turn. Choose the command from these options:\nApproach. The target moves toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you.\nDrop. The target drops whatever it is holding and then ends its turn.\nFlee. The target spends its turn moving away from you by the fastest available means.\nGrovel. The target has the Prone condition and then ends its turn.\nHalt. On its turn, the target doesn’t move and takes no action or Bonus Action.\nUsing a Higher-Level Spell Slot. You can affect one additional creature for each spell slot level above 1."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618985",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "60 ft",
+    "save": "WIS",
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:compelled-duel",
+   "kind": "spell",
+   "name": "Compelled Duel",
+   "timing": "Bonus Action",
+   "intent": [
+    "Control",
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "1st-level enchantment · Bonus Action · 30 ft · Concentration, 1 Minute",
+    "text": "You try to compel a creature into a duel. One creature that you can see within range makes a Wisdom saving throw. On a failed save, the target has Disadvantage on attack rolls against creatures other than you, and it can’t willingly move to a space that is more than 30 feet away from you.\nThe spell ends if you make an attack roll against a creature other than the target, if you cast a spell on an enemy other than the target, if an ally of yours damages the target, or if you end your turn more than 30 feet away from the target."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618990",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 1,
+    "range": "30 ft",
+    "conc": true,
+    "save": "WIS",
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:warding-bond",
+   "kind": "spell",
+   "name": "Warding Bond",
+   "timing": "Action",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "2nd-level abjuration · Action · Touch · 1 Hour",
+    "text": "You touch another creature that is willing and create a mystic connection between you and the target until the spell ends. While the target is within 60 feet of you, it gains a +1 bonus to AC and saving throws, and it has Resistance to all damage. Also, each time it takes damage, you take the same amount of damage.\nThe spell ends if you drop to 0 Hit Points or if you and the target become separated by more than 60 feet. It also ends if the spell is cast again on either of the connected creatures."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619203",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 2,
+    "range": "Touch",
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:zone-of-truth",
+   "kind": "spell",
+   "name": "Zone of Truth",
+   "timing": "Action",
+   "intent": [
+    "Reveal",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "2nd-level enchantment · Action · 60 ft (15 ft Sphere) · 10 Minute",
+    "text": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell’s area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can’t speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save.\nAn affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619221",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 2,
+    "range": "60 ft (15 ft Sphere)",
+    "save": "CHA",
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:aura-of-vitality",
+   "kind": "spell",
+   "name": "Aura of Vitality",
+   "timing": "Action",
+   "intent": [
+    "Heal"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "3rd-level abjuration · Action · Self (30 ft Emanation) · Concentration, 1 Minute",
+    "text": "An aura radiates from you in a 30-foot Emanation for the duration. When you create the aura and at the start of each of your turns while it persists, you can restore 2d6 Hit Points to one creature in it."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618891",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 3,
+    "range": "Self (30 ft Emanation)",
+    "conc": true,
+    "dice": {
+     "base": "2d6",
+     "kind": "heal"
+    },
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:spirit-guardians",
+   "kind": "spell",
+   "name": "Spirit Guardians",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "3rd-level conjuration · Action · Self (15 ft Emanation) · Concentration, 10 Minute",
+    "text": "Protective spirits flit around you in a 15-foot Emanation for the duration. If you are good or neutral, their spectral form appears angelic or fey (your choice). If you are evil, they appear fiendish.\nWhen you cast this spell, you can designate creatures to be unaffected by it. Any other creature’s Speed is halved in the Emanation, and whenever the Emanation enters a creature’s space and whenever a creature enters the Emanation or ends its turn there, the creature must make a Wisdom saving throw. On a failed save, the creature takes 3d8 Radiant damage (if you are good or neutral) or 3d8 Necrotic damage (if you are evil). On a successful save, the creature takes half as much damage. A creature makes this save only once per turn.\nUsing a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 3."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619078",
+   "overridden": [
+    "src"
+   ],
+   "spell": {
+    "lvl": 3,
+    "range": "Self (15 ft Emanation)",
+    "conc": true,
+    "dice": {
+     "base": "3d8",
+     "per": "1d8",
+     "type": "Radiant",
+     "kind": "dmg"
+    },
+    "save": "WIS",
+    "alwaysPrepared": true
+   }
+  },
+  {
+   "key": "spell:banishment",
+   "kind": "spell",
+   "name": "Banishment",
+   "timing": "Action",
+   "intent": [
+    "Control"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "4th-level abjuration · Action · 30 ft · Concentration, 1 Minute",
+    "text": "One creature that you can see within range must succeed on a Charisma saving throw or be transported to a harmless demiplane for the duration. While there, the target has the Incapacitated condition. When the spell ends, the target reappears in the space it left or in the nearest unoccupied space if that space is occupied.\nIf the target is an Aberration, a Celestial, an Elemental, a Fey, or a Fiend, the target doesn’t return if the spell lasts for 1 minute. The target is instead transported to a random location on a plane (DM’s choice) associated with its creature type.\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 4."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2618906",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 4,
+    "range": "30 ft",
+    "conc": true,
+    "save": "CHA",
+    "alwaysPrepared": true,
+    "note": "Incapacitates the target in a demiplane while you concentrate."
+   }
+  },
+  {
+   "key": "spell:guardian-of-faith",
+   "kind": "spell",
+   "name": "Guardian of Faith",
+   "timing": "Action",
+   "intent": [
+    "Damage",
+    "Control"
+   ],
+   "planner": {},
+   "src": "Oath",
+   "rules": {
+    "meta": "4th-level conjuration · Action · 30 ft · 8 Hour",
+    "text": "A Large spectral guardian appears and hovers for the duration in an unoccupied space that you can see within range. The guardian occupies that space and is invulnerable, and it appears in a form appropriate for your deity or pantheon.\nAny enemy that moves to a space within 10 feet of the guardian for the first time on a turn or starts its turn there makes a Dexterity saving throw, taking 20 Radiant damage on a failed save or half as much damage on a successful one. The guardian vanishes when it has dealt a total of 60 damage."
+   },
+   "legacy": false,
+   "ddbKey": "1118725998:2619135",
+   "overridden": [
+    "src",
+    "spell"
+   ],
+   "spell": {
+    "lvl": 4,
+    "range": "30 ft",
+    "save": "DEX",
+    "alwaysPrepared": true,
+    "note": "Enemies moving within 10 ft make a DEX save or take 20 Radiant (half on a save); it vanishes after dealing 60."
    }
   },
   {
@@ -732,108 +1041,6 @@
     "lvl": 1,
     "range": "Touch",
     "conc": true
-   }
-  },
-  {
-   "key": "spell:compelled-duel",
-   "kind": "spell",
-   "name": "Compelled Duel",
-   "timing": "Bonus Action",
-   "intent": [
-    "Control",
-    "Protect"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "1st-level enchantment · Bonus Action · 30 ft · Concentration, 1 Minute",
-    "text": "You try to compel a creature into a duel. One creature that you can see within range makes a Wisdom saving throw. On a failed save, the target has Disadvantage on attack rolls against creatures other than you, and it can’t willingly move to a space that is more than 30 feet away from you.\nThe spell ends if you make an attack roll against a creature other than the target, if you cast a spell on an enemy other than the target, if an ally of yours damages the target, or if you end your turn more than 30 feet away from the target."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2618990",
-   "overridden": [
-    "src"
-   ],
-   "spell": {
-    "lvl": 1,
-    "range": "30 ft",
-    "conc": true,
-    "save": "WIS"
-   }
-  },
-  {
-   "key": "spell:zone-of-truth",
-   "kind": "spell",
-   "name": "Zone of Truth",
-   "timing": "Action",
-   "intent": [
-    "Reveal",
-    "Control"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "2nd-level enchantment · Action · 60 ft (15 ft Sphere) · 10 Minute",
-    "text": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell’s area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can’t speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save.\nAn affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2619221",
-   "overridden": [
-    "src"
-   ],
-   "spell": {
-    "lvl": 2,
-    "range": "60 ft (15 ft Sphere)",
-    "save": "CHA"
-   }
-  },
-  {
-   "key": "spell:warding-bond",
-   "kind": "spell",
-   "name": "Warding Bond",
-   "timing": "Action",
-   "intent": [
-    "Protect"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "2nd-level abjuration · Action · Touch · 1 Hour",
-    "text": "You touch another creature that is willing and create a mystic connection between you and the target until the spell ends. While the target is within 60 feet of you, it gains a +1 bonus to AC and saving throws, and it has Resistance to all damage. Also, each time it takes damage, you take the same amount of damage.\nThe spell ends if you drop to 0 Hit Points or if you and the target become separated by more than 60 feet. It also ends if the spell is cast again on either of the connected creatures."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2619203",
-   "overridden": [
-    "src"
-   ],
-   "spell": {
-    "lvl": 2,
-    "range": "Touch"
-   }
-  },
-  {
-   "key": "spell:command",
-   "kind": "spell",
-   "name": "Command",
-   "timing": "Action",
-   "intent": [
-    "Control"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "1st-level enchantment · Action · 60 ft · Instantaneous",
-    "text": "You speak a one-word command to a creature you can see within range. The target must succeed on a Wisdom saving throw or follow the command on its next turn. Choose the command from these options:\nApproach. The target moves toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you.\nDrop. The target drops whatever it is holding and then ends its turn.\nFlee. The target spends its turn moving away from you by the fastest available means.\nGrovel. The target has the Prone condition and then ends its turn.\nHalt. On its turn, the target doesn’t move and takes no action or Bonus Action.\nUsing a Higher-Level Spell Slot. You can affect one additional creature for each spell slot level above 1."
-   },
-   "legacy": false,
-   "ddbKey": "1118725998:2618985",
-   "overridden": [
-    "src"
-   ],
-   "spell": {
-    "lvl": 1,
-    "range": "60 ft",
-    "save": "WIS"
    }
   },
   {
@@ -924,7 +1131,10 @@
     "Damage",
     "Buff"
    ],
-   "planner": {},
+   "planner": {
+    "grantsAdv": true,
+    "advNote": "Next attack against the target has Advantage"
+   },
    "src": "Blessed by Paladine",
    "rules": {
     "meta": "1st-level evocation · Action · 120 ft · 1 Round",
@@ -1047,7 +1257,7 @@
     "dice": {
      "base": "2d4",
      "per": "2d4",
-     "mod": "CHA",
+     "mod": "INT",
      "kind": "heal"
     },
     "note": "Free once per long rest (Magic Initiate).",
@@ -1075,6 +1285,29 @@
    ],
    "action": {
     "desc": "Oath of the Crown. When a creature within 5 ft of you takes damage, you take it instead. Your note: you have resistance to that damage."
+   }
+  },
+  {
+   "key": "feat:unyielding-spirit",
+   "kind": "feature",
+   "name": "Unyielding Spirit",
+   "timing": "Passive",
+   "intent": [
+    "Protect"
+   ],
+   "planner": {},
+   "src": "Level 15",
+   "rules": {
+    "meta": "",
+    "text": "Starting at 15th level, you have advantage on saving throws to avoid becoming paralyzed or stunned."
+   },
+   "legacy": false,
+   "ddbKey": "class-feature:10292706",
+   "overridden": [
+    "feature"
+   ],
+   "feature": {
+    "desc": "Advantage on saving throws to avoid being Paralyzed or Stunned."
    }
   },
   {
@@ -1677,251 +1910,6 @@
    }
   },
   {
-   "key": "spell:shield-of-faith",
-   "kind": "spell",
-   "name": "Shield of Faith",
-   "timing": "Bonus Action",
-   "intent": [
-    "Protect"
-   ],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "",
-    "text": "+2 AC to one creature."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "60 ft",
-    "conc": true,
-    "note": "+2 AC to one creature."
-   }
-  },
-  {
-   "key": "spell:wrathful-smite",
-   "kind": "spell",
-   "name": "Wrathful Smite",
-   "timing": "Bonus Action",
-   "intent": [
-    "Damage",
-    "Control"
-   ],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "",
-    "text": "WIS save or Frightened."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 1,
-    "range": "Self",
-    "save": "WIS",
-    "dice": {
-     "base": "1d6",
-     "per": "1d6",
-     "type": "Necrotic",
-     "kind": "dmg",
-     "onHit": true
-    },
-    "note": "WIS save or Frightened."
-   }
-  },
-  {
-   "key": "spell:searing-orb",
-   "kind": "spell",
-   "name": "Searing Orb",
-   "timing": "Action",
-   "intent": [
-    "Damage",
-    "Debuff"
-   ],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "",
-    "text": "Then everyone within 10 ft of the target makes a CON save or is Blinded until the end of its next turn."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 2,
-    "range": "60 ft",
-    "save": "CON",
-    "attack": true,
-    "dice": {
-     "base": "3d4",
-     "per": "1d4",
-     "type": "Radiant",
-     "kind": "dmg",
-     "onHit": true
-    },
-    "note": "Then everyone within 10 ft of the target makes a CON save or is Blinded until the end of its next turn."
-   }
-  },
-  {
-   "key": "spell:aura-of-vitality",
-   "kind": "spell",
-   "name": "Aura of Vitality",
-   "timing": "Action",
-   "intent": [
-    "Heal"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 3,
-    "range": "Self",
-    "conc": true,
-    "dice": {
-     "base": "2d6",
-     "kind": "heal"
-    }
-   }
-  },
-  {
-   "key": "spell:aura-of-purity",
-   "kind": "spell",
-   "name": "Aura of Purity",
-   "timing": "Action",
-   "intent": [
-    "Protect"
-   ],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "",
-    "text": "Allies in 30 ft resist Poison and have advantage on saves against most conditions."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 4,
-    "range": "Self",
-    "conc": true,
-    "note": "Allies in 30 ft resist Poison and have advantage on saves against most conditions."
-   }
-  },
-  {
-   "key": "spell:banishment",
-   "kind": "spell",
-   "name": "Banishment",
-   "timing": "Action",
-   "intent": [
-    "Control"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "",
-    "text": "Incapacitates the target in a demiplane while you concentrate."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 4,
-    "range": "30 ft",
-    "conc": true,
-    "save": "CHA",
-    "note": "Incapacitates the target in a demiplane while you concentrate."
-   }
-  },
-  {
-   "key": "spell:find-greater-steed",
-   "kind": "spell",
-   "name": "Find Greater Steed",
-   "timing": "Other",
-   "intent": [
-    "Move",
-    "Utility"
-   ],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "",
-    "text": ""
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 4,
-    "range": "30 ft"
-   }
-  },
-  {
-   "key": "spell:guardian-of-faith",
-   "kind": "spell",
-   "name": "Guardian of Faith",
-   "timing": "Action",
-   "intent": [
-    "Damage",
-    "Control"
-   ],
-   "planner": {},
-   "src": "Oath",
-   "rules": {
-    "meta": "",
-    "text": "Enemies moving within 10 ft make a DEX save or take 20 Radiant (half on a save); it vanishes after dealing 60."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 4,
-    "range": "30 ft",
-    "save": "DEX",
-    "note": "Enemies moving within 10 ft make a DEX save or take 20 Radiant (half on a save); it vanishes after dealing 60."
-   }
-  },
-  {
-   "key": "spell:staggering-smite",
-   "kind": "spell",
-   "name": "Staggering Smite",
-   "timing": "Bonus Action",
-   "intent": [
-    "Damage",
-    "Control"
-   ],
-   "planner": {},
-   "src": "Paladin",
-   "rules": {
-    "meta": "",
-    "text": "WIS save or Stunned until the end of your next turn."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "spell": {
-    "lvl": 4,
-    "range": "Self",
-    "save": "WIS",
-    "dice": {
-     "base": "4d6",
-     "per": "1d6",
-     "type": "Psychic",
-     "kind": "dmg",
-     "onHit": true
-    },
-    "note": "WIS save or Stunned until the end of your next turn."
-   }
-  },
-  {
    "key": "act:champion-challenge",
    "kind": "action",
    "name": "Champion Challenge",
@@ -2240,27 +2228,6 @@
    "action": {
     "desc": "Inspiring Leader. When you finish a short or long rest, up to six allies within 30 ft (you can include yourself) gain 18 temporary HP."
    }
-  },
-  {
-   "key": "feat:unyielding-spirit",
-   "kind": "feature",
-   "name": "Unyielding Spirit",
-   "timing": "Passive",
-   "intent": [
-    "Protect"
-   ],
-   "planner": {},
-   "src": "Oath of the Crown 15",
-   "rules": {
-    "meta": "",
-    "text": "Advantage on saving throws to avoid being Paralyzed or Stunned."
-   },
-   "legacy": false,
-   "ddbKey": null,
-   "overridden": [],
-   "feature": {
-    "desc": "Advantage on saving throws to avoid being Paralyzed or Stunned."
-   }
   }
  ],
  "features": [
@@ -2283,6 +2250,12 @@
    "desc": "When a creature within 5 ft. of you takes damage, you can use your reaction to take the damage yourself instead. This damage to you can’t be reduced or prevented in any way."
   },
   {
+   "name": "Unyielding Spirit",
+   "kind": "class",
+   "src": "Level 15",
+   "desc": "You have advantage on saving throws to avoid becoming paralyzed or stunned."
+  },
+  {
    "name": "Core Paladin Traits",
    "kind": "class",
    "src": "Level 1",
@@ -2292,7 +2265,7 @@
    "name": "Lay On Hands",
    "kind": "class",
    "src": "Level 1",
-   "desc": "You have a pool of healing power that replenishes when you finish a Long Rest. With that pool, you can restore a total of {{5*classlevel}} HP.\nAs a Bonus Action, you can touch a creature (which could be yourself) and restore a number HP to that creature, up to the maximum amount remaining in the pool.\nYou can also expend 5 HP from the pool of healing to remove the Poisoned condition from the creature; those points don’t also restore HP to the creature."
+   "desc": "You have a pool of healing power that replenishes when you finish a Long Rest. With that pool, you can restore a total of {{5*classlevel}} HP.\nAs a Bonus Action, you can touch a creature (which could be yourself) and restore a number of HP to that creature, up to the maximum amount remaining in the pool.\nYou can also expend 5 HP from the pool of healing to remove the Poisoned condition from the creature; those points don’t also restore HP to the creature."
   },
   {
    "name": "Spellcasting",

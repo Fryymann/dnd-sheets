@@ -127,3 +127,14 @@ test("magic armor whose +N is an armor-class bonus is not flagged; the Dragonlan
   assert.ok(!flagged.some((f) => f.includes("Plate, +1")), flagged.join("; "));
   assert.ok(flagged.some((f) => f.includes("Dragonlance")), flagged.join("; "));
 });
+
+test("Bob (Fighter 2 / Artificer 3) parses: multiclass levels, the artificer's slots, prototype-checked scores", () => {
+  const b = parseExport(load("bob-2026-11-08"));
+  assert.deepEqual(b.ddb.classes.map((k) => [k.name, k.level, k.subclass]), [["Fighter", 2, null], ["Artificer", 3, "Cartographer"]]);
+  assert.equal(b.ddb.identity.level, 5);
+  assert.equal(b.ddb.prof, 3);
+  assert.deepEqual(b.ddb.slots, [3]);
+  assert.equal(b.ddb.hp.max, 45);
+  assert.deepEqual(b.ddb.abilities, { STR: 16, DEX: 13, CON: 13, INT: 18, WIS: 11, CHA: 10 });
+  assert.deepEqual(b.ddb.hp.dice, [{ die: 10, n: 2 }, { die: 8, n: 3 }]);
+});

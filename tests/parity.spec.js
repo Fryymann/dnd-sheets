@@ -23,7 +23,9 @@ async function numbers(page, slug, sheetData) {
   await page.locator('[data-act="tab"][data-tab="actions"]').click();
   out.attacks = await text(".panel table.grid");
   await page.locator('[data-act="tab"][data-tab="spells"]').click();
-  out.spellcasting = (await text(".panel")).split("\n").filter((l) => /DC|attack|slot/i.test(l)).slice(0, 6).join("\n");
+  // Every line of the Spells tab (attack/DC header, each spell's time, range, hit/DC, notes), sorted so spell
+  // order doesn't matter.
+  out.spellcasting = (await text(".panel")).split("\n").map((l) => l.trim()).filter(Boolean).sort().join("\n");
   return out;
 }
 
@@ -35,9 +37,31 @@ for (const slug of ["toki", "bob"]) {
     const b = await numbers(await browser.newPage(), slug, reference);
     const allow = existsSync(`tests/fixtures/${slug}/parity-allow.json`) ? json(`tests/fixtures/${slug}/parity-allow.json`) : {};
     // Each allowed difference removes one documented token from both sides; everything else must match.
-    const norm = (k, v) => (allow[k] || []).reduce((t, x) => t.split(x.remove).join(""), v);
-    const diffs = Object.keys(a).filter((k) => norm(k, a[k]) !== norm(k, b[k]));
-    const report = diffs.map((k) => `--- ${k}\nnew:       ${a[k].replace(/\n/g, " | ")}\nprototype: ${b[k].replace(/\n/g, " | ")}`).join("\n");
+    //   {remove: "text"}      drop this text on both sides
+    //   {pattern: "regex"}    drop matches on both sides
+    //   {newLines: [[...]]}   drop lines on the new side that contain all of these strings and aren't on the prototype side
+    const norm = (k, v, other) => (allow[k] || []).reduce((t, x) => {
+      if (x.remove) return t.split(x.remove).join("");
+      if (x.pattern) return t.replace(new RegExp(x.pattern, "g"), "");
+      if (x.newLines && other !== undefined) {
+        // Counted, not a set: a new line can be word-for-word the same as an existing one (Haste and Mage Hand).
+        const left = {};
+        other.split("\n").forEach((l) => { left[l] = (left[l] || 0) + 1; });
+        return t.split("\n").filter((l) => {
+          if (left[l] > 0) { left[l]--; return true; }
+          return !x.newLines.some((parts) => parts.every((p) => l.includes(p)));
+        }).join("\n");
+      }
+      return t;
+    }, v);
+    const sorted = (t) => (t.includes("\n") ? t.split("\n").sort().join("\n") : t);
+    const diffs = Object.keys(a).filter((k) => sorted(norm(k, norm(k, a[k], b[k]))) !== sorted(norm(k, b[k])));
+    const counts = (t) => t.split("\n").reduce((m, l) => ((m[l] = (m[l] || 0) + 1), m), {});
+    const report = diffs.map((k) => {
+      const ca = counts(norm(k, norm(k, a[k], b[k]))), cb = counts(norm(k, b[k]));
+      const lines = [...new Set([...Object.keys(ca), ...Object.keys(cb)])].filter((l) => ca[l] !== cb[l]).map((l) => `  ${JSON.stringify(l)}: new ${ca[l] || 0}, prototype ${cb[l] || 0}`);
+      return `--- ${k} (after allowed differences)\n${lines.join("\n")}`;
+    }).join("\n");
     expect(diffs, report).toEqual([]);
   });
 }

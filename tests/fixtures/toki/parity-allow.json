@@ -4,5 +4,11 @@
       "remove": "Stowed",
       "why": "Equipped state comes from DDB (Crownguard and the handaxe are unequipped there) and the sheet's Equip toggle; the prototype's hand-made inventory didn't track it. Numbers are still compared."
     }
+  ],
+  "spellcasting": [
+    {
+      "pattern": "[ ]?[(][0-9]+ ft[A-Za-z ]*[)]",
+      "why": "Ranges from DDB include the area, e.g. \"60 ft (20 ft Cube)\"; the prototype wrote \"60 ft\". Hit and DC are still compared."
+    }
   ]
 }
