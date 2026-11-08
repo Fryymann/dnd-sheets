@@ -71,7 +71,7 @@ as well as his own characters.
 - **Check the date inside an export file.** Toki's row had an Aug 13 export, not the Nov 5 one the handoff named.
 - **Exports can arrive in unexpected places.** The Nov 8 exports were saved over `characters/*.json`. They were moved
   to `tests/fixtures/ddb/` and the configs restored from git.
-- **This machine's tool layer turns ` ` and doubled backslashes into real characters** in heredocs and some
+- **This machine's tool layer turns `backslash-u escapes (U+2028)` and doubled backslashes into real characters** in heredocs and some
   writes. Use the Edit tool or build the characters from char codes (`scriptJson` in `scripts/build.mjs`).
 - **Serve test pages as `text/html; charset=utf-8`.** Without it the browser decodes UTF-8 as Windows-1252, and ▸
   becomes "â–¸". That cost an hour of parity debugging.
