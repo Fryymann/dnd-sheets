@@ -49,6 +49,35 @@ export function priorHashes({ rowsByDb, decisions }) {
   return out;
 }
 
+/**
+ * Ian's answers with names, for the import report (spec 4.7): what was linked to which row, which pairs were kept
+ * separate, the accepted, declined (also those a link implies) and superseded hashes, the character answers and
+ * the review values. Reads only its inputs.
+ */
+export function describeDecisions({ decisions, parsed, rowsByDb, linkHashes: linked = {}, priorHashes: prior = {} }) {
+  const d = decisions || {};
+  const defs = new Map(Object.values(parsed.definitions).flat().map((x) => [x.ddbKey, x.name]));
+  const rows = Object.values(rowsByDb || {}).flat();
+  const rowOfKey = (k) => rows.find((r) => (r.keys || []).includes(k)) || null;
+  const nameOf = (k) => defs.get(k) || (rowOfKey(k) ? rowOfKey(k).name : k);
+  const accepted = new Set((d.acceptChanged || []).map((x) => x.ddbKey));
+  return {
+    links: Object.entries(d.link || {}).map(([ddbKey, pageId]) => {
+      const row = rows.find((r) => bare(r.pageId) === bare(pageId));
+      return { ddbKey, name: nameOf(ddbKey), pageId, rowName: row ? row.name : null };
+    }),
+    separate: (d.separate || []).map((x) => ({ ddbKey: x.ddbKey, name: nameOf(x.ddbKey), otherKey: x.otherKey, otherName: nameOf(x.otherKey) })),
+    accepted: (d.acceptChanged || []).map((x) => ({ ddbKey: x.ddbKey, name: nameOf(x.ddbKey), hash: x.hash })),
+    declined: [
+      ...(d.declineChanged || []).map((x) => ({ ddbKey: x.ddbKey, name: nameOf(x.ddbKey), hash: x.hash, byLink: false })),
+      ...Object.entries(linked).filter(([k, h]) => !accepted.has(k) && h && h.export !== h.row).map(([k, h]) => ({ ddbKey: k, name: nameOf(k), hash: h.export, byLink: true })),
+    ],
+    superseded: Object.entries(prior).map(([k, hash]) => ({ ddbKey: k, name: nameOf(k), hash })),
+    character: (d.character || []).map((a) => ({ kind: a.kind, key: a.key, answer: a.answer, reason: a.reason })),
+    review: Object.entries(d.review || {}).map(([k, value]) => ({ ddbKey: k, name: nameOf(k), value })),
+  };
+}
+
 const sameRow = (a, b) => a.kind === b.kind && (a.hash ?? null) === (b.hash ?? null) && (a.otherKey ?? null) === (b.otherKey ?? null);
 const canon = (v) => JSON.stringify(v ?? null, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
 const sameChar = (a, b) => canon(["kind", "key", "answer", "reason"].map((f) => a[f])) === canon(["kind", "key", "answer", "reason"].map((f) => b[f]));

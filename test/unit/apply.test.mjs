@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { applySync } from "../../src/sync/apply.mjs";
 import { loadPlan } from "../../src/sync/load.mjs";
+import { formatImportReport } from "../../src/import/report.mjs";
 import { importCharacter } from "../../src/import/import.mjs";
 import { parseExport } from "../../src/ddb/parse-export.mjs";
 import { hashOf } from "../../src/import/rows.mjs";
@@ -127,7 +128,12 @@ test("cycle: Dyp links Toki's Weapon Mastery and accepts its change; then neithe
   assert.ok(changed, "the link shows the definition change");
   decisions.acceptChanged = [{ ddbKey: wm.ddbKey, hash: changed.hash }];
   decisions.declineChanged = second.rows.changed.filter((c) => c !== changed).map((c) => ({ ddbKey: c.ddbKey, hash: c.hash }));
-  await applySync(n, { slug: "dyp", config: dyp, envelope: dypEnvelope(), ids, decisions, now });
+  const done = await applySync(n, { slug: "dyp", config: dyp, envelope: dypEnvelope(), ids, decisions, now });
+  assert.deepEqual(done.decided.links.map((x) => [x.name, x.pageId]), [["Weapon Mastery", wm.candidate.pageId]]);
+  assert.deepEqual(done.decided.superseded.map((x) => x.ddbKey), [wm.ddbKey]);
+  const text = formatImportReport({ slug: "dyp", file: "dyp.json", envelope: dypEnvelope(), r: done.report, now, plan: done.plan, decisions, decided: done.decided, recorded: done.recorded, characterName: "Dyp Schitt" });
+  assert.match(text, /Weapon Mastery \(`[^`]+`\) -> "Weapon Mastery"/);
+  assert.match(text, /superseded: Weapon Mastery/);
 
   for (const [env, config] of [[envelope(), character], [dypEnvelope(), dyp]]) {
     const plan = await planOf(env, config);
