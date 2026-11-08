@@ -103,9 +103,16 @@ export function compileEntries(build, rows) {
   // ---- overrides ----
   const warnings = [];
   const byKey = new Map(entries.map((e) => [e.key, e]));
+  // A locked feature isn't an entry yet, but an override on it is kept: it applies once the feature unlocks.
+  // Its kind (so its prefix) depends on timing, so allow both.
+  const lockedKeys = new Set();
+  for (const l of ddb.lockedFeatures || []) {
+    const r = row(l.key);
+    if (r) for (const p of ["feat", "act"]) lockedKeys.add(entryKey(p, r.name));
+  }
   for (const [k, o] of Object.entries(custom.overrides || {})) {
     const e = byKey.get(k);
-    if (!e) { warnings.push({ code: "orphaned-override", key: k, message: `Override for ${k}, which this character no longer has.` }); continue; }
+    if (!e) { if (lockedKeys.has(k)) continue; warnings.push({ code: "orphaned-override", key: k, message: `Override for ${k}, which this character no longer has.` }); continue; }
     e.overridden = applyOverride(e, o);
     if (o.key && o.key !== k) { byKey.delete(k); e.key = o.key; byKey.set(o.key, e); }
   }

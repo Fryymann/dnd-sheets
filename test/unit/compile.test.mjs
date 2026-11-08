@@ -54,9 +54,7 @@ test("fixes set compiled values by path", () => {
 test("an override for a key that doesn't exist becomes a warning", () => {
   const c = custom(); c.overrides["spell:wish"] = { intentAdd: ["Buff"] };
   const w = run(c).warnings.filter((x) => x.code === "orphaned-override");
-  // The prototype hand-built Unyielding Spirit (Paladin 15) for a level-14 Toki; the parser now carries it as a locked
-  // feature, so its migrated override has no active entry to land on.
-  assert.deepEqual(w.map((x) => x.key).sort(), ["feat:unyielding-spirit", "spell:wish"]);
+  assert.deepEqual(w.map((x) => x.key), ["spell:wish"]);
 });
 
 test("every play step that resolved on the prototype still resolves (override keys keep prototype names)", () => {
@@ -110,4 +108,14 @@ test("two entries with one key: the hand-made one is kept and a duplicate-key wa
   assert.equal(bless.length, 1);
   assert.equal(bless[0].timing, "Bonus Action");
   assert.deepEqual(sd.warnings.filter((w) => w.code === "duplicate-key").map((w) => w.key), ["spell:bless"]);
+});
+
+test("an override on a locked feature is kept without a warning; one on an unknown key still warns; locked features are not entries", () => {
+  assert.ok(parsed.ddb.lockedFeatures.some((l) => l.key === "class-feature:10292706")); // Unyielding Spirit, Paladin 15
+  const c = custom(); c.overrides["feat:unyielding-spirit"] = { intentAdd: ["Protect"] }; c.overrides["feat:no-such-thing"] = { intentAdd: ["Buff"] };
+  const sd = run(c);
+  const w = sd.warnings.filter((x) => x.code === "orphaned-override").map((x) => x.key);
+  assert.ok(!w.includes("feat:unyielding-spirit"));
+  assert.ok(w.includes("feat:no-such-thing"));
+  assert.ok(!sd.entries.some((e) => e.key === "feat:unyielding-spirit" || e.key === "act:unyielding-spirit"));
 });
