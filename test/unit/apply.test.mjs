@@ -136,6 +136,37 @@ test("cycle: Dyp links Toki's Weapon Mastery and accepts its change; then neithe
   }
 });
 
+test("a decisions file touching a row whose Sync Decisions is unreadable is refused before the import", async () => {
+  const n = await imported();
+  await n.pages.update({ page_id: smiteRow(n).id, properties: { "Sync Decisions": { rich_text: [{ type: "text", text: { content: "{oops" } }] } } });
+  const start = n.writes().length;
+  await assert.rejects(() => apply(n, writing()), (e) => e.message.includes("Divine Smite") && e.message.includes(smiteRow(n).id) && /not a JSON list/.test(e.message));
+  assert.equal(n.writes().length, start);
+});
+
+test("a link for a key that already belongs to another row is refused, naming both rows", async () => {
+  const n = await imported();
+  const smite = smiteRow(n);
+  const other = [...n.pagesById.values()].find((p) => p.parent.data_source_id === "ds-spells" && p.id !== smite.id);
+  const key = textOf(smite, "DDB Key");
+  const start = n.writes().length;
+  await assert.rejects(() => apply(n, { decisions: { link: { [key]: other.id } } }),
+    (e) => e.message.includes(key) && e.message.includes(smite.id) && e.message.includes(other.id) && e.message.includes("Divine Smite"));
+  assert.equal(n.writes().length, start);
+  // A link to the row the key already resolves to is harmless.
+  await apply(n, { decisions: { link: { [key]: smite.id } }, dryRun: true });
+});
+
+test("refuses before any write when Notion lacks the sync properties, pointing at setup-notion", async () => {
+  for (const [ds, drop] of [["ds-features", "Sheet Support"], ["ds-spells", "DDB Aliases"], ["ds-items", "Sync Decisions"], ["ds-characters", "Locked Features"]]) {
+    const n = await imported();
+    n.dropProperty(ds, drop);
+    const start = n.writes().length;
+    await assert.rejects(() => apply(n, writing()), (e) => e.message.includes("setup-notion.mjs") && e.message.includes(drop), `${ds} ${drop}`);
+    assert.equal(n.writes().length, start);
+  }
+});
+
 test("unresolved near matches are handed to the importer, which refuses them", async () => {
   const n = await imported();
   // Rename the stored row's key so the export's Divine Smite no longer resolves by key: a same-name near match.

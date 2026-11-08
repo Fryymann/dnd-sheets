@@ -66,7 +66,10 @@ function parseList(text, page) {
   return v;
 }
 
-/** Refuses a decisions file that names keys nobody knows, before anything is written. Lists every bad entry. */
+/**
+ * Refuses a decisions file before anything is written, listing every problem: keys nobody knows, a link for a key
+ * another row already answers to, and rows the answers would be recorded on whose Sync Decisions cannot be read.
+ */
 export function validateDecisions(decisions, { parsed, rowsByDb }) {
   const d = decisions || {};
   const defs = new Set(), reviewable = new Set(), rows = new Set();
@@ -81,7 +84,33 @@ export function validateDecisions(decisions, { parsed, rowsByDb }) {
   for (const x of d.declineChanged || []) need("declineChanged", x.ddbKey);
   for (const k of Object.keys(d.review || {})) need("review (must be a Feature or Feat)", k, (y) => reviewable.has(y));
   for (const a of d.character || []) if (!CHARACTER_KINDS.includes(a.kind)) bad.push(`character kind: ${a.kind}`);
-  if (bad.length) throw new Error(["The decisions file has entries that match nothing, so nothing was written:", ...bad.map((b) => `- ${b}`)].join("\n"));
+
+  const allRows = Object.values(rowsByDb || {}).flat();
+  const holdersOf = (k) => allRows.filter((r) => (r.keys || []).includes(k));
+  const rowAt = (id) => allRows.find((r) => bare(r.pageId) === bare(id)) || null;
+  const label = (r) => `"${r.name}" (${r.pageId})`;
+
+  // A link may only add a key no other row answers to (it would otherwise resolve to two rows).
+  const taken = [];
+  for (const [k, target] of Object.entries(d.link || {})) {
+    const t = rowAt(target);
+    for (const r of holdersOf(k)) if (bare(r.pageId) !== bare(target)) taken.push(`link: ${k} already belongs to ${label(r)}, not ${t ? label(t) : target}`);
+  }
+
+  // Rows these answers are recorded on (record.mjs refuses to write over a list it cannot read).
+  const touched = new Set();
+  const viaKey = (k) => (d.link && d.link[k] ? [rowAt(d.link[k])].filter(Boolean) : holdersOf(k));
+  for (const x of [...(d.acceptChanged || []), ...(d.declineChanged || [])]) viaKey(x.ddbKey).forEach((r) => touched.add(r));
+  for (const x of d.separate || []) holdersOf(x.otherKey).forEach((r) => touched.add(r));
+  for (const target of Object.values(d.link || {})) { const r = rowAt(target); if (r) touched.add(r); }
+  const unreadable = [...touched].filter((r) => r.syncDecisionsUnreadable).map((r) => `${label(r)}: Sync Decisions is not a JSON list; fix or clear it in Notion first`);
+
+  if (!bad.length && !taken.length && !unreadable.length) return;
+  const L = [];
+  if (bad.length) L.push("The decisions file has entries that match nothing, so nothing was written:", ...bad.map((b) => `- ${b}`));
+  if (taken.length) L.push("The decisions file links keys that already belong to another row, so nothing was written:", ...taken.map((b) => `- ${b}`));
+  if (unreadable.length) L.push("Rows the decisions would be recorded on cannot be read, so nothing was written:", ...unreadable.map((b) => `- ${b}`));
+  throw new Error(L.join("\n"));
 }
 
 /**

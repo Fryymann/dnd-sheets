@@ -5,6 +5,7 @@ import { importCharacter } from "../../src/import/import.mjs";
 import { wrapClient } from "../../src/notion/client.mjs";
 import { readJson, writeJson } from "../../src/notion/pages.mjs";
 import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { hashOf } from "../../src/import/rows.mjs";
 import { fakeNotion } from "./fake-notion.mjs";
 
 const ids = {
@@ -100,7 +101,8 @@ test("Reviewed and Sheet defaults survive an update to the DDB part", async () =
     for (const s of g || []) if (s.definition.name === "Divine Smite") s.definition.description = "<p>changed</p>";
   }
   const key = smite.properties["DDB Key"].rich_text[0].plain_text;
-  const r = await importCharacter(n, { character, envelope: env, now, ids, decisions: { acceptChanged: [{ ddbKey: key, hash: "x" }] } });
+  const hash = hashOf(parseExport(env).definitions.spells.find((d) => d.ddbKey === key).raw);
+  const r = await importCharacter(n, { character, envelope: env, now, ids, decisions: { acceptChanged: [{ ddbKey: key, hash }] } });
   assert.equal(r.updated.spells, 1);
   const row = rowByName(n, ids.dataSources.spells, "Divine Smite");
   assert.equal(row.properties.Reviewed.checkbox, true);

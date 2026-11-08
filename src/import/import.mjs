@@ -33,6 +33,20 @@ async function listChildren(notion, id) {
   return out;
 }
 
+// The character row's relations: property -> [database, DDB keys].
+const MAX_RELATION = 100;
+const relationKeys = (ddb) => ({
+  Spells: ["spells", ddb.spells.map((s) => s.key)],
+  "Rules Items": ["items", [...new Set(ddb.items.map((i) => i.key))]],
+  Feats: ["feats", ddb.feats.map((f) => f.key)],
+  Features: ["features", ddb.features.map((f) => f.key)],
+  "Locked Features": ["features", (ddb.lockedFeatures || []).map((f) => f.key)],
+  "Class Rows": ["classes", ddb.classes.map((k) => k.key)],
+  "Subclass Rows": ["subclasses", ddb.classes.map((k) => k.subclassKey).filter(Boolean)],
+  "Species Row": ["species", [ddb.species.key]],
+  "Background Row": ["backgrounds", ddb.background ? [ddb.background.key] : []],
+});
+
 const codeBlock = (value) => ({ type: "code", code: { language: "json", rich_text: toRichTextChunks(JSON.stringify(value, null, 1)) } });
 const h2 = (text) => ({ type: "heading_2", heading_2: { rich_text: toRichTextChunks(text) } });
 
@@ -72,6 +86,25 @@ export async function importCharacter(notion, { character, envelope, now = new D
     loaded[db] = existing;
   }
   if (badLinks.length) throw new Error(`Link decisions name pages that are not rows of the matching database: ${badLinks.join(", ")}`);
+
+  // An accepted change is for one definition: a hash that is not this export's means the decisions file is stale.
+  const defOf = new Map(ORDER.flatMap((db) => parsed.definitions[db]).map((d) => [d.ddbKey, d]));
+  const stale = ((decisions && decisions.acceptChanged) || []).filter((a) => defOf.has(a.ddbKey) && a.hash !== hashOf(defOf.get(a.ddbKey).raw));
+  if (stale.length) {
+    throw new Error(`acceptChanged names a hash that is not this export's definition, so the decisions file is stale: `
+      + `${stale.map((a) => `${defOf.get(a.ddbKey).name} (${a.ddbKey}) is ${hashOf(defOf.get(a.ddbKey).raw)}, not ${a.hash}`).join(", ")}. Re-plan and answer again. Nothing was written.`);
+  }
+
+  // Notion takes at most 100 ids in one relation write; refuse rather than drop some. Each key is the row it
+  // resolves to now, or a new row of its own.
+  const tooBig = Object.entries(relationKeys(parsed.ddb)).map(([name, [db, keys]]) => {
+    const n = new Set(keys.map((k) => (loaded[db].get(k) ? loaded[db].get(k).id : `new:${k}`))).size;
+    return [name, n];
+  }).filter(([, n]) => n > MAX_RELATION);
+  if (tooBig.length) {
+    throw new Error(`Notion takes at most ${MAX_RELATION} ids in a relation, and this character's would have more: `
+      + `${tooBig.map(([name, n]) => `${name} ${n}`).join(", ")}. Nothing was written.`);
+  }
 
   for (const db of ORDER) {
     const dsId = ids.dataSources[db];
@@ -151,15 +184,7 @@ export async function importCharacter(notion, { character, envelope, now = new D
   const ddb = parsed.ddb;
   const ref = (db, list) => ({ relation: list.map((k) => rowId(db, k)).filter(Boolean).map((id) => ({ id })) });
   const wantRow = {
-    Spells: ref("spells", ddb.spells.map((s) => s.key)),
-    "Rules Items": ref("items", [...new Set(ddb.items.map((i) => i.key))]),
-    Feats: ref("feats", ddb.feats.map((f) => f.key)),
-    Features: ref("features", ddb.features.map((f) => f.key)),
-    "Locked Features": ref("features", (ddb.lockedFeatures || []).map((f) => f.key)),
-    "Class Rows": ref("classes", ddb.classes.map((k) => k.key)),
-    "Subclass Rows": ref("subclasses", ddb.classes.map((k) => k.subclassKey).filter(Boolean)),
-    "Species Row": ref("species", [ddb.species.key]),
-    "Background Row": ref("backgrounds", ddb.background ? [ddb.background.key] : []),
+    ...Object.fromEntries(Object.entries(relationKeys(ddb)).map(([name, [db, keys]]) => [name, ref(db, keys)])),
     Level: { number: ddb.identity.level }, HP: { number: ddb.hp.max },
     ...Object.fromEntries(Object.entries(ddb.abilities).map(([a, v]) => [a, { number: v }])),
     Class: { multi_select: ddb.classes.map((k) => ({ name: k.name })) },

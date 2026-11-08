@@ -45,11 +45,17 @@ export function fakeNotion() {
     if (failOn && n === failOn.call) { const s = failOn.status; failOn = null; throw Object.assign(new Error("HTTP " + s), { status: s, headers: {} }); }
   };
 
+  // Data source schemas: every data source has every property the scripts read, unless a test drops one.
+  const dropped = new Map(); // data source id -> Set(property name)
+  const SCHEMA = ["Name", "DDB Key", "DDB Hash", "DDB Aliases", "Sync Decisions", "Sheet Support", "Locked Features", "DnD Beyond"];
+
   const api = {
     calls,
     pagesById: pages,
     writes: () => calls.filter((c) => write(c.name)),
     failOnce(call, status) { failOn = { call, status }; n = 0; },
+    /** Test helper: make a data source lack a property (as before setup-notion.mjs added it). */
+    dropProperty(dataSourceId, name) { if (!dropped.has(dataSourceId)) dropped.set(dataSourceId, new Set()); dropped.get(dataSourceId).add(name); },
     /** Test helper: put blocks on a page directly. */
     seed(pageId, list) { addBlocks(pageId, list); },
     /** Test helper: create a page with response-shaped properties. */
@@ -83,6 +89,11 @@ export function fakeNotion() {
       },
     },
     dataSources: {
+      async retrieve({ data_source_id }) {
+        maybeFail(); rec("dataSources.retrieve", { data_source_id });
+        const gone = dropped.get(data_source_id) || new Set();
+        return { id: data_source_id, object: "data_source", properties: Object.fromEntries(SCHEMA.filter((p) => !gone.has(p)).map((p) => [p, { name: p }])) };
+      },
       async query({ data_source_id, start_cursor, page_size = 100 }) {
         maybeFail(); rec("dataSources.query", { data_source_id, start_cursor });
         const all = [...pages.values()].filter((p) => p.parent && p.parent.data_source_id === data_source_id && !p.in_trash);

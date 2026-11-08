@@ -2,6 +2,7 @@
 // the notion client it is given; scripts/sync-apply.mjs reads the files and writes the config and the report.
 import { importCharacter } from "../import/import.mjs";
 import { loadPlan, loadRows } from "./load.mjs";
+import { PLAN_DBS } from "./plan.mjs";
 import { loadDecisions, recordDecisions, linkHashes, priorHashes, validateDecisions } from "./record.mjs";
 
 const bare = (id) => String(id || "").replace(/-/g, "").toLowerCase();
@@ -13,8 +14,25 @@ export function rowPageIdsOf(rowsByDb, link = {}) {
   return out;
 }
 
+/** Refuses, before any write, when Notion lacks the properties the sync writes (scripts/setup-notion.mjs adds them). */
+export async function checkSchema(notion, ids) {
+  const want = [
+    ...PLAN_DBS.map((db) => [db, ids.dataSources[db], ["DDB Aliases", "Sync Decisions", ...(db === "features" || db === "feats" ? ["Sheet Support"] : [])]]),
+    ["characters", ids.characters, ["Locked Features"]],
+  ];
+  const missing = [];
+  for (const [db, id, props] of want) {
+    const ds = await notion.dataSources.retrieve({ data_source_id: id });
+    const have = new Set(Object.keys(ds.properties || {}));
+    const lack = props.filter((p) => !have.has(p));
+    if (lack.length) missing.push(`${db}: ${lack.join(", ")}`);
+  }
+  if (missing.length) throw new Error(`Notion is missing properties the sync writes (${missing.join("; ")}). Run node scripts/setup-notion.mjs first. Nothing was changed.`);
+}
+
 export async function applySync(notion, { slug, config, envelope, ids, decisions = null, dryRun = false, now = new Date() }) {
   const dec = decisions ? loadDecisions(decisions, slug) : null;
+  await checkSchema(notion, ids);
   const loaded = await loadPlan(notion, { ids, envelope, decisions: dec, findConfig: () => config });
   const { plan, identity, parsed, rowsByDb } = loaded;
 

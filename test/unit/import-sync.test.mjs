@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { importCharacter } from "../../src/import/import.mjs";
 import { readJson } from "../../src/notion/pages.mjs";
 import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { hashOf } from "../../src/import/rows.mjs";
 import { fakeNotion } from "./fake-notion.mjs";
 
 const ids = {
@@ -97,10 +98,33 @@ test("acceptChanged for the row's key lets the update through", async () => {
   await importCharacter(n, { character, envelope: envelope(), now, ids });
   const smite = rowByName(n, ids.dataSources.spells, "Divine Smite");
   const key = textOf(smite, "DDB Key");
-  const r = await importCharacter(n, { character, envelope: smiteChanged(), now, ids, decisions: { acceptChanged: [{ ddbKey: key, hash: "whatever" }] } });
+  const hash = hashOf(parseExport(smiteChanged()).definitions.spells.find((d) => d.ddbKey === key).raw);
+  const r = await importCharacter(n, { character, envelope: smiteChanged(), now, ids, decisions: { acceptChanged: [{ ddbKey: key, hash }] } });
   assert.equal(r.updated.spells, 1);
   assert.deepEqual(r.pendingChanged, []);
   assert.equal((await readJson(n, smite.id, { heading: "DDB definition" })).description, "<p>changed again</p>");
+});
+
+test("acceptChanged whose hash is not the export definition's (a stale decisions file) refuses before any write", async () => {
+  const n = setup();
+  await importCharacter(n, { character, envelope: envelope(), now, ids });
+  const key = textOf(rowByName(n, ids.dataSources.spells, "Divine Smite"), "DDB Key");
+  const start = n.writes().length;
+  await assert.rejects(importCharacter(n, { character, envelope: smiteChanged(), now, ids, decisions: { acceptChanged: [{ ddbKey: key, hash: "0123456789abcdef" }] } }),
+    (e) => e.message.includes("Divine Smite") && e.message.includes("0123456789abcdef") && /stale|re-plan/i.test(e.message));
+  assert.equal(n.writes().length, start);
+});
+
+test("a character relation of more than 100 ids is refused before any write, naming the relation and count", async () => {
+  const n = setup();
+  const env = envelope();
+  const one = env.character.classSpells[0].spells[0];
+  const clones = Array.from({ length: 101 }, (_, i) => ({ ...structuredClone(one), definition: { ...structuredClone(one.definition), id: 900000 + i, definitionKey: `spells|clone-${i}`, name: `Clone ${i}` } }));
+  env.character.spells.feat = [...(env.character.spells.feat || []), ...clones];
+  const want = new Set([...parseExport(env).ddb.spells.map((s) => s.key)]).size;
+  assert.ok(want > 100);
+  await assert.rejects(importCharacter(n, { character, envelope: env, now, ids }), (e) => e.message.includes("Spells") && e.message.includes(String(want)) && e.message.includes("100"));
+  assert.equal(n.writes().length, 0);
 });
 
 test("a near-match key with no link or separate decision refuses before writing, naming the definition", async () => {
