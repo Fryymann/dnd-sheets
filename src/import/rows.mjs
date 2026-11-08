@@ -1,7 +1,18 @@
 // Game-data row properties: what the importer writes, and how to compare with what Notion has.
 import { createHash } from "node:crypto";
 
-export const hashOf = (raw) => createHash("sha1").update(JSON.stringify(raw)).digest("hex").slice(0, 16);
+// Raw fields that vary by character for the same DDB key, so they must not count as "DDB changed this definition".
+// Evidence (tests/fixtures/ddb, compared across bob, toki, tythus, bjorn, dyp; 42 keys shared by 2+ characters):
+// only `prerequisites` differs, on feats|1088085227:1789209 (War Caster) between bjorn and dyp.
+export const VOLATILE_FIELDS = ["prerequisites"];
+
+export function stableDefinition(raw) {
+  const out = { ...raw };
+  for (const f of VOLATILE_FIELDS) delete out[f];
+  return out;
+}
+
+export const hashOf = (raw) => createHash("sha1").update(JSON.stringify(stableDefinition(raw))).digest("hex").slice(0, 16);
 const t = (s) => [{ type: "text", text: { content: String(s ?? "").slice(0, 2000) } }];
 const sel = (v) => ({ select: v ? { name: String(v).replace(/,/g, " ").slice(0, 100) } : null });
 const multi = (vs) => ({ multi_select: [...new Set((vs || []).filter(Boolean).map((v) => String(v).replace(/,/g, " ").slice(0, 100)))].map((name) => ({ name })) });
