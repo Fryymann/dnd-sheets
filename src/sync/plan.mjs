@@ -105,12 +105,34 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
     (row.syncDecisions || []).some((x) => (x.kind === "accepted" || x.kind === "declined") && x.hash === hash)
     || [...dec.acceptChanged, ...dec.declineChanged].some((x) => x.ddbKey === ddbKey && (x.hash == null || x.hash === hash));
 
+  // The row a key resolves to: by DDB Key or alias, or by a recorded link decision.
+  const resolveKey = (db, k) => {
+    if (!k) return null;
+    const r = index[db].get(k);
+    if (r) return r;
+    return dec.link[k] ? rowsOf(db).find((x) => bare(x.pageId) === bare(dec.link[k])) || null : null;
+  };
+  // Rows' parent keys are the parent row's primary key; the export may know that parent by an alias or a link.
+  const parentRowKey = (db, k) => { const r = resolveKey(db, k); return r ? r.keys[0] : k || null; };
+  const scopeOfDef = (def) => {
+    const p = def.props || {};
+    return { ...p, classKey: parentRowKey("classes", p.classKey), subclassKey: parentRowKey("subclasses", p.subclassKey), speciesKey: parentRowKey("species", p.speciesKey) };
+  };
+
+  // Resolve every definition first, so a row another definition of this export owns is never offered as a link.
+  const owned = {}; // db -> Set(pageId)
+  for (const db of PLAN_DBS) {
+    owned[db] = new Set();
+    for (const def of parsed.definitions[db] || []) {
+      const row = resolveKey(db, def.ddbKey);
+      if (row) { resolved.set(def.ddbKey, row); owned[db].add(row.pageId); }
+    }
+  }
+
   for (const db of PLAN_DBS) {
     for (const def of parsed.definitions[db] || []) {
-      let row = index[db].get(def.ddbKey) || null;
-      if (!row && dec.link[def.ddbKey]) row = rowsOf(db).find((r) => bare(r.pageId) === bare(dec.link[def.ddbKey])) || null;
+      const row = resolved.get(def.ddbKey) || null;
       if (row) {
-        resolved.set(def.ddbKey, row);
         const hash = hashOf(def.raw);
         if (row.hash !== hash && !answered(row, def.ddbKey, hash)) {
           const c = { db, ddbKey: def.ddbKey, name: def.name, pageId: row.pageId, fields: diffFields(row, def) };
@@ -124,7 +146,8 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
       // row's definition from another character, so a link is asked once here and any hash difference shows on the
       // next plan as a changed row.
       const n = normName(def.name);
-      const cands = separateKeys.has(def.ddbKey) ? [] : rowsOf(db).filter((r) => normName(r.name) === n && sameScope(db, def.props || {}, r)
+      const scope = scopeOfDef(def);
+      const cands = separateKeys.has(def.ddbKey) ? [] : rowsOf(db).filter((r) => !owned[db].has(r.pageId) && normName(r.name) === n && sameScope(db, scope, r)
         && !(r.syncDecisions || []).some((x) => x.kind === "separate" && x.otherKey === def.ddbKey));
       if (cands.length) {
         const best = cands.find((r) => !!r.legacy === !!def.legacy) || cands[0];
@@ -200,14 +223,16 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
   const decided = new Set(dec.character.filter((c) => c.kind === "conflict").map((c) => c.key));
   const openConflicts = conflicts.filter((c) => !decided.has(c.key));
 
-  // ---- feature-review candidates (spec 5.5, 6.6): rows created now, and this character's rows not yet reviewed ----
+  // ---- feature-review candidates (spec 5.5, 6.6): rows created now, and rows new to this character with no review
+  // status yet. A row the character already had (as a feature, locked feature or feat) was offered before. ----
   const locked = new Set((after.lockedFeatures || []).map((l) => l.key));
+  const hadBefore = new Set([...(before ? before.features || [] : []), ...(before ? before.lockedFeatures || [] : []), ...(before ? before.feats || [] : [])].map((x) => x.key));
   const review = [];
   for (const db of ["features", "feats"]) {
     for (const def of parsed.definitions[db] || []) {
       if (def.ddbKey in dec.review) continue;
       const r = resolved.get(def.ddbKey);
-      if (created.has(`${db}/${def.ddbKey}`) || (r && UNREVIEWED(r.sheetSupport))) review.push({ db, ddbKey: def.ddbKey, name: def.name, locked: locked.has(def.ddbKey) });
+      if (created.has(`${db}/${def.ddbKey}`) || (r && !hadBefore.has(def.ddbKey) && UNREVIEWED(r.sheetSupport))) review.push({ db, ddbKey: def.ddbKey, name: def.name, locked: locked.has(def.ddbKey) });
     }
   }
 

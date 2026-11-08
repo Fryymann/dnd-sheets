@@ -326,3 +326,62 @@ test("formatPlan prints the sections in the agreed order", () => {
   assert.match(text, /2026-11-08/);
   assert.match(text, /Dyp/);
 });
+
+test("a row that another definition of this export resolves to is not a near-match candidate", () => {
+  const envelope = envelopeOf(DYP);
+  const parsed = parseExport(envelope);
+  const rowsByDb = rowsFromParse(parsed);
+  const tough = parsed.definitions.feats.find((f) => f.name === "Tough");
+  const twin = { ...tough, ddbKey: "1088085227:tough-phb", name: "Tough (PHB)", raw: { ...tough.raw, id: 1 } };
+  const withTwin = { ...parsed, definitions: { ...parsed.definitions, feats: [...parsed.definitions.feats, twin] } };
+  const plan = buildPlan({ envelope, parsed: withTwin, build: { ddb: parsed.ddb, custom: emptyCustom() }, rowsByDb, identity, decisions: null });
+  assert.ok(!plan.rows.nearMatch.some((n) => n.ddbKey === twin.ddbKey), "Tough's row belongs to Tough");
+  assert.deepEqual(plan.rows.create.filter((c) => c.db === "feats").map((c) => c.ddbKey), [twin.ddbKey]);
+
+  // Without Tough in the export, its row is free and the twin near-matches it.
+  const alone = { ...parsed, definitions: { ...parsed.definitions, feats: [...parsed.definitions.feats.filter((f) => f !== tough), twin] } };
+  const plan2 = buildPlan({ envelope, parsed: alone, build: { ddb: parsed.ddb, custom: emptyCustom() }, rowsByDb, identity, decisions: null });
+  assert.deepEqual(plan2.rows.nearMatch.map((n) => [n.ddbKey, n.candidate.pageId]), [[twin.ddbKey, `page-${tough.ddbKey}`]]);
+});
+
+test("a feature's parent is compared by the parent row, also when the export knows the parent by an alias or a link", () => {
+  const envelope = envelopeOf("bjorn-2026-11-08");
+  const parsed = parseExport(envelope);
+  const wizSpell = parsed.definitions.features.find((f) => f.name === "Spellcasting");
+  const wizardKey = wizSpell.props.classKey;
+  const base = () => {
+    const rowsByDb = emptyRows();
+    rowsByDb.features.push(rowOf("features", { ...wizSpell, ddbKey: "class-feature:old-spellcasting", props: { ...wizSpell.props, classKey: "789467139:old-wizard" } }));
+    return rowsByDb;
+  };
+  const wizardRow = (keys) => ({ ...rowOf("classes", parsed.definitions.classes[0]), pageId: "page-wizard", keys });
+
+  const byAlias = base();
+  byAlias.classes.push(wizardRow(["789467139:old-wizard", wizardKey]));
+  const plan = buildPlan({ envelope, parsed, build: null, rowsByDb: byAlias, identity, decisions: null });
+  assert.deepEqual(plan.rows.nearMatch.filter((n) => n.db === "features").map((n) => [n.ddbKey, n.candidate.ddbKey]), [[wizSpell.ddbKey, "class-feature:old-spellcasting"]]);
+  assert.ok(!plan.rows.create.some((c) => c.ddbKey === wizSpell.ddbKey));
+
+  const byLink = base();
+  byLink.classes.push(wizardRow(["789467139:old-wizard"]));
+  const linked = buildPlan({ envelope, parsed, build: null, rowsByDb: byLink, identity, decisions: { link: { [wizardKey]: "page-wizard" } } });
+  assert.deepEqual(linked.rows.nearMatch.filter((n) => n.db === "features").map((n) => n.ddbKey), [wizSpell.ddbKey]);
+});
+
+test("review lists created rows and rows new to this character with no review status, not the character's old rows", () => {
+  const envelope = envelopeOf(DYP);
+  const parsed = parseExport(envelope);
+  const unreviewed = () => Object.fromEntries(DBS.map((db) => [db, parsed.definitions[db].map((d) => rowOf(db, d, { sheetSupport: "Unreviewed" }))]));
+  const build = { ddb: parseExport(envelopeOf(DYP)).ddb, custom: emptyCustom() };
+  assert.deepEqual(buildPlan({ envelope, parsed, build, rowsByDb: unreviewed(), identity, decisions: null }).review, []);
+
+  // Tough is new to this character: its existing row, Unreviewed, is a candidate; Speedy (Nothing needed) is not.
+  const before = structuredClone(build.ddb);
+  const tough = parsed.definitions.feats.find((f) => f.name === "Tough");
+  const speedy = parsed.definitions.feats.find((f) => f.name === "Speedy");
+  before.feats = before.feats.filter((f) => f.key !== tough.ddbKey && f.key !== speedy.ddbKey);
+  const rowsByDb = unreviewed();
+  rowsByDb.feats.find((r) => r.keys[0] === speedy.ddbKey).sheetSupport = "Nothing needed";
+  const plan = buildPlan({ envelope, parsed, build: { ddb: before, custom: emptyCustom() }, rowsByDb, identity, decisions: null });
+  assert.deepEqual(plan.review, [{ db: "feats", ddbKey: tough.ddbKey, name: "Tough", locked: false }]);
+});

@@ -32,3 +32,18 @@ test("normName removes apostrophes rather than splitting on them", () => {
   assert.equal(normName("Hunter’s Mark"), "hunters mark");
   assert.equal(normName("Hunters Mark"), "hunters mark");
 });
+
+test("normName keeps a trailing parenthesis that is not a source tag", () => {
+  assert.notEqual(normName("Spell Scroll (Level 3)"), normName("Spell Scroll (Level 1)"));
+  assert.notEqual(normName("Wild Shape (Beast)"), normName("Wild Shape (Elemental)"));
+  assert.notEqual(normName("Mystic Arcanum (Level 6 Spell)"), normName("Mystic Arcanum"));
+});
+
+test("normName drops source-like tags: abbreviations, years, legacy", () => {
+  assert.equal(normName("Fireball (2014)"), "fireball");
+  assert.equal(normName("Shield (PHB)"), "shield");
+  assert.equal(normName("Hex (XGtE)"), "hex");
+  assert.equal(normName("Oath of the Crown (SCAG)"), "oath of the crown");
+  assert.equal(normName("Alert (Legacy)"), "alert");
+  assert.equal(normName("Alert (legacy)"), "alert");
+});
