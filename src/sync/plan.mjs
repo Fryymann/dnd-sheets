@@ -16,16 +16,20 @@ const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && 
 const EMPTY_CUSTOM = () => ({ overrides: {}, extraEntries: [], fixes: [], modules: {}, notes: {} });
 
 // ---- name scope (spec 5.2) ----
-// A class, subclass or species feature is compared only with features of the same parent, and of the same level
-// when both levels are known: every class repeats "Ability Score Improvement" at 4, 8, 12... under one normalised
-// name, and those are different features. Every other database is compared database-wide.
+// A class, subclass or species feature is compared only with features of the same parent. The level must match too
+// (when both are known) only where the parent already has more than one row of that normalised name: every class
+// repeats "Ability Score Improvement" at 4, 8, 12... and those are different features. A parent with one row of the
+// name is still asked about at any level, so a re-release that moved a feature's level is not a silent new row.
+// Every other database is compared database-wide.
 const parentOf = (x) => x.subclassKey || x.classKey || x.speciesKey || null;
-function sameScope(db, a, b) {
+function sameScope(db, a, b, levelMatters) {
   if (db !== "features") return true;
   if (parentOf(a) !== parentOf(b)) return false;
-  return a.level == null || b.level == null || a.level === b.level;
+  return !levelMatters || a.level == null || b.level == null || a.level === b.level;
 }
 const scopeKey = (db, x) => (db === "features" ? `${parentOf(x) ?? ""}|${x.level ?? ""}` : "");
+// Raw fields that say which DDB record a definition is, not what its rules say.
+const IDENTITY_FIELDS = new Set(["id", "definitionKey", "slug", "sources", "moreDetailsUrl", "entityTypeId"]);
 
 function normDecisions(decisions, custom) {
   const d = decisions || {};
@@ -39,16 +43,20 @@ function normDecisions(decisions, custom) {
   };
 }
 
-// The fields of two raw definitions that differ (ignoring the per-character ones the hash ignores).
+// The rules fields of two raw definitions that differ (ignoring the per-character ones the hash ignores, and the
+// identity fields). identityOnly: only identity fields differ, so the rules text is unchanged.
 function diffFields(row, def) {
   if (row.raw && typeof row.raw === "object") {
     const a = stableDefinition(row.raw);
     const b = stableDefinition(def.raw);
-    return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => canon(a[k]) !== canon(b[k])).sort();
+    const all = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => canon(a[k]) !== canon(b[k])).sort();
+    const fields = all.filter((k) => !IDENTITY_FIELDS.has(k));
+    return { fields, identityOnly: !fields.length && all.length > 0 };
   }
   // The stored definition was not loaded: say what the row's properties show.
-  return [...(row.name !== def.name ? ["name"] : []), ...(!!row.legacy !== !!def.legacy ? ["isLegacy"] : [])];
+  return { fields: [...(row.name !== def.name ? ["name"] : []), ...(!!row.legacy !== !!def.legacy ? ["isLegacy"] : [])], identityOnly: false };
 }
+const ANSWER_KINDS = new Set(["accepted", "declined", "superseded"]);
 
 const lists = (d) => {
   if (!d) return Object.fromEntries(LIST_KINDS.map((k) => [k, []]));
@@ -100,9 +108,11 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
   const create = [], nearMatch = [], changed = [];
   const resolved = new Map(); // ddbKey -> existing row (by key, alias or a recorded link)
   const created = new Set();
+  const touched = new Set(); // rows this export resolves to or compares names with
   const separateKeys = new Set(dec.separate.map((s) => s.ddbKey));
+  // An accepted change records the row's earlier hash as superseded, so the character that brought it is not asked.
   const answered = (row, ddbKey, hash) =>
-    (row.syncDecisions || []).some((x) => (x.kind === "accepted" || x.kind === "declined") && x.hash === hash)
+    (row.syncDecisions || []).some((x) => ANSWER_KINDS.has(x.kind) && x.hash === hash)
     || [...dec.acceptChanged, ...dec.declineChanged].some((x) => x.ddbKey === ddbKey && (x.hash == null || x.hash === hash));
 
   // The row a key resolves to: by DDB Key or alias, or by a recorded link decision.
@@ -125,7 +135,7 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
     owned[db] = new Set();
     for (const def of parsed.definitions[db] || []) {
       const row = resolveKey(db, def.ddbKey);
-      if (row) { resolved.set(def.ddbKey, row); owned[db].add(row.pageId); }
+      if (row) { resolved.set(def.ddbKey, row); owned[db].add(row.pageId); touched.add(row); }
     }
   }
 
@@ -135,7 +145,9 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
       if (row) {
         const hash = hashOf(def.raw);
         if (row.hash !== hash && !answered(row, def.ddbKey, hash)) {
-          const c = { db, ddbKey: def.ddbKey, name: def.name, hash, pageId: row.pageId, fields: diffFields(row, def) };
+          const { fields, identityOnly } = diffFields(row, def);
+          const c = { db, ddbKey: def.ddbKey, name: def.name, hash, pageId: row.pageId, fields };
+          if (identityOnly) c.identityOnly = true;
           // Same definition, but the row was hashed under an older hash rule (scripts/rehash-rows.mjs clears these).
           if (row.raw && typeof row.raw === "object" && hashOf(row.raw) === hash) c.staleHash = true;
           changed.push(c);
@@ -147,7 +159,10 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
       // next plan as a changed row.
       const n = normName(def.name);
       const scope = scopeOfDef(def);
-      const cands = separateKeys.has(def.ddbKey) ? [] : rowsOf(db).filter((r) => !owned[db].has(r.pageId) && normName(r.name) === n && sameScope(db, scope, r)
+      const sameName = rowsOf(db).filter((r) => normName(r.name) === n && sameScope(db, scope, r, false));
+      for (const r of sameName) touched.add(r);
+      const levelMatters = sameName.length > 1;
+      const cands = separateKeys.has(def.ddbKey) ? [] : sameName.filter((r) => !owned[db].has(r.pageId) && sameScope(db, scope, r, levelMatters)
         && !(r.syncDecisions || []).some((x) => x.kind === "separate" && x.otherKey === def.ddbKey));
       if (cands.length) {
         const best = cands.find((r) => !!r.legacy === !!def.legacy) || cands[0];
@@ -236,7 +251,27 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
     }
   }
 
+  // Rows of this character (features, locked features, feats) that will still be Unreviewed after this sync's answers,
+  // so review items not offered this time (the character had them before) are not lost.
+  const stillUnreviewed = new Set();
+  for (const db of ["features", "feats"]) {
+    for (const def of parsed.definitions[db] || []) {
+      if (def.ddbKey in dec.review) continue;
+      const r = resolved.get(def.ddbKey);
+      if (created.has(`${db}/${def.ddbKey}`)) stillUnreviewed.add(`${db}/${def.ddbKey}`);
+      else if (r && UNREVIEWED(r.sheetSupport)) stillUnreviewed.add(r.pageId);
+    }
+  }
+
+  // Rows this export touches whose Sync Decisions cannot be read: their answers would be lost, so they are asked
+  // about (fixed in Notion), never treated as empty. Not suppressed by a character answer.
+  const unreadable = [...touched].filter((r) => r.syncDecisionsUnreadable).map((r) => ({ code: "unreadable-sync-decisions", key: r.keys[0] || r.pageId,
+    message: `The Sync Decisions of "${r.name}" (${r.pageId}) is not a JSON list, so its recorded answers cannot be read. Fix or clear it in Notion, then re-plan.` }));
+
   // ---- existing same-name rows (a cleanup list; nothing is merged) ----
+  const separatedOn = (a, b) => (a.syncDecisions || []).some((x) => x.kind === "separate" && (b.keys || []).includes(x.otherKey));
+  const inFile = (a, b) => dec.separate.some((s) => (a.keys || []).includes(s.ddbKey) && (b.keys || []).includes(s.otherKey));
+  const keptSeparate = (a, b) => separatedOn(a, b) || separatedOn(b, a) || inFile(a, b) || inFile(b, a);
   const collisions = [];
   for (const db of PLAN_DBS) {
     const groups = new Map();
@@ -249,7 +284,10 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
     }
     for (const rs of groups.values()) {
       const distinct = [...new Map(rs.map((r) => [r.pageId, r])).values()];
-      if (distinct.length > 1) collisions.push({ db, name: distinct[0].name, rows: distinct.map((r) => ({ pageId: r.pageId, ddbKey: r.keys[0] })) });
+      // A pair recorded as kept separate (either way round) is not a collision; a row stays listed only while it
+      // has an unseparated same-name partner.
+      const kept = distinct.filter((a) => distinct.some((b) => b !== a && !keptSeparate(a, b)));
+      if (kept.length > 1) collisions.push({ db, name: kept[0].name, rows: kept.map((r) => ({ pageId: r.pageId, ddbKey: r.keys[0] })) });
     }
   }
   collisions.push(...keyCollisions);
@@ -277,21 +315,23 @@ export function buildPlan({ envelope, parsed = null, build = null, rowsByDb = {}
     identity,
     summary: { identity: { before: identOf(before), after: identOf(after) }, added, removed, numbers },
     rows: { create, nearMatch, changed },
-    conflicts: openConflicts,
+    conflicts: [...unreadable, ...openConflicts],
     review,
+    unreviewed: stillUnreviewed.size,
     collisions,
     facts,
   };
 }
 
 // ---- Notion pages -> the rows buildPlan reads ----
+// null: the text is not a JSON list (the caller marks the row; record.mjs refuses to write over it).
 function parseDecisions(text) {
-  if (!text) return [];
+  if (!text || !String(text).trim()) return [];
   try {
     const v = JSON.parse(text);
-    return Array.isArray(v) ? v : [];
+    return Array.isArray(v) ? v : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -311,12 +351,14 @@ export function rowsFromPages(pagesByDb) {
       const pr = p.properties;
       const ss = pr["Sheet Support"];
       const intent = pr["Default Intent"];
+      const decisions = parseDecisions(plainValue(pr["Sync Decisions"]));
       return {
         pageId: p.id, keys: keysOf(p), name: plainValue(pr.Name) || "", legacy: plainValue(pr.Legacy) === true, hash: plainValue(pr["DDB Hash"]) || null,
         classKey: rel(p, "Class"), subclassKey: rel(p, "Subclass"), speciesKey: rel(p, "Species"),
         level: db === "features" && pr.Level && typeof pr.Level.number === "number" ? pr.Level.number : null,
         sheetSupport: ss && ss.select ? ss.select.name : null,
-        syncDecisions: parseDecisions(plainValue(pr["Sync Decisions"])),
+        syncDecisions: decisions || [],
+        ...(decisions ? {} : { syncDecisionsUnreadable: true }),
         defaultTiming: plainValue(pr["Default Timing"]) || null,
         defaultIntent: intent && intent.multi_select ? intent.multi_select.map((o) => o.name) : [],
       };
@@ -367,7 +409,11 @@ export function formatPlan(plan) {
 
   L.push("", "## Changed rows");
   if (!plan.rows.changed.length) L.push("none");
-  for (const c of plan.rows.changed) L.push(`- ${c.db}: ${c.name} (${c.ddbKey}): ${c.staleHash ? "same definition; only the stored hash is old (re-hash clears it)" : c.fields.join(", ") || "definition hash differs"}`);
+  for (const c of plan.rows.changed) {
+    const what = c.staleHash ? "same definition; only the stored hash is old (re-hash clears it)"
+      : c.identityOnly ? "rules text unchanged; only identity fields (id, slug, sources...) differ" : c.fields.join(", ") || "definition hash differs";
+    L.push(`- ${c.db}: ${c.name} (${c.ddbKey}): ${what}`);
+  }
 
   L.push("", "## Conflicts");
   if (!plan.conflicts.length) L.push("none");
@@ -376,6 +422,7 @@ export function formatPlan(plan) {
   L.push("", "## Review candidates");
   const lockedN = plan.review.filter((r) => r.locked).length;
   L.push(plan.review.length ? `${plan.review.length} (${lockedN} locked): ${few(plan.review, (r) => r.name + (r.locked ? " (locked)" : ""))}` : "none");
+  if (plan.unreviewed) L.push(`${plan.unreviewed} ${plan.unreviewed === 1 ? "row this character has is" : "rows this character has are"} still Unreviewed`);
 
   L.push("", "## Existing collisions");
   if (!plan.collisions.length) L.push("none");

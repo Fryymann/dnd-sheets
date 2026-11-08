@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recordDecisions, linkHashes, loadDecisions } from "../../src/sync/record.mjs";
+import { recordDecisions, linkHashes, loadDecisions, priorHashes } from "../../src/sync/record.mjs";
 import { readJson, writeJson } from "../../src/notion/pages.mjs";
 import { fakeNotion } from "./fake-notion.mjs";
 
@@ -95,6 +95,27 @@ test("a linked definition whose row hash differs is recorded as declined unless 
   assert.deepEqual(listOf(n, "row-a").slice(1), [{ kind: "declined", hash: "E1", at: AT }]);
   assert.deepEqual(listOf(n, "row-b"), [{ kind: "accepted", hash: "E2", at: AT }]);
   assert.deepEqual(listOf(n, "row-c"), []);
+});
+
+test("an accepted change also records the row's earlier hash as superseded", async () => {
+  const n = await setup();
+  await recordDecisions(n, { buildId: "build-1", rowPageIds, decisions: { acceptChanged: [{ ddbKey: "k:b", hash: "new" }] }, priorHashes: { "k:b": "before" }, now });
+  assert.deepEqual(listOf(n, "row-b"), [{ kind: "accepted", hash: "new", at: AT }, { kind: "superseded", hash: "before", at: AT }]);
+});
+
+test("priorHashes gives each accepted key's row hash before the import, by key or by link", () => {
+  const rowsByDb = { feats: [{ pageId: "row-a", keys: ["k:a"], hash: "ha" }, { pageId: "row-b", keys: ["k:b"], hash: "hb" }, { pageId: "row-c", keys: ["k:c"], hash: "same" }] };
+  const decisions = { link: { "k:new": "rowb" }, acceptChanged: [{ ddbKey: "k:a", hash: "x" }, { ddbKey: "k:new", hash: "y" }, { ddbKey: "k:c", hash: "same" }] };
+  assert.deepEqual(priorHashes({ rowsByDb, decisions }), { "k:a": "ha", "k:new": "hb" });
+});
+
+test("the Build is written with the importer's ddb, never a stale read of it", async () => {
+  const n = await setup();
+  const ddb = { characterId: 1, exportedAt: "2026-11-08T00:00:00Z" };
+  await recordDecisions(n, { buildId: "build-1", rowPageIds, decisions: { character: [{ kind: "conflict", key: "x", answer: "a", reason: "r" }] }, ddb, now });
+  const after = await readJson(n, "build-1");
+  assert.deepEqual(after.ddb, ddb);
+  assert.equal(after.custom.syncDecisions.length, 1);
 });
 
 test("linkHashes compares each linked definition's hash with its row's", () => {

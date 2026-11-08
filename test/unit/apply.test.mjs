@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { applySync } from "../../src/sync/apply.mjs";
+import { loadPlan } from "../../src/sync/load.mjs";
 import { importCharacter } from "../../src/import/import.mjs";
 import { parseExport } from "../../src/ddb/parse-export.mjs";
 import { hashOf } from "../../src/import/rows.mjs";
@@ -70,9 +71,10 @@ test("a decisions file naming unknown keys is refused before any write, listing 
 test("accepted change: import updates the row, then the decision is recorded with its hash", async () => {
   const n = await imported();
   const def = parseExport(smiteChanged()).definitions.spells.find((d) => d.name === "Divine Smite");
+  const oldHash = textOf(smiteRow(n), "DDB Hash");
   const r = await apply(n, { envelope: smiteChanged(), decisions: { acceptChanged: [{ ddbKey: def.ddbKey, hash: hashOf(def.raw) }] } });
   assert.equal(r.report.updated.spells, 1);
-  assert.deepEqual(JSON.parse(textOf(smiteRow(n), "Sync Decisions")).map(({ at, ...x }) => x), [{ kind: "accepted", hash: hashOf(def.raw) }]);
+  assert.deepEqual(JSON.parse(textOf(smiteRow(n), "Sync Decisions")).map(({ at, ...x }) => x), [{ kind: "accepted", hash: hashOf(def.raw) }, { kind: "superseded", hash: oldHash }]);
   assert.equal(r.recorded.rows, 1);
 });
 
@@ -104,6 +106,34 @@ test("dry run writes nothing at all and says what it would record", async () => 
   assert.equal(n.writes().length, start);
   assert.equal(r.recorded.dryRun, true);
   assert.equal(r.recorded.rows, 1);
+});
+
+test("cycle: Dyp links Toki's Weapon Mastery and accepts its change; then neither character's plan asks again (spec 5.3)", async () => {
+  const n = await imported();
+  const dypEnvelope = () => JSON.parse(readFileSync("tests/fixtures/ddb/dyp-2026-11-08.json", "utf8"));
+  const dyp = { slug: "dyp", notion: { character: "char-dyp" } };
+  n.seedPage("char-dyp", { data_source_id: "ds-characters" }, {
+    Name: { title: [{ text: { content: "Dyp Schitt" } }] }, "DnD Beyond": { url: `https://www.dndbeyond.com/characters/${dypEnvelope().characterId}` },
+  });
+  const planOf = async (env, config, decisions = null) => (await loadPlan(n, { ids, envelope: env, decisions, findConfig: () => config })).plan;
+
+  const first = await planOf(dypEnvelope(), dyp);
+  const wm = first.rows.nearMatch.find((x) => x.db === "feats" && x.name === "Weapon Mastery");
+  assert.ok(wm, "Dyp's Weapon Mastery near-matches Toki's");
+  const decisions = { schema: "sync-decisions/1", slug: "dyp", link: { [wm.ddbKey]: wm.candidate.pageId },
+    separate: first.rows.nearMatch.filter((x) => x !== wm).map((x) => ({ ddbKey: x.ddbKey, otherKey: x.candidate.ddbKey })) };
+  const second = await planOf(dypEnvelope(), dyp, decisions);
+  const changed = second.rows.changed.find((c) => c.ddbKey === wm.ddbKey);
+  assert.ok(changed, "the link shows the definition change");
+  decisions.acceptChanged = [{ ddbKey: wm.ddbKey, hash: changed.hash }];
+  decisions.declineChanged = second.rows.changed.filter((c) => c !== changed).map((c) => ({ ddbKey: c.ddbKey, hash: c.hash }));
+  await applySync(n, { slug: "dyp", config: dyp, envelope: dypEnvelope(), ids, decisions, now });
+
+  for (const [env, config] of [[envelope(), character], [dypEnvelope(), dyp]]) {
+    const plan = await planOf(env, config);
+    assert.deepEqual(plan.rows, { create: [], nearMatch: [], changed: [] }, config.slug);
+    assert.deepEqual(plan.conflicts, [], config.slug);
+  }
 });
 
 test("unresolved near matches are handed to the importer, which refuses them", async () => {

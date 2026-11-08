@@ -2,7 +2,7 @@
 // the notion client it is given; scripts/sync-apply.mjs reads the files and writes the config and the report.
 import { importCharacter } from "../import/import.mjs";
 import { loadPlan, loadRows } from "./load.mjs";
-import { loadDecisions, recordDecisions, linkHashes, validateDecisions } from "./record.mjs";
+import { loadDecisions, recordDecisions, linkHashes, priorHashes, validateDecisions } from "./record.mjs";
 
 const bare = (id) => String(id || "").replace(/-/g, "").toLowerCase();
 
@@ -35,7 +35,8 @@ export async function applySync(notion, { slug, config, envelope, ids, decisions
   const recorded = await recordDecisions(notion, {
     buildId: dryRun && /^dry-/.test(report.buildPageId || "") ? null : report.buildPageId,
     rowPageIds: rowPageIdsOf(rows, (dec && dec.link) || {}), decisions: dec,
-    linkHashes: linkHashes({ parsed, rowsByDb, decisions: dec }), now, dryRun,
+    linkHashes: linkHashes({ parsed, rowsByDb, decisions: dec }), priorHashes: priorHashes({ rowsByDb, decisions: dec }),
+    ddb: parsed.ddb, now, dryRun,
   });
   return { plan, report, recorded, buildPageId: dryRun ? null : report.buildPageId, identity };
 }

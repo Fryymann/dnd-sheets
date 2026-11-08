@@ -166,14 +166,79 @@ test("Dyp's Rogue and Warlock Ability Score Improvement stay two creates, and ne
   const created = plan.rows.create.filter((c) => c.db === "features" && c.name === "Ability Score Improvement").map((c) => c.ddbKey).sort();
   assert.deepEqual(created, [rogueAsi.ddbKey, warlockAsi.ddbKey].sort());
 
-  // With the Rogue row already in Notion under another key, only the Rogue definition is a near-match.
+  // Two Rogue ASI rows already in Notion under other keys (levels 4 and 8): the class has more than one row of that
+  // name, so the level must match too. The Warlock definitions never match a Rogue row.
+  const rogueAt = (level) => parsed.definitions.features.find((f) => f.props.classKey === rogueAsi.props.classKey && f.props.level === level && /ability score improvement/i.test(f.name));
   const rowsByDb = emptyRows();
-  rowsByDb.features.push(rowOf("features", { ...rogueAsi, ddbKey: "class-feature:old-rogue-asi" }));
+  rowsByDb.features.push(rowOf("features", { ...rogueAsi, ddbKey: "class-feature:old-rogue-asi-4" }));
+  rowsByDb.features.push(rowOf("features", { ...rogueAt(8), ddbKey: "class-feature:old-rogue-asi-8" }));
   const plan2 = buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null });
-  assert.deepEqual(plan2.rows.nearMatch.map((n) => n.ddbKey), [rogueAsi.ddbKey]);
+  assert.deepEqual(plan2.rows.nearMatch.map((n) => [n.ddbKey, n.candidate.ddbKey]).sort(),
+    [[rogueAsi.ddbKey, "class-feature:old-rogue-asi-4"], [rogueAt(8).ddbKey, "class-feature:old-rogue-asi-8"]].sort());
   assert.ok(plan2.rows.create.some((c) => c.ddbKey === warlockAsi.ddbKey));
-  // The 8th-level Rogue ASI has the same normalised name and class, but another level: not a candidate.
-  assert.ok(plan2.rows.create.some((c) => c.ddbKey === "class-feature:10292337"));
+  assert.ok(plan2.rows.create.some((c) => c.ddbKey === rogueAt(10).ddbKey), "the 10th-level Rogue ASI has no same-level row");
+  assert.deepEqual(plan2.collisions, [], "two rows of one name at different levels are not a collision");
+});
+
+test("a feature whose parent has one row of that name near-matches it at any level (a re-release that moved it)", () => {
+  const envelope = envelopeOf(DYP);
+  const parsed = parseExport(envelope);
+  const boon = parsed.definitions.features.find((f) => f.name === "Epic Boon" && f.props.classKey === parsed.definitions.features.find((x) => x.ddbKey === "class-feature:10292331").props.classKey);
+  const rowsByDb = emptyRows();
+  rowsByDb.features.push(rowOf("features", { ...boon, ddbKey: "class-feature:old-epic-boon", props: { ...boon.props, level: 20 } }));
+  const plan = buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null });
+  assert.deepEqual(plan.rows.nearMatch.filter((n) => n.name === "Epic Boon").map((n) => [n.ddbKey, n.candidate.ddbKey]), [[boon.ddbKey, "class-feature:old-epic-boon"]]);
+});
+
+test("existing same-name rows recorded as kept separate are not listed as collisions", () => {
+  const envelope = envelopeOf("bob-2026-11-08");
+  const parsed = parseExport(envelope);
+  const row = (pageId, key, extra = {}) => ({ pageId, keys: [key], name: "Alert", legacy: false, hash: "abc", classKey: null, subclassKey: null, speciesKey: null, level: null, sheetSupport: null, syncDecisions: [], ...extra });
+  const rowsByDb = emptyRows();
+  rowsByDb.feats = [row("page-a", "1088085227:12", { syncDecisions: [{ kind: "separate", otherKey: "1088085227:999", at: "2026-11-08" }] }), row("page-b", "1088085227:999")];
+  assert.deepEqual(buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null }).collisions, []);
+  // Recorded on the other row, the other way round: the same.
+  rowsByDb.feats = [row("page-a", "1088085227:12"), row("page-b", "1088085227:999", { syncDecisions: [{ kind: "separate", otherKey: "1088085227:12", at: "2026-11-08" }] })];
+  assert.deepEqual(buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null }).collisions, []);
+  // A third Alert row not separated from the others keeps the group, without the separated pair's own entry.
+  rowsByDb.feats.push(row("page-c", "1088085227:777"));
+  assert.deepEqual(buildPlan({ envelope, parsed, build: null, rowsByDb, identity, decisions: null }).collisions.map((c) => c.rows.map((r) => r.pageId)), [["page-a", "page-b", "page-c"]]);
+});
+
+test("a changed definition that differs only in identity fields is marked identityOnly", () => {
+  const envelope = envelopeOf(DYP);
+  const parsed = parseExport(envelope);
+  const tough = parsed.definitions.feats.find((f) => f.name === "Tough");
+  const make = (raw) => {
+    const rowsByDb = rowsFromParse(parsed);
+    const i = rowsByDb.feats.findIndex((r) => r.keys[0] === tough.ddbKey);
+    rowsByDb.feats[i] = { ...rowsByDb.feats[i], hash: "0000000000000000", raw };
+    return rowsByDb;
+  };
+  const build = { ddb: parsed.ddb, custom: emptyCustom() };
+  const ids = { id: 1, definitionKey: "x:1", slug: "old-tough", sources: [], moreDetailsUrl: "/old", entityTypeId: 2 };
+  const only = buildPlan({ envelope, parsed, build, rowsByDb: make({ ...tough.raw, ...ids }), identity, decisions: null }).rows.changed;
+  assert.deepEqual(only.map((c) => [c.ddbKey, c.fields, c.identityOnly]), [[tough.ddbKey, [], true]]);
+  const plan = buildPlan({ envelope, parsed, build, rowsByDb: make({ ...tough.raw, ...ids, description: "Old." }), identity, decisions: null });
+  assert.deepEqual(plan.rows.changed.map((c) => [c.fields, "identityOnly" in c]), [[["description"], false]]);
+  assert.match(formatPlan(buildPlan({ envelope, parsed, build, rowsByDb: make({ ...tough.raw, ...ids }), identity, decisions: null })), /Tough.*rules text unchanged/);
+});
+
+test("the plan counts the character's rows still Unreviewed, and says so in one line", () => {
+  const envelope = envelopeOf(DYP);
+  const parsed = parseExport(envelope);
+  const build = { ddb: parseExport(envelopeOf(DYP)).ddb, custom: emptyCustom() };
+  const rowsByDb = rowsFromParse(parsed);
+  const tough = rowsByDb.feats.find((r) => r.name === "Tough");
+  const speedy = rowsByDb.feats.find((r) => r.name === "Speedy");
+  tough.sheetSupport = "Unreviewed";
+  speedy.sheetSupport = null;
+  const plan = buildPlan({ envelope, parsed, build, rowsByDb, identity, decisions: null });
+  assert.deepEqual(plan.review, [], "the character had both before, so they are not candidates");
+  assert.equal(plan.unreviewed, 2);
+  assert.match(formatPlan(plan), /^2 rows this character has are still Unreviewed$/m);
+  const answered = buildPlan({ envelope, parsed, build, rowsByDb, identity, decisions: { review: { [tough.keys[0]]: "Resource" } } });
+  assert.equal(answered.unreviewed, 1);
 });
 
 test("a changed definition lists the differing fields, unless its hash was already accepted or declined", () => {
@@ -191,7 +256,7 @@ test("a changed definition lists the differing fields, unless its hash was alrea
   const plan = buildPlan({ envelope, parsed, build, rowsByDb: make({}), identity, decisions: null });
   assert.deepEqual(plan.rows.changed, [{ db: "feats", ddbKey: tough.ddbKey, name: "Tough", hash: want, pageId: `page-${tough.ddbKey}`, fields: ["description"] }]);
 
-  for (const kind of ["declined", "accepted"]) {
+  for (const kind of ["declined", "accepted", "superseded"]) {
     const p = buildPlan({ envelope, parsed, build, rowsByDb: make({ syncDecisions: [{ kind, hash: want, at: "2026-11-08" }] }), identity, decisions: null });
     assert.deepEqual(p.rows.changed, [], kind);
   }
@@ -309,6 +374,24 @@ test("rowsFromPages reads Notion pages, treating missing sync properties as empt
   assert.deepEqual(r.features[1].defaultIntent, ["Move"]);
   assert.equal(r.classes[0].level, null);
   for (const db of DBS) assert.ok(Array.isArray(r[db]), db);
+});
+
+test("an unreadable Sync Decisions is marked by rowsFromPages and is a conflict when the export touches the row", () => {
+  const rt = (s) => ({ rich_text: [{ plain_text: s }] });
+  const page = (id, key, decisions) => ({ id, properties: { Name: { title: [{ plain_text: "Tough" }] }, "DDB Key": rt(key), "DDB Hash": rt("h"), "Sync Decisions": rt(decisions) } });
+  const rows = rowsFromPages({ feats: [page("f-1", "k:1", "{not json"), page("f-2", "k:2", '{"kind":"accepted"}'), page("f-3", "k:3", " ")] });
+  assert.deepEqual(rows.feats.map((r) => [r.syncDecisions, !!r.syncDecisionsUnreadable]), [[[], true], [[], true], [[], false]]);
+
+  const envelope = envelopeOf(DYP);
+  const parsed = parseExport(envelope);
+  const rowsByDb = rowsFromParse(parsed);
+  const tough = rowsByDb.feats.find((r) => r.name === "Tough");
+  tough.syncDecisionsUnreadable = true;
+  rowsByDb.spells.push({ ...rowOf("spells", { ddbKey: "spells|unrelated", name: "Unrelated", legacy: false, raw: {}, props: {} }), syncDecisionsUnreadable: true });
+  const build = { ddb: parsed.ddb, custom: emptyCustom() };
+  const plan = buildPlan({ envelope, parsed, build, rowsByDb, identity, decisions: { character: [{ kind: "conflict", key: tough.keys[0], answer: "x", reason: "y" }] } });
+  assert.deepEqual(plan.conflicts.map((c) => [c.code, c.key]), [["unreadable-sync-decisions", tough.keys[0]]], "only rows the export touches; an answer does not hide it");
+  assert.match(plan.conflicts[0].message, /Tough.*not a JSON list/);
 });
 
 test("formatPlan prints the sections in the agreed order", () => {

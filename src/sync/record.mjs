@@ -34,6 +34,21 @@ export function linkHashes({ parsed, rowsByDb, decisions }) {
   return out;
 }
 
+/**
+ * For each accepted change, the row's hash before the import: {ddbKey: hash}, found by the row's keys or the link.
+ * Recorded as superseded, so the export that brought the old definition does not reopen the question (spec 5.3).
+ */
+export function priorHashes({ rowsByDb, decisions }) {
+  const link = (decisions && decisions.link) || {};
+  const rows = Object.values(rowsByDb || {}).flat();
+  const out = {};
+  for (const x of (decisions && decisions.acceptChanged) || []) {
+    const row = link[x.ddbKey] ? rows.find((r) => bare(r.pageId) === bare(link[x.ddbKey])) : rows.find((r) => (r.keys || []).includes(x.ddbKey));
+    if (row && row.hash && row.hash !== x.hash) out[x.ddbKey] = row.hash;
+  }
+  return out;
+}
+
 const sameRow = (a, b) => a.kind === b.kind && (a.hash ?? null) === (b.hash ?? null) && (a.otherKey ?? null) === (b.otherKey ?? null);
 const canon = (v) => JSON.stringify(v ?? null, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
 const sameChar = (a, b) => canon(["kind", "key", "answer", "reason"].map((f) => a[f])) === canon(["kind", "key", "answer", "reason"].map((f) => b[f]));
@@ -70,10 +85,11 @@ export function validateDecisions(decisions, { parsed, rowsByDb }) {
 }
 
 /**
- * rowPageIds: ddbKey -> page id (every key a row answers to, and each linked key). linkHashes: see above.
- * Returns counts of what was (or, with dryRun, would be) written, and any keys with no row yet.
+ * rowPageIds: ddbKey -> page id (every key a row answers to, and each linked key). linkHashes, priorHashes: see
+ * above. ddb: the `ddb` half the importer just wrote; the Build is written with it, so a stale read of the page
+ * cannot put the old one back. Returns counts of what was (or, with dryRun, would be) written, and any keys with no row yet.
  */
-export async function recordDecisions(notion, { buildId, rowPageIds, decisions, now = new Date(), linkHashes: linked = {}, dryRun = false }) {
+export async function recordDecisions(notion, { buildId, rowPageIds, decisions, now = new Date(), linkHashes: linked = {}, priorHashes: prior = {}, ddb = null, dryRun = false }) {
   const d = decisions || {};
   const at = now.toISOString();
   const missing = new Set();
@@ -91,7 +107,11 @@ export async function recordDecisions(notion, { buildId, rowPageIds, decisions, 
     wanted.get(pageId).push(entry);
   };
   const accepted = new Set((d.acceptChanged || []).map((x) => x.ddbKey));
-  for (const x of d.acceptChanged || []) want(pageOf(x.ddbKey), { kind: "accepted", hash: x.hash, at });
+  for (const x of d.acceptChanged || []) {
+    const pageId = pageOf(x.ddbKey);
+    want(pageId, { kind: "accepted", hash: x.hash, at });
+    if (prior[x.ddbKey] && prior[x.ddbKey] !== x.hash) want(pageId, { kind: "superseded", hash: prior[x.ddbKey], at });
+  }
   for (const x of d.declineChanged || []) want(pageOf(x.ddbKey), { kind: "declined", hash: x.hash, at });
   for (const x of d.separate || []) want(pageOf(x.otherKey), { kind: "separate", otherKey: x.ddbKey, at });
   // A link plus a differing hash is a question already answered: keep the row's definition and do not ask again.
@@ -141,6 +161,7 @@ export async function recordDecisions(notion, { buildId, rowPageIds, decisions, 
     const add = [];
     for (const a of answers) if (![...have, ...add].some((x) => sameChar(x, a))) add.push({ kind: a.kind, key: a.key, answer: a.answer, reason: a.reason, at });
     if (add.length) {
+      if (ddb) build.ddb = ddb;
       build.custom = { ...build.custom, syncDecisions: [...have, ...add] };
       charWrite = { build, added: add.length };
     }
