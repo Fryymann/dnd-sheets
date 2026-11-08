@@ -118,6 +118,7 @@ export function parseExport(envelope) {
   // ---- classes, subclasses, features ----
   const classes = [];
   const features = [];
+  const lockedFeatures = [];
   for (const k of c.classes) {
     const cd = add("classes", stripNested(k.definition, "classFeatures"), {
       hitDie: k.definition.hitDice, spellcastingAbility: STAT[k.definition.spellCastingAbilityId] || null,
@@ -129,10 +130,10 @@ export function parseExport(envelope) {
     }
     for (const cf of k.classFeatures || []) {
       const f = cf.definition;
-      if (f.requiredLevel > k.level) continue;
       const isSub = !!(k.subclassDefinition && f.classId === k.subclassDefinition.id);
       const fd = add("features", f, { kind: isSub ? "Subclass" : "Class", level: f.requiredLevel, classKey: cd.ddbKey, subclassKey: isSub ? sub.ddbKey : null, timing: timingOf(f.activation) });
-      features.push({ key: fd.ddbKey, level: f.requiredLevel });
+      if (f.requiredLevel <= k.level) features.push({ key: fd.ddbKey, level: f.requiredLevel });
+      else lockedFeatures.push({ key: fd.ddbKey, level: f.requiredLevel, unlock: `${k.definition.name} ${f.requiredLevel}` });
     }
     classes.push({ name: k.definition.name, level: k.level, key: cd.ddbKey, subclass: sub ? sub.name : null, subclassKey: sub ? sub.ddbKey : null, hitDie: k.definition.hitDice, hitDiceUsed: k.hitDiceUsed || 0 });
   }
@@ -179,13 +180,20 @@ export function parseExport(envelope) {
     if (prev) { prev.alwaysPrepared = prev.alwaysPrepared || !!entry.alwaysPrepared; return; }
     spells.set(sd.ddbKey, { key: sd.ddbKey, source, prepared: !!entry.prepared, alwaysPrepared: !!entry.alwaysPrepared });
   }
+  // Which class owns a class-group spell: the class whose feature granted it, directly or through a chosen class option.
+  const ownerOfFeature = new Map();
+  for (const k of c.classes) for (const cf of k.classFeatures || []) ownerOfFeature.set(cf.definition.id, k.definition.name);
+  const optionById = new Map(((c.options && c.options.class) || []).map((o) => [o.definition.id, o]));
+  const classSource = (componentId) => ownerOfFeature.get(componentId)
+    || (optionById.has(componentId) ? ownerOfFeature.get(optionById.get(componentId).componentId) : null)
+    || "Class";
   const classById = new Map(c.classes.map((k) => [k.id, k.definition.name]));
   for (const g of c.classSpells || []) for (const s of g.spells || []) addSpell(s, classById.get(g.characterClassId) || "Class");
   for (const [group, list] of Object.entries(c.spells || {})) {
     for (const s of list || []) {
       let source = group[0].toUpperCase() + group.slice(1);
       if (group === "feat") { const f = featById.get(s.componentId); if (f) source = "Feat: " + f.name; }
-      if (group === "class") source = c.classes[0] ? c.classes[0].definition.name : "Class";
+      if (group === "class") source = classSource(s.componentId);
       addSpell(s, source);
     }
   }
@@ -247,6 +255,9 @@ export function parseExport(envelope) {
     }
   }
 
+  lockedFeatures.sort((a, b) => a.level - b.level);
+  const creatures = (c.creatures || []).map((x) => ({ name: x.name || null, type: x.definition.name, groupId: x.groupId, ddbId: x.definition.id }));
+
   const ddb = {
     characterId: Number(envelope.characterId || c.id),
     exportedAt: envelope.exportedAt,
@@ -256,7 +267,7 @@ export function parseExport(envelope) {
       xp: c.currentXp || 0, age: c.age ?? "", height: c.height ?? "", weight: c.weight ?? "", eyes: c.eyes ?? "", hair: c.hair ?? "", skin: c.skin ?? "", gender: c.gender ?? "", faith: c.faith ?? "",
     },
     abilities, prof, classes, hp, speed, saveProf, skills, training, masteries, bonuses, senses, slots, pact,
-    spells: [...spells.values()], items, feats, features,
+    spells: [...spells.values()], items, feats, features, lockedFeatures, creatures,
     background: background ? { key: background.ddbKey } : null,
     species: { key: sp.ddbKey },
     actions, customizations: cv,

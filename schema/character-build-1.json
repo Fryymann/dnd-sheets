@@ -11,6 +11,38 @@
       "properties": {
         "characterId": {
           "type": "number"
+        },
+        "lockedFeatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string" },
+              "level": { "type": "number" },
+              "unlock": { "type": "string" }
+            },
+            "required": ["key", "level", "unlock"]
+          }
+        },
+        "creatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": ["string", "null"] },
+              "type": { "type": "string" },
+              "groupId": { "type": "number" },
+              "ddbId": { "type": "number" }
+            },
+            "required": ["type", "groupId", "ddbId"]
+          }
+        },
+        "pact": {
+          "type": ["object", "null"],
+          "properties": {
+            "count": { "type": "number" },
+            "level": { "type": "number" }
+          }
         }
       },
       "required": [

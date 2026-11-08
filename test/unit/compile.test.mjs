@@ -54,7 +54,9 @@ test("fixes set compiled values by path", () => {
 test("an override for a key that doesn't exist becomes a warning", () => {
   const c = custom(); c.overrides["spell:wish"] = { intentAdd: ["Buff"] };
   const w = run(c).warnings.filter((x) => x.code === "orphaned-override");
-  assert.deepEqual(w.map((x) => x.key), ["spell:wish"]);
+  // The prototype hand-built Unyielding Spirit (Paladin 15) for a level-14 Toki; the parser now carries it as a locked
+  // feature, so its migrated override has no active entry to land on.
+  assert.deepEqual(w.map((x) => x.key).sort(), ["feat:unyielding-spirit", "spell:wish"]);
 });
 
 test("every play step that resolved on the prototype still resolves (override keys keep prototype names)", () => {

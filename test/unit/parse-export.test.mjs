@@ -52,9 +52,11 @@ test("every inventory entry yields an item definition and a build row", () => {
   assert.equal(typeof plate.attuned, "boolean");
 });
 
-test("class features stop at the character's class level; subclass features are included", () => {
+test("active class features stop at the character's class level; higher ones are definitions and locked; subclass features are included", () => {
   const feats = toki.definitions.features;
-  assert.ok(feats.every((f) => f.props.level <= 14), "a feature above level 14 leaked in");
+  const byKey = new Map(feats.map((d) => [d.ddbKey, d]));
+  assert.ok(toki.ddb.features.every((f) => f.level <= 14), "a feature above level 14 is active");
+  assert.ok(toki.ddb.lockedFeatures.length > 0 && toki.ddb.lockedFeatures.every((f) => byKey.get(f.key).props.level > 14));
   assert.ok(feats.some((f) => f.props.kind === "Class" && f.name === "Aura of Protection"));
   assert.ok(feats.some((f) => f.props.kind === "Subclass"));
   assert.ok(feats.some((f) => f.props.kind === "Species"));
@@ -147,4 +149,56 @@ test("Pact Magic is read from the Warlock table, not pooled into slots", () => {
   const bjorn = parseExport(load("bjorn-2026-11-08"));
   assert.deepEqual(bjorn.ddb.slots, [4, 3, 3, 3, 2, 1, 1]);
   assert.equal(bjorn.ddb.pact, null);
+});
+
+// ---- Task 2: locked features, creatures, per-class spell sources ----
+const dypX = parseExport(load("dyp-2026-11-08"));
+
+test("Dyp: features above class level are definitions and locked, not active", () => {
+  const defKeys = new Set(dypX.definitions.features.map((d) => d.ddbKey));
+  for (const [cls, max] of [["Rogue", 10], ["Warlock", 8]]) {
+    assert.ok(dypX.definitions.features.some((d) => d.props.classKey && d.props.level > max && dypX.ddb.lockedFeatures.some((l) => l.key === d.ddbKey && l.unlock.startsWith(cls + " "))), cls);
+  }
+  assert.ok(dypX.definitions.features.some((d) => d.props.level > 10));
+  assert.ok(dypX.definitions.features.some((d) => d.props.level > 8));
+  const classOf = {};
+  for (const k of dypX.ddb.classes) classOf[k.key] = k;
+  for (const f of dypX.ddb.features) {
+    const d = dypX.definitions.features.find((x) => x.ddbKey === f.key);
+    if (d.props.classKey) assert.ok(f.level <= classOf[d.props.classKey].level, f.key);
+  }
+  const locked = dypX.ddb.lockedFeatures;
+  assert.ok(locked.length > 0);
+  for (const l of locked) {
+    assert.ok(defKeys.has(l.key));
+    const d = dypX.definitions.features.find((x) => x.ddbKey === l.key);
+    const k = classOf[d.props.classKey];
+    assert.ok(l.level > k.level);
+    assert.equal(l.unlock, `${k.name} ${l.level}`);
+  }
+  assert.deepEqual(locked.map((l) => l.level), locked.map((l) => l.level).slice().sort((a, b) => a - b));
+  const active = new Set(dypX.ddb.features.map((f) => f.key));
+  for (const l of locked) assert.ok(!active.has(l.key), l.key);
+});
+
+test("Dyp: class spells are attributed to the class that owns the granting feature", () => {
+  const src = (n) => dypX.ddb.spells.find((s) => dypX.definitions.spells.find((d) => d.ddbKey === s.key).name === n).source;
+  for (const n of ["Burning Hands", "Fireball", "Wall of Fire"]) assert.equal(src(n), "Warlock", n);
+  // Jump and Alter Self come from Warlock invocation options (option componentId = Eldritch Invocations, a Warlock feature)
+  assert.equal(src("Jump"), "Warlock");
+  assert.equal(src("Alter Self"), "Warlock");
+});
+
+test("Bjorn: creatures come through with name, type, group and DDB id", () => {
+  const b = parseExport(load("bjorn-2026-11-08"));
+  assert.deepEqual(b.ddb.creatures, [
+    { name: "Tom", type: "Goat", groupId: 2, ddbId: 4775823 },
+    { name: null, type: "Goat", groupId: 4, ddbId: 4775823 },
+  ]);
+  assert.deepEqual(dypX.ddb.creatures, []);
+});
+
+test("Toki: active feature keys are unchanged from before locked features (hardcoded from dc71fc3)", () => {
+  const before = ["class-feature:10292281","class-feature:10292282","class-feature:10292283","class-feature:10292284","class-feature:10292285","class-feature:10292286","class-feature:10292287","class-feature:10292288","class-feature:10292289","class-feature:10292290","class-feature:10292291","class-feature:10292292","class-feature:10292293","class-feature:10292294","class-feature:10292295","class-feature:10292296","class-feature:10292297","class-feature:10292298","class-feature:10292703","class-feature:10292704","class-feature:10292705","racial-trait:13856143","racial-trait:13856144","racial-trait:13856145","racial-trait:13856146","racial-trait:13856147","racial-trait:13856148","racial-trait:13856149","racial-trait:13856150"];
+  assert.deepEqual(toki.ddb.features.map((f) => f.key).sort(), before);
 });
