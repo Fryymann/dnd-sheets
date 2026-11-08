@@ -61,3 +61,21 @@ test("each page carries only its own modules", () => {
   expect(toki).toContain('id: "mounts"');
   expect(toki).not.toContain('id: "atlas"');
 });
+
+test("bob: a spell above his highest slot (Blackrazor's Haste, 3rd) is hidden and the Spells tab says why", async ({ page }) => {
+  await openLive(page, "bob");
+  await expect(page.locator('#capwrap [data-k="spell:haste"]')).toHaveCount(0);
+  await page.locator('[data-act="tab"][data-tab="spells"]').click();
+  await expect(page.locator("#hiddenSpells")).toContainText("Haste");
+  await expect(page.locator("#hiddenSpells")).toContainText("3rd");
+});
+
+test("bob: once he has 3rd-level slots, Haste shows up", async ({ page }) => {
+  const sheetData = json("tests/fixtures/bob/sheet-data.json");
+  sheetData.spellcasting.slots = [4, 3, 2];
+  const state = { ...json("tests/fixtures/bob/state.json"), slotsUsed: [0, 0, 0] };
+  await openLive(page, "bob", { sheetData, state });
+  await expect(page.locator('#capwrap [data-k="spell:haste"]').first()).toBeVisible();
+  await page.locator('[data-act="tab"][data-tab="spells"]').click();
+  await expect(page.locator("#hiddenSpells")).toHaveCount(0);
+});

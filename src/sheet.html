@@ -774,6 +774,8 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 const newId = () => Math.random().toString(36).slice(2, 9);
 const normTime = (t) => TIME_ORDER.includes(t) ? t : "Other";
 const maxSlot = () => B.spellcasting.slots.length;
+// A leveled spell needs a slot of its level (or a free cast). Until the character has one, it stays off the list.
+const castable = (s) => !s.lvl || s.lvl <= maxSlot() || !!s.free;
 const slotsLeft = (L) => B.spellcasting.slots[L-1] - S.slotsUsed[L-1];
 const uniq = (a) => a.filter((x, i) => a.indexOf(x) === i);
 const clean = (s) => String(s || "").replace(/`/g, "'").trim();
@@ -783,7 +785,7 @@ function buildIndex(){
   B.attacks.forEach(w => list.push({k:w.key || "atk:"+slug(w.name), legacy:!!w.legacy, name:w.name, src:w.sub || "Weapon", time: w.castAction ? "Action" : w.time === "Action" ? "Attack" : normTime(w.time), intent:w.intent || ["Damage"], atk:w, needsAttack:!!w.needsAttack, desc:[w.range, (w.tags||[]).join(", "), w.note].filter(Boolean).join(" · ")}));
   B.actions.forEach(a => { if (a.turn === false) return;
     list.push({k:a.key || "act:"+slug(a.name), legacy:!!a.legacy, name:a.name, src:"Feature", time:normTime(a.time), intent:a.intent || [], res:a.res, once:!!a.once, grantsAdv:!!a.grantsAdv, advNote:a.advNote, conc:!!a.conc, grantsAction:!!a.grantsAction, moveFt:a.moveFt, requires:a.requires, rulesKey:a.rulesKey, hitSpell:!!a.spellAttack, rdice:a.dice ? {f:a.dice, type:a.diceType, noAvg:!!a.noAvg} : null, atk:a.attackAs ? B.attacks.find(w => w.name === a.attackAs) : null, desc:a.desc}); });
-  B.spells.forEach(s => s.turn !== false && list.push({k:s.key || "spell:"+slug(s.name), legacy:!!s.legacy, name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
+  B.spells.forEach(s => s.turn !== false && castable(s) && list.push({k:s.key || "spell:"+slug(s.name), legacy:!!s.legacy, name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
     desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", s.note].filter(Boolean).join(" · ")}));
   (B.features || []).filter(f => f.passive).forEach(f => list.push({k:f.key || "feat:"+slug(f.name), legacy:!!f.legacy, name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
   UNIVERSAL.forEach(u => list.push(Object.assign({src:"Basic action"}, u, {desc: u.descFn ? u.descFn() : u.desc})));
@@ -1225,9 +1227,10 @@ function spellsPanel(){
   const sl = B.spellcasting.slots;
   let h = '<div class="spellhead"><div class="mini"><span class="lbl">Modifier</span><span class="big">' + sgn(spellMod()) + '</span></div><div class="mini"><span class="lbl">Spell Attack</span>' + rollBtn("Spell attack", spellAtk()) + '</div><div class="mini"><span class="lbl">Save DC</span><span class="big">' + spellDC() + '</span></div></div>';
   h += '<div class="slots">' + sl.map((n,i) => '<div class="slotrow"><span class="lbl">' + ORD[i+1] + ' level</span>' + pips("slot", i, n, S.slotsUsed[i]) + '<span class="reset">' + (n - S.slotsUsed[i]) + ' left</span></div>').join("") + '</div>';
-  const maxL = Math.max(...B.spells.map(s => s.lvl));
+  const hidden = B.spells.filter(s => !castable(s));
+  const maxL = Math.max(0, ...B.spells.filter(castable).map(s => s.lvl));
   for (let L = 0; L <= maxL; L++){
-    const list = B.spells.map((s,i) => [s,i]).filter(([s]) => s.lvl === L);
+    const list = B.spells.map((s,i) => [s,i]).filter(([s]) => s.lvl === L && castable(s));
     if (!list.length) continue;
     h += '<div class="sect"><h3>' + (L === 0 ? "Cantrips" : ORD[L] + " Level") + '</h3><div class="tscroll"><table class="grid"><thead><tr><th>Spell</th><th>Time</th><th>Range</th><th>Hit / DC</th><th></th></tr></thead><tbody>' +
       list.map(([s,i]) => {
@@ -1244,6 +1247,7 @@ function spellsPanel(){
         return '<tr><td><div class="nm">' + nameBtn(rk, s.name) + (s.conc ? ' <span class="tag" title="Concentration">C</span>' : "") + '</div><div class="sub">' + esc(s.src) + (s.note ? " · " + esc(s.note) : "") + '</div></td><td class="small">' + esc(s.time) + '</td><td class="small">' + esc(s.range) + '</td><td>' + hit + '</td><td>' + cast + '</td></tr>' + (openK[rk] ? '<tr class="rrow"><td colspan="5">' + rulesHTML(rk) + '</td></tr>' : "");
       }).join("") + '</tbody></table></div></div>';
   }
+  if (hidden.length) h += '<p class="small muted" id="hiddenSpells">Hidden until you have the slots: ' + hidden.map(x => esc(x.name) + " (" + ORD[x.lvl] + " level)").join(", ") + '.</p>';
   return h;
 }
 const COINS = ["cp","sp","ep","gp","pp"];
