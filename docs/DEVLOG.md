@@ -1,0 +1,86 @@
+# Devlog: dnd-sheets
+
+D&D 2024 character sheets backed by Notion. Newest entry first. Dates are `America/Los_Angeles`.
+
+Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](https://claude.ai/artifact/G2CoeX5f4NQwrdrHdhWTXw)
+
+---
+
+## 2026-11-07 / 08: from prototype to a system (Clyde)
+
+### Where it started
+
+Claude-Skylinks handed over two working single-file prototypes (Bob v7, Toki v10) built on the Skylinks account,
+with a recreation guide. The first goal was to rebuild Bob's sheet in a fresh repo. Once that worked, Ian set a
+bigger goal: one core sheet with a shared data shape, rules data in Notion databases, and sheets for his friends
+as well as his own characters.
+
+### What shipped
+
+- **Bob's v7 sheet in the repo** with its per-character values moved into `characters/bob.json`, republished at the
+  same link. Playwright tests with Notion mocked.
+- **Design and plan**: `docs/superpowers/specs/2026-11-07-notion-sheet-data-design.md`,
+  `docs/superpowers/plans/2026-11-07-notion-sheet-data.md`. Ian approved both.
+- **Phase 1, 13 tasks**, executed inline with a ledger (`docs/imports/phase1-ledger.md`):
+  - Notion client: an internal-integration token in `.env`, 3 requests/s throttle, and retries. 5xx errors are
+    retried only for reads.
+  - Fenced-JSON page I/O, chunked to Notion's limits, with a 190,000-character cap. A 147 KB block was measured
+    arriving whole through `notion-fetch`.
+  - **D&D: Game Data** in Notion: Spells, Rules Items, Classes, Subclasses, Features, Species, Feats, Backgrounds.
+    New relations on D&D Characters, and a Rules Item relation on Items & Artifacts.
+  - DDB export parser, with checks for the export's four misleading fields.
+  - Importer: rows are upserted on DDB `definitionKey`. Character Build keeps a `ddb` half (replaced on import) and
+    a `custom` half (never touched). Re-running an import writes nothing.
+  - Prototype migration: hand tags become row defaults, with per-character overrides, extra entries, fixes and
+    modules.
+  - Compiler to `sheet-data/1` (`docs/sheet-data.md`, `schema/`), with warnings for orphaned overrides, stale fixes
+    and duplicate keys.
+  - The engine reads only Sheet Data, through a store: Notion live, or embedded data plus browser storage.
+  - Modules: Atlas and Tinker (Bob), Mounts and Dragon Rider (Toki). See `docs/modules.md`.
+  - Standalone friend sheets with on-device edits and an "Export my changes" button. `merge-edits` folds the file
+    back into Notion, deciding play by play with build-time hashes and listing every decision.
+- **Final review** by a fresh reviewer: verdict "with fixes", no critical findings. Six fixes, each with a test
+  written to fail first: retries on writes, orphan keys taken from the compiler, the friend-play merge, stale-fix
+  warnings, duplicate keys, and attack timing edits. Nine minor items deferred (listed in the ledger).
+- **Live**: Toki (level 15) and Bob (Fighter 2 / Artificer 3) imported from Nov 8 exports. 66 row defaults
+  migrated. Both compiled and published. The parity test matches the prototypes on every number.
+- **Uncastable spells hidden**: a leveled spell with no slot of its level (and no free cast) is hidden, and the
+  Spells tab names it. Bob's Blackrazor Haste stays hidden until he has 3rd-level slots (Ian's call).
+
+### Decisions worth remembering
+
+- **Compile, don't assemble in the browser.** Each connector call takes about a second, so a sheet reads one
+  Sheet Data page (plus Live State and Saved Plays). The cost: Notion edits appear after a recompile.
+- **Friends get self-contained pages.** Notion stays private and friends have no claude.ai account. Their state
+  stays on their device; edits come back as a file.
+- **Defaults on rows, overrides on characters.** Faerie Fire is Buff and Reveal for everyone; a character can add to
+  or replace that.
+- **Prototype attacks are hand-made extra entries.** Deriving attacks from DDB weapons comes before Taz's sheet.
+- **Fixes target compiled paths** and record `ddbWas`, so a level-up re-import warns instead of silently keeping
+  old numbers.
+
+### Gotchas
+
+- **DDB exports have four misleading fields:**
+  - Chosen ability increases and proficiencies have `isGranted: false` but still apply.
+  - `spellSlots[].available` is 0; read the class table instead.
+  - `prepared` is always false.
+  - Magic weapon bonuses are in `grantedModifiers`, not the name.
+- **Subclass features** are in `classes[].classFeatures` where `classId` matches the subclass. The subclass's own
+  `classFeatures` are keyless summaries.
+- **Check the date inside an export file.** Toki's row had an Aug 13 export, not the Nov 5 one the handoff named.
+- **Exports can arrive in unexpected places.** The Nov 8 exports were saved over `characters/*.json`. They were moved
+  to `tests/fixtures/ddb/` and the configs restored from git.
+- **This machine's tool layer turns ` ` and doubled backslashes into real characters** in heredocs and some
+  writes. Use the Edit tool or build the characters from char codes (`scriptJson` in `scripts/build.mjs`).
+- **Serve test pages as `text/html; charset=utf-8`.** Without it the browser decodes UTF-8 as Windows-1252, and ▸
+  becomes "â–¸". That cost an hour of parity debugging.
+- **A Windows Node crash** (`UV_HANDLE_CLOSING`) after `process.exit` with a fetch still open: let scripts end
+  naturally.
+
+### Next
+
+- Ian plays a session on the new sheets; then archive the prototype Build Data, Rules Text and Extras pages.
+- Ian reviews the 66 row defaults (`docs/imports/migration-review.md`) and ticks Reviewed.
+- Noti updates the playbook and handoff pages (Comms thread "Noti: D&D character sheets have a new structure").
+- Phase 2: derive attacks from DDB weapons, then Taz's standalone sheet, then campaign data in sheets.
