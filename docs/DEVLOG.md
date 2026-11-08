@@ -24,8 +24,11 @@ Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](
 - **Identity is the DDB ID** from the `DnD Beyond` URL. Names only suggest.
 - **Hash ignores per-character fields** (`VOLATILE_FIELDS`, today only `prerequisites`), or War Caster would flip between
   Bjorn's and Dyp's exports.
-- **Near-matches are scoped** to the same parent row and, for features, the same level, so every class's "Ability Score
-  Improvement" is not a duplicate.
+- **Near-matches are scoped** to the same parent row, so every class's "Ability Score Improvement" is not a duplicate.
+  The level must match too only where the parent already has more than one row of that name (ASI 4/8/12/16); a parent
+  with one row of the name is asked about at any level, so a re-release that moved a feature is not a silent new row.
+- **An accept records `superseded`** with the row's earlier hash, so the character whose export brought the old
+  definition is not asked again (the final review found the question reopening for the other character).
 - **Prepared spells are out of scope**; the Wizard spellbook is a module candidate.
 - **Run files live in `.superpowers/sdd/ddb-sync-runs/`** (git-ignored), not a session scratchpad.
 
@@ -38,6 +41,17 @@ Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](
 - **Changed and near-match plan entries carry `hash`**, the export definition's `hashOf`, which `acceptChanged` /
   `declineChanged` need.
 - **Portal Leap is not a module yet**: Bob has only the hand-made `act:portal-jump` entry.
+- **`pages.retrieve` truncates relations at 25 ids**, so the importer rewrites a long relation on every import (see
+  sync-rules section 11). Notion also rejects a relation write of more than 100 ids; the importer refuses those.
+
+### Next
+
+Before Toki and Bob go through the skill:
+
+- Show AC in the plan's numbers (it is in the "matches DDB" table only).
+- Flag removals that touch `custom.fixes` or module config as conflicts (today only overrides and saved plays are).
+- Key conflict answers by more than the entry key, so an old answer cannot cover a new, different conflict.
+- Fetch long relations in full (or skip the compare) instead of relying on the 25-id `pages.retrieve` value.
 
 ---
 

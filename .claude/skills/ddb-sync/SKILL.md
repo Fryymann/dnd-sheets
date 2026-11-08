@@ -26,7 +26,7 @@ guides, so read them rather than guessing: [ddb-export](../../../docs/guides/ddb
 
 ## Steps
 
-Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scratch; run `mkdir -p .superpowers/sdd/ddb-sync-runs` first). `<run>-plan.json` is the record of what was asked: keep every version the plan script writes there.
+Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scratch; run `mkdir -p .superpowers/sdd/ddb-sync-runs` first). The plan files are the record of what was asked, so keep every version: the first plan is `<run>-plan.json`, each re-plan writes the next number (`<run>-plan-2.json`, `<run>-plan-3.json`, ...), never over an earlier one.
 
 1. **Read and say the date.** Open the export, check `source` is `dndbeyond-character-v5`, and tell Ian the
    `exportedAt` date and the character name. If it looks stale, ask before going on.
@@ -48,21 +48,29 @@ Let `<run>` be `.superpowers/sdd/ddb-sync-runs/<today>-<slug>` (git-ignored scra
    sync-rules sections 4 to 6). Do the rules-anomaly checklist from the plan's `facts` and label your findings as
    judgment. For a link whose definition may differ, first write the decisions so far to `<run>-decisions.json` (same
    `sync-decisions/1` shape; step 7 completes and rewrites it), then re-plan
-   (`node scripts/sync-plan.mjs <export.json> --decisions <run>-decisions.json --out <run>-plan.json`) and ask the
-   changed-definition question with it. The hash for `acceptChanged` / `declineChanged` is the `hash` on the plan's changed or near-match entry.
+   (`node scripts/sync-plan.mjs <export.json> --decisions <run>-decisions.json --out <run>-plan-2.json`, the next
+   free number) and ask the changed-definition question with it. The hash for `acceptChanged` / `declineChanged` is
+   the `hash` on the plan's changed or near-match entry. A changed row marked "rules text unchanged" differs only in
+   ids; say so when you recommend. An `unreadable-sync-decisions` conflict is not a question for the decisions file:
+   tell Ian, fix or clear the row's `Sync Decisions` in Notion with his OK, and re-plan.
 6. **Triage features.** For each Review candidate propose a `Sheet Support` value with a one-line reason
-   (feature-review guide). Put the whole list to Ian once, and record his answers in `review`.
+   (feature-review guide). Put the whole list to Ian once, and record his answers in `review`. If the plan says
+   rows the character has are still Unreviewed, mention the count and offer to triage those too.
 7. **Write the decisions file** `<run>-decisions.json` (`sync-decisions/1`, shape in sync-rules section 7). Complete and rewrite the file started in step 5. Use
-   the Write tool, not a heredoc. `<run>-plan.json` stays beside it as the record of what was asked.
+   the Write tool, not a heredoc. The plan files stay beside it as the record of what was asked.
 8. **Dry run.** `node scripts/sync-apply.mjs <slug> <export.json> <run>-decisions.json --dry-run`. Show Ian the report.
-   A refusal ("The decisions file has entries that match nothing, so nothing was written:" or "Near-match definitions need a link or separate decision first:") means fix the decisions file, not the code.
+   A refusal about the decisions file ("...so nothing was written:", "Near-match definitions need a link or separate
+   decision first:", "acceptChanged names a hash that is not this export's definition") means fix the decisions file
+   (or re-plan), not the code. "Run node scripts/setup-notion.mjs first" means the Notion schema is behind: ask Ian
+   before running it. A relation over 100 rows is a real limit: stop and tell Ian.
 9. **Apply.** `node scripts/sync-apply.mjs <slug> <export.json> <run>-decisions.json`. It imports, records the answers
-   and writes `docs/imports/<date>-<slug>.md`.
-10. **Compile.** `node scripts/compile.mjs <slug>`. Report entry count and warnings.
+   and writes `docs/imports/<date>-<slug>.md` (a re-run the same day appends a "Re-run" section).
+10. **Compile.** `node scripts/compile.mjs <slug>`. Report entry count and warnings. For a new character it also
+    records `notion.sheetData` in `characters/<slug>.json`.
 11. **Test.** `npm run test:unit`, and `npm test` when sheet code changed.
 12. **Matches DDB.** Build the comparison table (sync-rules section 8) from the compiled Sheet Data and give it to
     Ian to check against his DDB sheet. Fix each mismatch in code or data, or record it as a `ddb-mismatch` answer
-    with his reason (then re-run steps 8 to 10 for the record).
+    with his reason (then re-run steps 8 to 10 for the record; the report gains a re-run section).
 13. **Report.** Summarise what was written, what Ian decided, the feature-review values, warnings, creatures and the
     existing-collisions cleanup list. Offer, but do not start, building or publishing a sheet.
 

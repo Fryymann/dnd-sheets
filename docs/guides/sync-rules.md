@@ -53,9 +53,11 @@ its database.
 - `normName` lowercases, removes apostrophes, collapses punctuation, strips a leading "<n>: ", a trailing " - Source"
   and a trailing source-like tag (an abbreviation with two or more capitals and no spaces such as "(TCoE)", a year,
   or "(legacy)"). A variant tag stays: "Spell Scroll (Level 3)" is not "Spell Scroll".
-- Features of a class, subclass or species are compared only with features of the **same parent row and, when both
-  levels are known, the same level.** Every class has Spellcasting and Ability Score Improvement; those are not
-  duplicates. Other databases are compared database-wide.
+- Features of a class, subclass or species are compared only with features of the **same parent row.** Every class
+  has Spellcasting and Ability Score Improvement; those are not duplicates. The **level** must match too (when both
+  are known) only where the parent row already has more than one row of that normalised name, as with Ability Score
+  Improvement at 4, 8, 12 and 16. Where the parent has one row of the name, the level is ignored, so a re-release that
+  moved a feature to another level is still asked about. Other databases are compared database-wide.
 - Within one export, definitions merge only by DDB Key, never by name. Dyp's Rogue and Warlock "Ability Score
   Improvement" stay two rows.
 - No candidate: a clear new row. A candidate with the same legacy flag: ask, recommend **link**. A candidate whose
@@ -78,7 +80,14 @@ row sees it. The importer holds the whole update until Ian says yes.
   from comparing same-key definitions across exports.
 - Accept: `acceptChanged: [{ddbKey, hash}]`. Decline: `declineChanged: [{ddbKey, hash}]`. In both, `hash` is the export
   definition's hash, which the plan gives as `hash` on each `rows.changed` and `rows.nearMatch` entry (`hashOf(def.raw)`).
-  An accepted or declined hash is recorded on the row, so neither character's export reopens the question.
+  An accepted or declined hash is recorded on the row, so neither character's export reopens the question. An accept
+  also records the row's earlier hash as `superseded`: the character whose export brought the old definition is not
+  asked again either, and its imports leave the accepted definition in place (held back, listed in its report).
+- The importer refuses an `acceptChanged` hash that is not this export's definition: the decisions file is stale, so
+  re-plan and answer again.
+- A changed row whose definitions differ only in identity fields (`id`, `definitionKey`, `slug`, `sources`,
+  `moreDetailsUrl`, `entityTypeId`) is listed with `identityOnly: true` and the plan says "rules text unchanged".
+  Accepting it is usually safe; it is still Ian's call.
 - A plan line marked "same definition; only the stored hash is old" means the row was hashed before the stable-hash
   rule. `node scripts/rehash-rows.mjs [--dry-run]` rewrites every row's hash once, flagging nothing as changed.
 - **A link and its changed-definition question belong together.** Linking uses the row's stored definition, which
@@ -94,6 +103,9 @@ when relevant, and a recommendation.
 - `stale-fix`: a `custom.fixes` entry whose recorded `ddbWas` no longer matches the export.
 - `orphan`: a `custom` override or saved-play step whose entry key will no longer exist.
 - `removed-with-custom`: something removed from the export that has an override or a saved play.
+- `unreadable-sync-decisions`: a row this export touches has a `Sync Decisions` value that is not a JSON list, so its
+  recorded answers cannot be read. This one is not answered in the decisions file: fix or clear the value in Notion
+  and re-plan. The apply refuses decisions that would be recorded on such a row.
 
 The answer is recorded as a `character` entry: `{kind: "conflict", key, answer, reason}`. The importer's guarantee that
 it never writes `custom` holds: `scripts/sync-apply.mjs` appends to `custom.syncDecisions` only on Ian's answer
@@ -108,8 +120,9 @@ report. Each is a question to Ian (maybe a story adjustment), never a fix.
 1. **Slots and pact by class levels.** Recompute from the slot rules in [ddb-export.md](ddb-export.md). Regular slots
    should match `facts.slots`; a Warlock should have pact slots matching its level and no Warlock levels in the pool.
 2. **ASI count against ASI levels.** Count the Ability Score Improvement features and feats chosen in place of them
-   against the class's ASI levels at the character's class levels (most classes 4, 8, 12, 16, 19; Fighter also 6 and
-   14; Rogue also 10). More feats or increases than levels allow, or fewer, is a question.
+   against the class's ASI levels at the character's class levels (2024 class tables): most classes 4, 8, 12, 16;
+   Fighter 4, 6, 8, 12, 14, 16; Rogue 4, 8, 10, 12, 16. Level 19 is the Epic Boon feat for every class, not an ASI;
+   count it separately. More feats or increases than levels allow, or fewer, is a question.
 3. **Subclass chosen by its level.** A class past its subclass level (3 for most) with no subclass is a question.
 4. **Legacy content on a 2024 character.** Each entry in `facts.legacyKeys` is 2014 content. Ask whether it is
    intended; the sheet shows a "2014" chip either way.
@@ -120,7 +133,17 @@ report. Each is a question to Ian (maybe a story adjustment), never a fix.
 
 `sync-decisions/1`, validated by `src/sync/record.mjs`. The skill writes it to
 `.superpowers/sdd/ddb-sync-runs/<date>-<slug>-decisions.json`; `scripts/sync-plan.mjs --decisions` and
-`scripts/sync-apply.mjs` read it. A key that matches nothing is refused before anything is written.
+`scripts/sync-apply.mjs` read it. These are refused before anything is written, each listed:
+
+- a key that matches nothing;
+- a `link` for a key that already belongs (as DDB Key or alias) to a row other than the link's target;
+- answers that would be recorded on a row whose `Sync Decisions` is not a JSON list;
+- an `acceptChanged` hash that is not the export's (see section 5).
+
+`scripts/sync-apply.mjs` also refuses, before any write, when Notion lacks the properties the sync writes
+(`DDB Aliases` and `Sync Decisions` on every game-data database, `Sheet Support` on Features and Feats, `Locked
+Features` on Characters): run `node scripts/setup-notion.mjs` first. And it refuses a character relation of more than
+100 rows, which Notion would reject, naming the relation and the count.
 
 ```json
 {
@@ -136,8 +159,8 @@ report. Each is a question to Ian (maybe a story adjustment), never a fix.
 
 - `review` values are the `Sheet Support` options (see [feature-review.md](feature-review.md)); keys must be Features or Feats.
 - `character[].kind` is `conflict` or `ddb-mismatch` (a mismatch Ian accepts in the "matches DDB" table, section 8).
-- Where answers end up: aliases and row `Sync Decisions` (entries `accepted`, `declined`, `separate`) on the game-data
-  rows; `custom.syncDecisions` on the Character Build; `Sheet Support` on Features and Feats rows. Rows written by an
+- Where answers end up: aliases and row `Sync Decisions` (entries `accepted`, `declined`, `superseded`, `separate`)
+  on the game-data rows; `custom.syncDecisions` on the Character Build; `Sheet Support` on Features and Feats rows. Rows written by an
   import: `DDB Key`, `DDB Hash`, the DDB part of the row, and `Sheet Support: Unreviewed` on a new Feature or Feat. Never touched: `custom`, `## Sheet
   defaults`, **Reviewed**.
 - Entry keys (`atk:`, `act:`, `spell:`, `feat:`, `item:`, `uni:`) are slugs of names; saved plays and Live State use
@@ -162,3 +185,23 @@ mismatch. Do not build or publish a sheet from this step without Ian's explicit 
 
 The plan lists rows that already share a normalised name within their scope (the repo has two non-legacy Alert feats,
 from Bob and Toki), and any DDB key held by two rows. This is a cleanup list for Ian. Nothing is merged by the sync.
+A pair recorded as kept separate (a `separate` entry on either row) is not listed. The import report repeats the list.
+
+## 10. The import report
+
+`scripts/sync-apply.mjs` writes `docs/imports/<date>-<slug>.md`: the plan, the row counts, shared rows held back,
+export checks, orphans, and Ian's decisions by name (links, kept-separate pairs, accepted, declined and superseded
+hashes, character answers), the feature-review values other than Nothing needed and Unreviewed with the character's
+name, and the existing collisions. A second run on the same day (the skill's re-run after a `ddb-mismatch` answer)
+appends a `## Re-run <time>` section instead of replacing the file. The plan also says how many of the character's
+rows are still Unreviewed, so review items not offered this time are not lost.
+
+## 11. Known behaviour, not yet fixed
+
+- `pages.retrieve` returns at most 25 ids of a relation. The importer compares the character row's relations with
+  that truncated value, so a character with more than 25 spells or features has those relations rewritten (with the
+  full list) on every import. The write is correct; it is only not skipped.
+- `scripts/import.mjs` is the unguided path: it does not check near-matches (it prints a warning saying so). Use the
+  skill.
+- Conflict answers are keyed by entry key only, so an answer about `act:x` also covers a later, different conflict on
+  `act:x`.
