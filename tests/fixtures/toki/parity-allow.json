@@ -3,6 +3,10 @@
     {
       "remove": "Stowed",
       "why": "Equipped state comes from DDB (Crownguard and the handaxe are unequipped there) and the sheet's Equip toggle; the prototype's hand-made inventory didn't track it. Numbers are still compared."
+    },
+    {
+      "pattern": "[ ]?[(][0-9]+ ft[A-Za-z ]*[)]",
+      "why": "Spell attacks and damaging save spells have rows in the Attacks table, and their ranges from DDB include the area, e.g. \"Self (15 ft Emanation)\"; the prototype wrote \"Self (15 ft)\". Hit, DC and damage are still compared."
     }
   ],
   "spellcasting": [
