@@ -53,6 +53,11 @@ export function spellSlots(classes) {
   }
   return { slots: level ? SLOT_TABLE[Math.min(level, 20) - 1].slice() : [], pact };
 }
+// How each casting class prepares spells; the class decides (a class DDB stores as "known", like the Paladin, still prepares).
+const CASTER_KIND = {
+  Wizard: "spellbook", Cleric: "classList", Druid: "classList", Paladin: "classList", Ranger: "classList", Artificer: "classList",
+  Bard: "chosen", Sorcerer: "chosen", Warlock: "chosen",
+};
 const mod = (score) => Math.floor((score - 10) / 2);
 const slugish = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -146,7 +151,11 @@ export function parseExport(envelope) {
       if (f.requiredLevel <= k.level) features.push({ key: fd.ddbKey, level: f.requiredLevel });
       else lockedFeatures.push({ key: fd.ddbKey, level: f.requiredLevel, unlock: `${k.definition.name} ${f.requiredLevel}` });
     }
-    classes.push({ name: k.definition.name, level: k.level, key: cd.ddbKey, subclass: sub ? sub.name : null, subclassKey: sub ? sub.ddbKey : null, hitDie: k.definition.hitDice, hitDiceUsed: k.hitDiceUsed || 0 });
+    const kind = CASTER_KIND[k.definition.name];
+    const rules = k.definition.spellRules || {};
+    // Paladin and Warlock ship an empty levelPreparedSpellMaxes; their limit is in levelSpellKnownMaxes.
+    const preparedMax = ((rules.levelPreparedSpellMaxes || []).length ? rules.levelPreparedSpellMaxes : rules.levelSpellKnownMaxes || [])[k.level];
+    classes.push({ name: k.definition.name, level: k.level, key: cd.ddbKey, caster: kind ? { kind, preparedMax } : null, subclass: sub ? sub.name : null, subclassKey: sub ? sub.ddbKey : null, hitDie: k.definition.hitDice, hitDiceUsed: k.hitDiceUsed || 0 });
   }
 
   // ---- species ----
@@ -189,7 +198,7 @@ export function parseExport(envelope) {
     if (/^[A-Z]/.test(source) && !sd.props.classes.includes(source) && c.classes.some((k) => k.definition.name === source)) sd.props.classes.push(source);
     const free = freeCast(entry, group);
     const prev = spells.get(sd.ddbKey);
-    if (prev) { prev.alwaysPrepared = prev.alwaysPrepared || !!entry.alwaysPrepared; if (free && !prev.free) prev.free = free; return; }
+    if (prev) { prev.alwaysPrepared = prev.alwaysPrepared || !!entry.alwaysPrepared; prev.prepared = prev.prepared || !!entry.prepared; if (free && !prev.free) prev.free = free; return; }
     spells.set(sd.ddbKey, { key: sd.ddbKey, source, prepared: !!entry.prepared, alwaysPrepared: !!entry.alwaysPrepared, ...(free ? { free } : {}) });
   }
   // A spell a feat, species or background lets the character cast without a slot, a counted number of times
@@ -288,6 +297,7 @@ export function parseExport(envelope) {
   lockedFeatures.sort((a, b) => a.level - b.level);
   const creatures = (c.creatures || []).map((x) => ({ name: x.name || null, type: x.definition.name, groupId: x.groupId, ddbId: x.definition.id }));
 
+  const conc = mods.find((m) => m.type === "advantage" && m.subType === "constitution-saving-throws" && /concentrat/i.test(m.restriction || ""));
   const ddb = {
     characterId: Number(envelope.characterId || c.id),
     exportedAt: envelope.exportedAt,
@@ -303,6 +313,7 @@ export function parseExport(envelope) {
     actions, customizations: cv,
     currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0, ...(c.currencies || {}) },
     inspiration: !!c.inspiration,
+    concAdvantage: conc ? { componentId: conc.componentId } : null,
   };
   return { definitions, ddb, checks: runChecks(ddb, c) };
 }

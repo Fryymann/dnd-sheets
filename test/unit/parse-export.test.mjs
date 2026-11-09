@@ -236,3 +236,24 @@ test("a limited use counted by an ability modifier includes it (Dark One's Own L
   const luck = dyp.ddb.actions.find((a) => /Own Luck/.test(a.name));
   assert.deepEqual(luck.limitedUse, { max: 5, reset: "LR" });
 });
+
+test("each casting class carries its kind and prepared limit, decided by class", () => {
+  const caster = (f) => parseExport(load(f)).ddb.classes.map((k) => [k.name, k.caster]);
+  assert.deepEqual(caster("bjorn-2026-11-08"), [["Wizard", { kind: "spellbook", preparedMax: 17 }]]);
+  assert.deepEqual(caster("toki-2026-11-08"), [["Paladin", { kind: "classList", preparedMax: 12 }]]); // DDB stores it as "known"
+  assert.deepEqual(caster("bob-2026-11-08"), [["Fighter", null], ["Artificer", { kind: "classList", preparedMax: 4 }]]);
+  assert.deepEqual(caster("dyp-2026-11-08"), [["Rogue", null], ["Warlock", { kind: "chosen", preparedMax: 9 }]]);
+});
+
+test("a spell listed twice is prepared if either copy is", () => {
+  const bj = parseExport(load("bjorn-2026-11-08"));
+  const name = (s) => bj.definitions.spells.find((d) => d.ddbKey === s.key).name;
+  assert.equal(bj.ddb.spells.filter((s) => s.prepared).length, 17);
+  const misty = bj.ddb.spells.find((s) => name(s) === "Misty Step");
+  assert.ok(misty.alwaysPrepared);
+});
+
+test("War Caster's advantage on concentration saves is carried with its source", () => {
+  assert.deepEqual(parseExport(load("bjorn-2026-11-08")).ddb.concAdvantage, { componentId: 1789209 });
+  assert.equal(parseExport(load("bob-2026-11-08")).ddb.concAdvantage, null);
+});
