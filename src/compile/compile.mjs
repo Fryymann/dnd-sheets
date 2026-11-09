@@ -4,6 +4,7 @@ import { entryKey, slug } from "./keys.mjs";
 import { htmlToText } from "../ddb/html-text.mjs";
 import { timingOf, castingTime, rangeText } from "../ddb/parse-export.mjs";
 import { validate } from "../schema/validate.mjs";
+import { spellFromDdb } from "./spell-data.mjs";
 
 const ORD = ["Cantrip", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
 const KIND_BLOCKS = ["attack", "spell", "action", "feature", "item"];
@@ -40,6 +41,13 @@ function spellMeta(raw) {
   return [lvl.trim(), castingTime(raw.activation), rangeText(raw.range), dur].filter(Boolean).join(" · ");
 }
 
+const STAT = { 1: "STR", 2: "DEX", 3: "CON", 4: "INT", 5: "WIS", 6: "CHA" };
+// The spellcasting ability: that of the first class whose row names one (null for a non-caster).
+function spellAbility(ddb, row) {
+  const casterClass = (ddb.classes || []).map((k) => row(k.key)).find((r) => r && r.raw.spellCastingAbilityId);
+  return casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null;
+}
+
 // Apply a character override to an entry; returns the names of fields it changed.
 function applyOverride(e, o) {
   const changed = [];
@@ -64,16 +72,23 @@ export function compileEntries(build, rows) {
   const entries = [];
 
   // ---- spells ----
+  // Prepared (spec 4.2): cantrips, always-prepared and free-cast spells, spells DDB flags, and every spell of a
+  // chosen-at-level-up class. A character with no flag on any spell (an older export, Toki) has every spell prepared.
+  const ability = spellAbility(ddb, row);
+  const noFlags = !(ddb.spells || []).some((s) => s.prepared);
+  const chosenClasses = new Set((ddb.classes || []).filter((k) => k.caster && k.caster.kind === "chosen").map((k) => k.name));
   for (const s of ddb.spells || []) {
     const r = row(s.key);
     if (!r) continue;
     const sd = r.sheetDefaults || {};
+    const prepared = noFlags || r.raw.level === 0 || !!s.alwaysPrepared || !!s.free || !!s.prepared || chosenClasses.has(s.source);
     entries.push({
       key: entryKey("spell", r.name), kind: "spell", name: r.name,
       timing: r.defaultTiming || timingOf(r.raw.activation) || "Other", intent: (r.defaultIntent || []).length ? [...r.defaultIntent] : intentFromDdb(r.raw),
       planner: { ...(sd.planner || {}) }, src: s.source || "",
       rules: rules(spellMeta(r.raw), r.raw.description), legacy: !!r.legacy, ddbKey: s.key, overridden: [],
-      spell: { lvl: r.raw.level, range: rangeText(r.raw.range), ...(r.raw.concentration ? { conc: true } : {}), ...(sd.spell || {}), ...(s.alwaysPrepared ? { alwaysPrepared: true } : {}) },
+      spell: { ...spellFromDdb(r.raw, { level: ddb.identity.level, ability }), lvl: r.raw.level, range: rangeText(r.raw.range), ...(r.raw.concentration ? { conc: true } : {}),
+        ...(sd.spell || {}), ...(s.alwaysPrepared ? { alwaysPrepared: true } : {}), prepared },
     });
   }
 
@@ -110,7 +125,7 @@ export function compileEntries(build, rows) {
       timing: x.timing || "Other", intent: kind === "attack" && !(x.intent || []).length ? ["Damage"] : [...(x.intent || [])],
       planner: { ...(x.planner || {}) }, src: x.src || "",
       rules: { meta: x.meta || "", text: x.rulesText || block.desc || block.note || "" },
-      legacy: false, ddbKey: null, overridden: [], [kind]: structuredClone(block),
+      legacy: false, ddbKey: null, overridden: [], [kind]: kind === "spell" ? { prepared: true, ...structuredClone(block) } : structuredClone(block),
     });
   }
 
@@ -158,8 +173,7 @@ export function compile({ build, rows, character, now = new Date() }) {
     const v = (r.raw.armorTypeId === 4 ? r.raw.armorClass || 0 : 0) + (r.raw.grantedModifiers || []).filter((m) => m.subType === "armor-class").reduce((t, m) => t + (m.fixedValue || 0), 0);
     if (v) ac.parts.push({ src: i.customName || r.name, v });
   }
-  const casterClass = (ddb.classes || []).map((k) => row(k.key)).find((r) => r && r.raw.spellCastingAbilityId);
-  const STAT = { 1: "STR", 2: "DEX", 3: "CON", 4: "INT", 5: "WIS", 6: "CHA" };
+  const casters = (ddb.classes || []).filter((k) => k.caster).map((k) => ({ class: k.name, kind: k.caster.kind, preparedMax: k.caster.preparedMax ?? null }));
   // Item and feature bonuses DDB gives as modifiers: "spell-attacks" counts for every class, "<class>-spell-attacks"
   // only for a class the character has (a Bloodwell Vial on a Wizard adds nothing).
   const classSlugs = new Set((ddb.classes || []).map((k) => slug(k.name)));
@@ -187,8 +201,10 @@ export function compile({ build, rows, character, now = new Date() }) {
     speed: { ...ddb.speed }, hp: { max: ddb.hp.max, hitDie: (ddb.classes[0] || {}).hitDie, hitDice: ddb.identity.level, dice: ddb.hp.dice },
     senses: (ddb.senses || []).map((s) => ({ name: s.type, ft: s.ft })), defenses: { immunities: [...((ddb.defenses && ddb.defenses.immunities) || [])], resistances: [...((ddb.defenses && ddb.defenses.resistances) || [])] },
     training: Object.fromEntries(Object.entries(training).map(([k, v]) => [k, v.join(", ")])),
-    spellcasting: { ability: casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null, slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}),
-      ...(attackBonus ? { attackBonus } : {}), ...(dcBonus ? { dcBonus } : {}) },
+    spellcasting: { ability: spellAbility(ddb, row), slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}),
+      ...(attackBonus ? { attackBonus } : {}), ...(dcBonus ? { dcBonus } : {}), ...(casters.length ? { casters } : {}) },
+    // War Caster: advantage on the CON saves that keep concentration, named by the feat or item that gives it.
+    ...(ddb.concAdvantage ? { concAdvantage: sourceName(ddb.concAdvantage.componentId) } : {}),
     resources: (ddb.actions || []).filter((a) => a.limitedUse && a.limitedUse.max).map((a) => ({ id: slug(a.name), name: a.name, max: a.limitedUse.max, reset: ["SR", "LR", "Day"].includes(a.limitedUse.reset) ? a.limitedUse.reset : "Special" })),
     effects: [], attacksPerAction: (ddb.features || []).some((f) => /^extra attack/i.test(nameOf(f.key) || "")) ? 2 : 1,
     currency: { ...ddb.currency },

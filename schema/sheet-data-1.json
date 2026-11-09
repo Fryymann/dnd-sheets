@@ -210,11 +210,45 @@
             "count",
             "level"
           ]
+        },
+        "casters": {
+          "type": "array",
+          "description": "One per spellcasting class: how it prepares and its prepared limit. Absent for a non-caster.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "spellbook",
+                  "classList",
+                  "chosen"
+                ]
+              },
+              "preparedMax": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "class",
+              "kind",
+              "preparedMax"
+            ]
+          }
         }
       },
       "required": [
         "slots"
       ]
+    },
+    "concAdvantage": {
+      "type": "string",
+      "description": "Name of what gives advantage on concentration saves (War Caster). Absent when nothing does."
     },
     "locked": {
       "type": "array",

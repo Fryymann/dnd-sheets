@@ -226,3 +226,28 @@ test("a spell row with no Default Intent gets one from DDB's tags and damage; a 
   const own = run2({ ...bRows, [fbKey]: { ...bRows[fbKey], defaultIntent: ["Control"] } });
   assert.deepEqual(own.entries.find((e) => e.name === "Fireball").intent, ["Control"]);
 });
+
+const entryByName = (sd, name) => sd.entries.find((e) => e.name === name);
+
+test("Bjorn's spells carry DDB's attack, save and dice; prepared follows DDB's flags", () => {
+  const bj = parseExport(json("tests/fixtures/ddb/bjorn-2026-11-08.json"));
+  const sd = compile({ build: { schema: "character-build/1", ddb: bj.ddb, custom: { overrides: {}, extraEntries: [], fixes: [], modules: {}, notes: {} } }, rows: rowsFrom(bj.definitions, {}), character: { slug: "bjorn", notion: { character: "x" } }, now });
+  const fb = entryByName(sd, "Fireball").spell;
+  assert.equal(fb.save, "DEX"); assert.deepEqual(fb.dice, { base: "8d6", per: "1d6", type: "fire" });
+  assert.equal(fb.prepared, true);
+  assert.equal(entryByName(sd, "Web").spell.prepared, false);
+  assert.equal(entryByName(sd, "Prestidigitation").spell.prepared, true); // cantrip
+  assert.equal(entryByName(sd, "Silvery Barbs").spell.prepared, true);    // always prepared
+  assert.deepEqual(sd.spellcasting.casters, [{ class: "Wizard", kind: "spellbook", preparedMax: 17 }]);
+  assert.equal(sd.concAdvantage, "War Caster");
+});
+test("a character with no prepared flags keeps every spell prepared (Toki)", () => {
+  assert.ok(run().entries.filter((e) => e.kind === "spell").every((e) => e.spell.prepared === true));
+});
+test("a row's Sheet defaults spell block keeps every field it sets", () => {
+  const sd = run();
+  for (const e of sd.entries.filter((x) => x.kind === "spell" && x.ddbKey)) { // extra entries have no row
+    const own = (rows[e.ddbKey].sheetDefaults || {}).spell || {};
+    for (const [k, v] of Object.entries(own)) assert.deepEqual(e.spell[k], v, `${e.name}.${k}`);
+  }
+});

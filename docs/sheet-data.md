@@ -46,7 +46,8 @@ Later wins:
 | `ac` | `{armor, armorItem, base, dex: "full"|"max2"|"none", parts: [{src, v}]}` — base value and parts; the sheet totals it. |
 | `initiative` | Bonuses `[{src, v}]` on top of DEX; optional `initiativeNote`. |
 | `speed`, `hp`, `senses`, `defenses`, `training` | As on the prototype sheets. `hp.dice` is `[{die, n}]` per class. `defenses` (`{immunities, resistances}`) comes from DDB `immunity` and `resistance` modifiers, a restriction kept in brackets; a `custom.fixes` entry still replaces it. |
-| `spellcasting` | `{ability, slots: [n1, n2, …], attackBonus?, dcBonus?, pact?: {count, level}}`. `attackBonus` and `dcBonus` are added to the spell attack bonus and save DC; they come from DDB `bonus` modifiers (`spell-attacks`, `spell-save-dc`, and the `<class>-` forms for a class the character has) and are absent when 0. `slots` are regular slots only. `pact` is Warlock Pact Magic: `count` slots, all of `level`; absent for non-Warlocks. Either kind can cast any of the character's spells: a pact slot casts any spell of `level` or lower, always at `level`, and returns on a Short or Long Rest. |
+| `spellcasting` | `{ability, slots: [n1, n2, …], attackBonus?, dcBonus?, pact?: {count, level}}`. `attackBonus` and `dcBonus` are added to the spell attack bonus and save DC; they come from DDB `bonus` modifiers (`spell-attacks`, `spell-save-dc`, and the `<class>-` forms for a class the character has) and are absent when 0. `slots` are regular slots only. `pact` is Warlock Pact Magic: `count` slots, all of `level`; absent for non-Warlocks. Either kind can cast any of the character's spells: a pact slot casts any spell of `level` or lower, always at `level`, and returns on a Short or Long Rest. `casters` is `[{class, kind, preparedMax}]`, one per spellcasting class: `kind` is `spellbook`, `classList` or `chosen` (how it prepares), `preparedMax` its prepared limit from DDB (null if DDB has none); absent for a non-caster. |
+| `concAdvantage` | Name of what gives advantage on concentration saves (DDB's `advantage` / `constitution-saving-throws` modifier restricted to concentration, e.g. "War Caster"); absent when nothing does. A `custom.fixes` entry can still set it. |
 | `resources` | `[{id, name, max, reset, srRegain?, type?: "pool"}]`; `reset` SR or LR resets on rests, anything else ("Consumable", "7 days") is shown as text. |
 | `effects` | Toggles that gate entries, e.g. Jump: `[{id, name, duration, note, castHint?}]`. |
 | `currency`, `inventory` | Starting coins (the sheet then keeps them in state); items `{name, qty, wt, canEq, eq, magic, rarity, note}`. |
@@ -73,7 +74,13 @@ Later wins:
 - `kind` is `attack`, `action`, `spell`, `feature` or `item`, and the entry carries a block of the same name with the
   kind's fields. Those fields are the prototype Build Data fields (recreation guide §7): attacks `{sub, item,
   castAction, ability, magic, dmgBonus, range, dmg, versatile, type, extra, tags, note}`; actions `{res, dice,
-  diceType, noAvg, desc}`; spells `{lvl, range, conc, save, attack, free, effect, turn, dice, note}`.
+  diceType, noAvg, desc}`; spells `{lvl, range, conc, save, attack, free, effect, turn, dice, parts, duration,
+  prepared, note}`.
+- A DDB spell's `attack`, `save`, `dice`, `parts` and `duration` come from its DDB definition; the row's Sheet
+  defaults `spell` block wins field by field. `parts` (`[{base, per?, flat?, type}]`) replaces `dice` when the damage
+  rolls differ per type; `duration` is `{text, rounds}` for a timed spell. `prepared` is true for cantrips,
+  always-prepared and free-cast spells, spells DDB flags as prepared, every spell of a `chosen` caster, and every
+  spell of a character whose export flags none; an extra entry is prepared unless its block says otherwise.
 - `timing` is one of Attack, Action, Bonus Action, Reaction, Rider, Movement, Free, Passive, Other.
 - `intent` uses only Damage, Control, Buff, Debuff, Protect, Heal, Move, Reveal, Utility.
 - `planner` holds the hints the turn planner reads: `grantsAdv`, `advNote`, `grantsAction`, `moveFt` (number or
