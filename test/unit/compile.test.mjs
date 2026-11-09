@@ -280,7 +280,7 @@ test("a row's Sheet defaults dice or parts replace both of DDB's derived dice an
   assert.deepEqual(fb.parts, parts); assert.equal(fb.dice, undefined);
 });
 
-test("a chosen-kind caster has every class spell prepared; an unflagged free-cast spell is prepared", () => {
+test("a chosen-kind caster has every class spell prepared", () => {
   const dy = parseExport(json("tests/fixtures/ddb/dyp-2026-11-08.json"));
   const nameOf = (s) => dy.definitions.spells.find((d) => d.ddbKey === s.key).name;
   // Flag one item spell, so "no flags at all" does not make everything prepared.
@@ -289,8 +289,7 @@ test("a chosen-kind caster has every class spell prepared; an unflagged free-cas
   const warlock = sd.entries.filter((e) => e.kind === "spell" && e.src === "Warlock");
   assert.ok(warlock.length > 5);
   for (const e of warlock) assert.equal(e.spell.prepared, true, e.name);
-  assert.equal(entryByName(sd, "Faerie Fire").spell.prepared, true); // free cast, unflagged, not a Warlock spell
-  assert.equal(entryByName(sd, "Fabricate").spell.prepared, false);  // unflagged item spell: the rule has teeth
+  assert.equal(entryByName(sd, "Fabricate").spell.prepared, true); // unflagged item spell: not a class spell
 });
 
 test("an extra-entry spell is prepared unless its block says otherwise", () => {
@@ -309,4 +308,23 @@ test("concAdvantage is absent when the export has no concentration advantage", (
   const bob = parseExport(json("tests/fixtures/ddb/bob-2026-11-08.json"));
   assert.equal(bob.ddb.concAdvantage, null);
   assert.ok(!("concAdvantage" in compileOther(bob)));
+});
+
+test("a spell from an item, species, feat or background is prepared whatever DDB's flags say", () => {
+  const bj = parseExport(json("tests/fixtures/ddb/bjorn-2026-11-08.json"));
+  const nameOf = (s) => bj.definitions.spells.find((d) => d.ddbKey === s.key).name;
+  assert.ok(bj.ddb.spells.some((s) => s.prepared)); // Bjorn's export has flags
+  const ddb = { ...bj.ddb, spells: bj.ddb.spells.map((s) => (nameOf(s) === "Web" ? { ...s, source: "Item", prepared: false, alwaysPrepared: false } : s)) };
+  const sd = compileOther(bj, undefined, ddb);
+  assert.equal(entryByName(sd, "Web").spell.prepared, true);
+  assert.equal(entryByName(sd, "Grease").spell.prepared, false); // an unflagged Wizard spell still is not
+});
+
+test("an unflagged free-cast class spell is prepared", () => {
+  const bj = parseExport(json("tests/fixtures/ddb/bjorn-2026-11-08.json"));
+  const nameOf = (s) => bj.definitions.spells.find((d) => d.ddbKey === s.key).name;
+  const ddb = { ...bj.ddb, spells: bj.ddb.spells.map((s) => (nameOf(s) === "Grease" ? { ...s, free: { max: 1, reset: "LR" } } : s)) };
+  const g = bj.ddb.spells.find((s) => nameOf(s) === "Grease");
+  assert.equal(g.source, "Wizard"); assert.equal(g.prepared, false); assert.equal(g.alwaysPrepared, false);
+  assert.equal(entryByName(compileOther(bj, undefined, ddb), "Grease").spell.prepared, true);
 });

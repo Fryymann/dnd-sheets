@@ -79,7 +79,8 @@ Later wins:
 - A DDB spell's `attack`, `save`, `dice`, `parts` and `duration` come from its DDB definition; the row's Sheet
   defaults `spell` block wins field by field, except that its `dice` or `parts` replaces both derived ones. `parts` (`[{base, per?, flat?, type}]`) replaces `dice` when the damage
   rolls differ per type; `duration` is `{text, rounds}` for a timed spell. `prepared` is true for cantrips,
-  always-prepared and free-cast spells, spells DDB flags as prepared, every spell of a `chosen` caster, and every
+  always-prepared and free-cast spells, spells DDB flags as prepared, every spell of a `chosen` caster, every spell
+  that is not a class spell (from an item, species, feat or background), and every
   spell of a character whose export flags none; an extra entry is prepared unless its block says otherwise.
 - `timing` is one of Attack, Action, Bonus Action, Reaction, Rider, Movement, Free, Passive, Other.
 - `intent` uses only Damage, Control, Buff, Debuff, Protect, Heal, Move, Reveal, Utility.

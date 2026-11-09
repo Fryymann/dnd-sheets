@@ -77,11 +77,13 @@ export function compileEntries(build, rows) {
   const ability = spellAbility(ddb, row);
   const noFlags = !(ddb.spells || []).some((s) => s.prepared);
   const chosenClasses = new Set((ddb.classes || []).filter((k) => k.caster && k.caster.kind === "chosen").map((k) => k.name));
+  // Only class spells are prepared; one from an item, species, feat or background ("Item", "Race", "Feat: …") always is.
+  const classNames = new Set((ddb.classes || []).map((k) => k.name));
   for (const s of ddb.spells || []) {
     const r = row(s.key);
     if (!r) continue;
     const sd = r.sheetDefaults || {};
-    const prepared = noFlags || r.raw.level === 0 || !!s.alwaysPrepared || !!s.free || !!s.prepared || chosenClasses.has(s.source);
+    const prepared = noFlags || r.raw.level === 0 || !!s.alwaysPrepared || !!s.free || !!s.prepared || chosenClasses.has(s.source) || !classNames.has(s.source);
     // A row's Sheet defaults win over DDB. Its dice or parts is the spell's whole damage, so it drops both derived ones.
     const derived = spellFromDdb(r.raw, { level: ddb.identity.level, ability });
     if (sd.spell && ("dice" in sd.spell || "parts" in sd.spell)) { delete derived.dice; delete derived.parts; }
