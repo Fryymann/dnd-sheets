@@ -42,6 +42,8 @@ fast, not script it.
 
 - Weapon attacks and class actions compiled from DDB for martial characters. A feature becomes an action entry only
   when its row has a Default Timing, and new rows have none. That is the next design.
+- Full class spell lists, so Clerics, Druids, Paladins, Rangers and Artificers can prepare on the sheet (section 3).
+  Its own design.
 - Building on the sheet: level-ups, adding spells or items. DDB stays the builder.
 - Tracking effects on other creatures in detail (their HP, saves). An effect card can name a target; that is all.
 
@@ -60,13 +62,27 @@ Every spellcaster, on both kinds of sheet: **live** sheets (Bjorn, Toki, Bob, Dy
 friends use (they save on the device and send changes back as a `sheet-edits/1` file; Taz's is planned). Ian chose
 both in this design.
 
-DDB models casters two ways, and the sheet follows it:
+Every caster prepares spells: a wizard from a spellbook, a cleric or paladin by prayer. What differs is where the
+choices come from and when they can change. DDB marks this on each class definition, and the sheet follows it:
 
-- **Preparers** have a prepared-spell limit (`spellRules.levelPreparedSpellMaxes`): Bjorn's Wizard (17 at 13) and
-  Bob's Artificer (4 at 3). They get prepared state, the Prepare screen and loadouts.
-- **Known-spell casters** have a known-spells limit instead (`levelSpellKnownMaxes`): Toki's Paladin (12) and Dyp's
-  Warlock (9), whose exports hold exactly the spells chosen. Every listed spell counts as prepared; there is no
-  Prepare screen and no nudge, because there is nothing to choose between.
+| Kind | DDB marks it | Classes | Choices come from | Changing them (2024) |
+|---|---|---|---|---|
+| Spellbook | `spellPrepareType: 1` | Wizard (Bjorn) | the spellbook, all in the export | any, after a long rest |
+| Whole class list | `knowsAllSpells: true` | Cleric, Druid, Paladin, Ranger, Artificer (Bob) | the whole class list | after a long rest (Cleric, Druid any; Paladin, Ranger one) |
+| Known, then prepared | a known-spells limit (`levelSpellKnownMaxes`) | Sorcerer, Warlock, Bard (Dyp) | spells gained at level-up | one at a level-up (DDB's side) |
+
+Toki's Paladin is exported with a known-spells limit (12) rather than `knowsAllSpells`; the sheet goes by what the
+export says, so Toki is treated as "known, then prepared" until DDB says otherwise.
+
+**In this design:**
+
+- **Spellbook casters** prepare on the sheet: prepared state, the Prepare screen and loadouts (4.2, 4.5).
+- **Whole-class-list casters** cannot prepare on the sheet yet: a DDB export holds only the spells already chosen
+  (Bob's Artificer export has 6, not the Artificer list), so there is nothing new to offer. Their prepared spells
+  come from DDB's flags; they re-prepare in DDB and sync. A follow-up design adds full class spell lists (for
+  example from the 2024 SRD, which is openly licensed, core spells only) so they can prepare on the sheet (Ian's
+  choice, 2026-11-08).
+- **Known-then-prepared casters:** every listed spell is prepared; no Prepare screen, nothing to choose between.
 
 Every caster's Actions tab gains its spells (Ian: yes, every caster). Toki's numbers and plays must not change.
 Non-casters are unaffected.
@@ -112,7 +128,9 @@ with advantage. Today this field is only ever hand-set.
 
 ### 4.2 Prepared spells
 
-This section applies to preparers (section 3). For known-spell casters every listed spell is prepared.
+The sheet-side prepared list and its limit apply to spellbook casters (section 3). Whole-class-list casters use DDB's
+flags (below) and the same "prepared reaches the action list" rule; known-then-prepared casters have every listed
+spell prepared.
 
 - **Where it lives:** the character's Live State gains `prepared: [entryKey]`. The sheet writes it; nothing else does.
 - **Starting list from DDB:** DDB's `prepared` flags are real in current exports (Bjorn's marks 16 of his 17:
@@ -297,9 +315,9 @@ Standalone support (5) goes with each step, not after: each new piece of player 
 
 - DDB's `prepared` flags seed the prepared list until the player prepares on the sheet, and become a "From D&D
   Beyond" loadout. After that the sheet owns the list and syncs never override it.
-- Known-spell casters (Toki's Paladin, Dyp's Warlock, as DDB models them) have every listed spell prepared and no
-  Prepare screen. Paladin and Ranger swap-one-on-a-long-rest rules are not modelled, since DDB lists only their
-  chosen spells.
+- The three kinds of caster follow DDB's own class markers (section 3), so Toki is "known, then prepared" because
+  his export says so. The 2024 rules for how many spells may change at a long rest are shown as a warning, never
+  enforced.
 - With neither a sheet list nor DDB flags, everything counts as prepared, with a nudge.
 - Spells with several damage parts are rolled part by part, never summed; Scribes swaps the part the player picks.
 - Unprepared ritual casting is Wizard-only (Ritual Adept).
