@@ -20,6 +20,20 @@ const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? und
 const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 const rules = (meta, html) => ({ meta, text: htmlToText(html) });
 
+// A spell's intent when its row has no Default Intent: DDB's own spell tags mapped onto the sheet's nine intents,
+// plus Damage for any spell that deals damage. Tags with no clear intent (Combat, Biomancy) are dropped.
+const DDB_TAG_INTENT = {
+  Damage: "Damage", Control: "Control", Banishment: "Control", Negation: "Control", Buff: "Buff", Debuff: "Debuff",
+  Warding: "Protect", Healing: "Heal", Movement: "Move", Teleportation: "Move", Detection: "Reveal", Scrying: "Reveal",
+  Utility: "Utility", Creation: "Utility", Communication: "Utility", Exploration: "Utility", Environment: "Utility",
+  Social: "Utility", Deception: "Utility", Shapechanging: "Utility", Summoning: "Utility",
+};
+export function intentFromDdb(raw) {
+  const out = (raw && raw.tags || []).map((t) => DDB_TAG_INTENT[t]).filter(Boolean);
+  if ((raw && raw.modifiers || []).some((m) => m.type === "damage")) out.unshift("Damage");
+  return [...new Set(out)];
+}
+
 function spellMeta(raw) {
   const lvl = raw.level === 0 ? `${raw.school || ""} cantrip` : `${ORD[raw.level]}-level ${String(raw.school || "").toLowerCase()}`;
   const dur = raw.duration ? `${raw.concentration ? "Concentration, " : ""}${raw.duration.durationInterval || ""} ${raw.duration.durationUnit || raw.duration.durationType || ""}`.trim() : "";
@@ -56,7 +70,7 @@ export function compileEntries(build, rows) {
     const sd = r.sheetDefaults || {};
     entries.push({
       key: entryKey("spell", r.name), kind: "spell", name: r.name,
-      timing: r.defaultTiming || timingOf(r.raw.activation) || "Other", intent: [...(r.defaultIntent || [])],
+      timing: r.defaultTiming || timingOf(r.raw.activation) || "Other", intent: (r.defaultIntent || []).length ? [...r.defaultIntent] : intentFromDdb(r.raw),
       planner: { ...(sd.planner || {}) }, src: s.source || "",
       rules: rules(spellMeta(r.raw), r.raw.description), legacy: !!r.legacy, ddbKey: s.key, overridden: [],
       spell: { lvl: r.raw.level, range: rangeText(r.raw.range), ...(r.raw.concentration ? { conc: true } : {}), ...(sd.spell || {}), ...(s.alwaysPrepared ? { alwaysPrepared: true } : {}) },
@@ -171,7 +185,7 @@ export function compile({ build, rows, character, now = new Date() }) {
     abilities: { ...ddb.abilities }, prof: ddb.prof, saveProf: [...(ddb.saveProf || [])], saveBonuses, skills: { ...(ddb.skills || {}) },
     ac, initiative: (ddb.bonuses || []).filter((b) => b.subType === "initiative").map((b) => ({ src: b.src || "Bonus", v: b.value })),
     speed: { ...ddb.speed }, hp: { max: ddb.hp.max, hitDie: (ddb.classes[0] || {}).hitDie, hitDice: ddb.identity.level, dice: ddb.hp.dice },
-    senses: (ddb.senses || []).map((s) => `${s.type} ${s.ft} ft.`), defenses: { immunities: [...((ddb.defenses && ddb.defenses.immunities) || [])], resistances: [...((ddb.defenses && ddb.defenses.resistances) || [])] },
+    senses: (ddb.senses || []).map((s) => ({ name: s.type, ft: s.ft })), defenses: { immunities: [...((ddb.defenses && ddb.defenses.immunities) || [])], resistances: [...((ddb.defenses && ddb.defenses.resistances) || [])] },
     training: Object.fromEntries(Object.entries(training).map(([k, v]) => [k, v.join(", ")])),
     spellcasting: { ability: casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null, slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}),
       ...(attackBonus ? { attackBonus } : {}), ...(dcBonus ? { dcBonus } : {}) },

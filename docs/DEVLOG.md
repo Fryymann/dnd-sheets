@@ -2,7 +2,7 @@
 
 D&D 2024 character sheets backed by Notion. Newest entry first. Dates are `America/Los_Angeles`.
 
-Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](https://claude.ai/artifact/G2CoeX5f4NQwrdrHdhWTXw)
+Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](https://claude.ai/artifact/G2CoeX5f4NQwrdrHdhWTXw) · [Bjorn](https://claude.ai/artifact/5SKf8vS1FxxEYm8FvQBfnN)
 
 ---
 
@@ -27,6 +27,11 @@ Live sheets: [Bob](https://claude.ai/artifact/AoYHLFQrEP1cGD9vFGwWYp) · [Toki](
 - **Planner:** several same-name rows with the same legacy flag now get no recommendation (it had offered Bob's
   Fighter Weapon Mastery for Dyp's Rogue one).
 - **Open, next design:** no weapon attacks and few class actions for characters synced from DDB alone.
+- **Bjorn's spellbook cleaned** with Ian (cook concept, damage-swap palette kept at 1st-4th): 92 to 69 spells, re-synced
+  (`docs/imports/2026-11-09-bjorn.md`). His sheet is published (link above).
+- **Fixes found on the live sheet:** senses compile to `{name, ft}` (the Senses box showed "undefined"), and a spell
+  row with no Default Intent gets one from DDB's spell tags plus its damage modifiers (Bjorn had 67 of 71 entries
+  untagged). A row's Default Intent still wins.
 
 ### What was built
 

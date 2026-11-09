@@ -203,3 +203,26 @@ test("a saving-throws bonus becomes a saveBonuses entry named by its item; a fix
   assert.deepEqual(sd.saveBonuses, [{ src: "Cloak of Protection", v: 1 }]);
   assert.deepEqual(validate("sheet-data/1", sd), { ok: true });
 });
+
+test("senses compile to the sheet's {name, ft} shape", () => {
+  const c = { ...custom(), fixes: [] };
+  const ddb = { ...parsed.ddb, senses: [{ type: "Darkvision", ft: 120 }, { type: "Devil’s Sight", ft: 120 }] };
+  const sd = compile({ build: { schema: "character-build/1", ddb, custom: c }, rows, character, now });
+  assert.deepEqual(sd.senses, [{ name: "Darkvision", ft: 120 }, { name: "Devil’s Sight", ft: 120 }]);
+});
+
+test("a spell row with no Default Intent gets one from DDB's tags and damage; a row's own Default Intent wins", () => {
+  const bj = parseExport(json("tests/fixtures/ddb/bjorn-2026-11-08.json"));
+  const bRows = rowsFrom(bj.definitions, {});
+  const run2 = (r) => compile({ build: { schema: "character-build/1", ddb: bj.ddb, custom: { overrides: {}, extraEntries: [], fixes: [], modules: {}, notes: {} } }, rows: r, character: { slug: "bjorn", notion: { character: "x" } }, now });
+  const sd = run2(bRows);
+  const intentOf = (name) => sd.entries.find((e) => e.name === name).intent;
+  assert.ok(intentOf("Fireball").includes("Damage"));
+  assert.ok(intentOf("Shield").includes("Protect"));
+  assert.ok(intentOf("Mage Hand").includes("Utility"));
+  assert.ok(intentOf("Misty Step").includes("Move"));
+  for (const e of sd.entries) for (const i of e.intent) assert.ok(["Damage", "Control", "Buff", "Debuff", "Protect", "Heal", "Move", "Reveal", "Utility"].includes(i), `${e.name}: ${i}`);
+  const fbKey = sd.entries.find((e) => e.name === "Fireball").ddbKey;
+  const own = run2({ ...bRows, [fbKey]: { ...bRows[fbKey], defaultIntent: ["Control"] } });
+  assert.deepEqual(own.entries.find((e) => e.name === "Fireball").intent, ["Control"]);
+});
