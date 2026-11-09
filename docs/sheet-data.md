@@ -77,7 +77,7 @@ Later wins:
   diceType, noAvg, desc}`; spells `{lvl, range, conc, save, attack, free, effect, turn, dice, parts, duration,
   prepared, note}`.
 - A DDB spell's `attack`, `save`, `dice`, `parts` and `duration` come from its DDB definition; the row's Sheet
-  defaults `spell` block wins field by field. `parts` (`[{base, per?, flat?, type}]`) replaces `dice` when the damage
+  defaults `spell` block wins field by field, except that its `dice` or `parts` replaces both derived ones. `parts` (`[{base, per?, flat?, type}]`) replaces `dice` when the damage
   rolls differ per type; `duration` is `{text, rounds}` for a timed spell. `prepared` is true for cantrips,
   always-prepared and free-cast spells, spells DDB flags as prepared, every spell of a `chosen` caster, and every
   spell of a character whose export flags none; an extra entry is prepared unless its block says otherwise.

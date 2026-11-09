@@ -82,12 +82,15 @@ export function compileEntries(build, rows) {
     if (!r) continue;
     const sd = r.sheetDefaults || {};
     const prepared = noFlags || r.raw.level === 0 || !!s.alwaysPrepared || !!s.free || !!s.prepared || chosenClasses.has(s.source);
+    // A row's Sheet defaults win over DDB. Its dice or parts is the spell's whole damage, so it drops both derived ones.
+    const derived = spellFromDdb(r.raw, { level: ddb.identity.level, ability });
+    if (sd.spell && ("dice" in sd.spell || "parts" in sd.spell)) { delete derived.dice; delete derived.parts; }
     entries.push({
       key: entryKey("spell", r.name), kind: "spell", name: r.name,
       timing: r.defaultTiming || timingOf(r.raw.activation) || "Other", intent: (r.defaultIntent || []).length ? [...r.defaultIntent] : intentFromDdb(r.raw),
       planner: { ...(sd.planner || {}) }, src: s.source || "",
       rules: rules(spellMeta(r.raw), r.raw.description), legacy: !!r.legacy, ddbKey: s.key, overridden: [],
-      spell: { ...spellFromDdb(r.raw, { level: ddb.identity.level, ability }), lvl: r.raw.level, range: rangeText(r.raw.range), ...(r.raw.concentration ? { conc: true } : {}),
+      spell: { ...derived, lvl: r.raw.level, range: rangeText(r.raw.range), ...(r.raw.concentration ? { conc: true } : {}),
         ...(sd.spell || {}), ...(s.alwaysPrepared ? { alwaysPrepared: true } : {}), prepared },
     });
   }

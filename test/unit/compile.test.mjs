@@ -251,3 +251,62 @@ test("a row's Sheet defaults spell block keeps every field it sets", () => {
     for (const [k, v] of Object.entries(own)) assert.deepEqual(e.spell[k], v, `${e.name}.${k}`);
   }
 });
+
+const blankCustom = () => ({ overrides: {}, extraEntries: [], fixes: [], modules: {}, notes: {} });
+const compileOther = (p, r = rowsFrom(p.definitions, {}), ddb = p.ddb, c = blankCustom()) => compile({ build: { schema: "character-build/1", ddb, custom: c }, rows: r, character: { slug: "other", notion: { character: "x" } }, now });
+
+test("an attack spell carries attack: true from DDB", () => {
+  const bj = parseExport(json("tests/fixtures/ddb/bjorn-2026-11-08.json"));
+  const sd = compileOther(bj);
+  assert.equal(entryByName(sd, "Ray of Frost").spell.attack, true);
+  assert.equal(entryByName(sd, "Chromatic Orb").spell.attack, true);
+  assert.equal(entryByName(sd, "Fireball").spell.attack, undefined);
+});
+
+test("a row's Sheet defaults dice or parts replace both of DDB's derived dice and parts", () => {
+  const bj = parseExport(json("tests/fixtures/ddb/bjorn-2026-11-08.json"));
+  const r = rowsFrom(bj.definitions, {});
+  const keyOf = (name) => bj.definitions.spells.find((d) => d.name === name).ddbKey;
+  assert.ok(entryByName(compileOther(bj, r), "Ice Storm").spell.parts); // DDB derives parts
+  const dice = { base: "2d10", per: "1d10", type: "bludgeoning" };
+  const parts = [{ base: "8d6", per: "1d6", type: "fire" }, { base: "1d6", type: "radiant" }];
+  const own = { ...r,
+    [keyOf("Ice Storm")]: { ...r[keyOf("Ice Storm")], sheetDefaults: { spell: { dice } } },
+    [keyOf("Fireball")]: { ...r[keyOf("Fireball")], sheetDefaults: { spell: { parts } } } };
+  const sd = compileOther(bj, own);
+  const ice = entryByName(sd, "Ice Storm").spell, fb = entryByName(sd, "Fireball").spell;
+  assert.deepEqual(ice.dice, dice); assert.equal(ice.parts, undefined);
+  assert.equal(ice.save, "DEX"); // other derived fields stay
+  assert.deepEqual(fb.parts, parts); assert.equal(fb.dice, undefined);
+});
+
+test("a chosen-kind caster has every class spell prepared; an unflagged free-cast spell is prepared", () => {
+  const dy = parseExport(json("tests/fixtures/ddb/dyp-2026-11-08.json"));
+  const nameOf = (s) => dy.definitions.spells.find((d) => d.ddbKey === s.key).name;
+  // Flag one item spell, so "no flags at all" does not make everything prepared.
+  const ddb = { ...dy.ddb, spells: dy.ddb.spells.map((s) => (nameOf(s) === "Web" ? { ...s, prepared: true } : s)) };
+  const sd = compileOther(dy, undefined, ddb);
+  const warlock = sd.entries.filter((e) => e.kind === "spell" && e.src === "Warlock");
+  assert.ok(warlock.length > 5);
+  for (const e of warlock) assert.equal(e.spell.prepared, true, e.name);
+  assert.equal(entryByName(sd, "Faerie Fire").spell.prepared, true); // free cast, unflagged, not a Warlock spell
+  assert.equal(entryByName(sd, "Fabricate").spell.prepared, false);  // unflagged item spell: the rule has teeth
+});
+
+test("an extra-entry spell is prepared unless its block says otherwise", () => {
+  const c = custom();
+  c.extraEntries = [...c.extraEntries,
+    { kind: "spell", name: "Test Spell A", timing: "Action", spell: { lvl: 1 } },
+    { kind: "spell", name: "Test Spell B", timing: "Action", spell: { lvl: 1, prepared: false } }];
+  const sd = run(c);
+  assert.equal(entryByName(sd, "Test Spell A").spell.prepared, true);
+  assert.equal(entryByName(sd, "Test Spell B").spell.prepared, false);
+});
+
+test("concAdvantage is absent when the export has no concentration advantage", () => {
+  assert.equal(parsed.ddb.concAdvantage, null);
+  assert.ok(!("concAdvantage" in run()));
+  const bob = parseExport(json("tests/fixtures/ddb/bob-2026-11-08.json"));
+  assert.equal(bob.ddb.concAdvantage, null);
+  assert.ok(!("concAdvantage" in compileOther(bob)));
+});
