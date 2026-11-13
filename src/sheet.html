@@ -548,12 +548,14 @@ function renderTray(){
 }
 
 /* ---------- Notion I/O ---------- */
+const maxHP = () => B.hp.max + (S ? S.hpBonus || 0 : 0); // a temporary Max HP increase (a spell, say) rides on top of the compiled max
 const hdPools = () => B.hp.dice || [{die: B.hp.hitDie, n: B.hp.hitDice}];
 function normalizeState(st){
   st = st || {};
-  const n = {schema: "sheet-state/1", hp: B.hp.max, temp: 0, hdUsed: {}, slotsUsed: [], used: {}, deathSaves: {s:0,f:0}, inspiration: false, concentration: "", conditions: []};
+  const n = {schema: "sheet-state/1", hp: B.hp.max, temp: 0, hpBonus: 0, hdUsed: {}, slotsUsed: [], used: {}, deathSaves: {s:0,f:0}, inspiration: false, concentration: "", conditions: []};
   Object.assign(n, st);
   n.schema = "sheet-state/1";
+  n.hpBonus = Math.max(0, Math.floor(Number(st.hpBonus)) || 0);
   n.slotsUsed = B.spellcasting.slots.map((_, i) => Math.max(0, Math.min((st.slotsUsed||[])[i] || 0, B.spellcasting.slots[i])));
   n.used = {}; (B.resources||[]).forEach(r => { n.used[r.id] = Math.max(0, Math.min(((st.used||{})[r.id]) || 0, r.max)); });
   n.hdUsed = {}; hdPools().forEach(d => { n.hdUsed[d.die] = Math.max(0, Math.min(((st.hdUsed||{})[d.die]) || (d.die === B.hp.hitDie ? st.hitDiceUsed || 0 : 0), d.n)); }); delete n.hitDiceUsed;
@@ -1119,7 +1121,7 @@ function render(){
   $("#btnShort").disabled = false; $("#btnLong").disabled = false;
   renderRest();
 
-  const hpPct = Math.max(0, Math.min(100, S.hp / B.hp.max * 100));
+  const hpPct = Math.max(0, Math.min(100, S.hp / maxHP() * 100));
   const strip = '<section class="strip" aria-label="Abilities and vitals">' +
     ABIL.map(a => '<div class="box ab"><span class="lbl">' + ABIL_NAME[a] + '</span><button class="modbtn" data-act="d20" data-label="' + ABIL_NAME[a] + ' check" data-b="' + M(a) + '">' + sgn(M(a)) + '</button><span class="score num">' + B.abilities[a] + '</span></div>').join("") +
     '</section>';
@@ -1132,8 +1134,9 @@ function render(){
     '<div class="vt">' + lb("Speed", "Speed") + '<span class="val">' + curSpeed().walk + '<small> ft</small></span><span class="sub">' + esc(curSpeed().note || (B.speed.climb ? "Climb " + B.speed.climb + " ft" : "Walking")) + '</span></div>' +
     '<div class="vt">' + lb("Proficiency", "Prof") + '<span class="val">' + sgn(B.prof) + '</span><span class="sub">Bonus</span></div>' +
     '<div class="vt">' + lb("Inspiration", "Insp") + '<button class="insp" data-act="insp" aria-pressed="' + !!S.inspiration + '" aria-label="Heroic Inspiration">' + (S.inspiration ? "★" : "☆") + '</button><span class="sub">Heroic</span></div>' +
-    '<div class="vt hp"><div class="hpread"><span class="lbl">Hit Points</span><div class="hpline"><span class="cur">' + S.hp + '</span><span class="max">/ ' + B.hp.max + '</span>' +
-      '<button class="tempchip" data-act="temp" title="Set temp HP from the amount box">Temp<b>' + (S.temp || "–") + '</b></button></div><div class="hpbar' + (hpPct <= 25 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></div></div>' +
+    '<div class="vt hp"><div class="hpread"><span class="lbl">Hit Points</span><div class="hpline"><span class="cur">' + S.hp + '</span><span class="max">/ ' + maxHP() + '</span>' +
+      '<button class="tempchip" data-act="temp" title="Set temp HP from the amount box">Temp<b>' + (S.temp || "–") + '</b></button>' +
+      '<button class="tempchip" data-act="maxhp" title="Set a temporary Max HP bonus from the amount box (0 clears it)">Max HP<b>' + (S.hpBonus ? "+" + S.hpBonus : "–") + '</b></button></div><div class="hpbar' + (hpPct <= 25 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></div></div>' +
       '<div class="hpctl"><input id="hpAmt" type="number" inputmode="numeric" min="0" value="' + esc(hpAmt) + '" aria-label="HP amount" placeholder="0"><button class="btn good" data-act="heal">Heal</button><button class="btn bad" data-act="damage">Damage</button></div>' +
       (S.hp <= 0 ? '<div class="death"><span class="lbl">Death saves</span><span><span class="lbl">Successes</span> ' + pips("ds", "s", 3, S.deathSaves.s) + '</span><span><span class="lbl">Failures</span> ' + pips("ds", "f", 3, S.deathSaves.f) + '</span><button class="btn" data-act="deathroll">Roll save</button></div>' : "") + '</div>';
   const colA = '<div class="col colA">' + savesBox() + modSlot("sideBox") + sensesBox() + trainingBox() + '</div>';
@@ -1318,7 +1321,7 @@ function renderRest(){
     el.innerHTML = '<div class="restpanel" role="region" aria-label="Short rest"><p><b>Short Rest.</b> Spend Hit Dice to heal (each die ' + sgn(M("CON")) + '). ' + pools.map(d => (d.n - (S.hdUsed[d.die] || 0)) + ' of ' + d.n + ' d' + d.die).join(", ") + ' left.' + (srNames.length ? ' Finishing restores ' + esc(srNames.join(" and ")) + '.' : "") + '</p>' +
       pools.map(d => '<button class="btn good" data-act="spend-hd" data-die="' + d.die + '"' + ((S.hdUsed[d.die] || 0) < d.n ? "" : " disabled") + '>Spend a d' + d.die + '</button>').join("") + '<button class="btn primary" data-act="finish-short">Finish Short Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
   } else {
-    el.innerHTML = '<div class="restpanel" role="region" aria-label="Long rest"><p><b>Long Rest?</b> Restores HP to ' + B.hp.max + ', all spell slots, Hit Dice and daily uses. Clears temp HP, death saves and concentration' + '.' + (B.inspirationOnLR ? ' You gain Heroic Inspiration.' : '') + MODS.map(m => m.restNote ? m.restNote("long", ctxOf(m)) || "" : "").join("") + (B.longRestNote ? ' ' + esc(B.longRestNote) : '') + '</p><button class="btn primary" data-act="finish-long">Take Long Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
+    el.innerHTML = '<div class="restpanel" role="region" aria-label="Long rest"><p><b>Long Rest?</b> Restores HP to ' + B.hp.max + ', all spell slots, Hit Dice and daily uses. Clears temp HP, any Max HP bonus, death saves and concentration' + '.' + (B.inspirationOnLR ? ' You gain Heroic Inspiration.' : '') + MODS.map(m => m.restNote ? m.restNote("long", ctxOf(m)) || "" : "").join("") + (B.longRestNote ? ' ' + esc(B.longRestNote) : '') + '</p><button class="btn primary" data-act="finish-long">Take Long Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
   }
 }
 
@@ -1374,8 +1377,10 @@ document.addEventListener("click", (e) => {
     case "coin-gain": coinApply(1); break;
     case "coin-spend": coinApply(-1); break;
     case "equip": { const it = itemBy(b.dataset.name); if (it && it.canEq){ S.eq[it.name] = !isEq(it); changed(); } break; }
-    case "heal": { const n = parseInt(hpAmt, 10); if (n > 0){ S.hp = Math.min(B.hp.max, S.hp + n); if (S.hp > 0) S.deathSaves = {s:0,f:0}; hpAmt = ""; changed(); } break; }
+    case "heal": { const n = parseInt(hpAmt, 10); if (n > 0){ S.hp = Math.min(maxHP(), S.hp + n); if (S.hp > 0) S.deathSaves = {s:0,f:0}; hpAmt = ""; changed(); } break; }
     case "damage": { let n = parseInt(hpAmt, 10); if (n > 0){ const fromTemp = Math.min(S.temp || 0, n); S.temp = (S.temp||0) - fromTemp; n -= fromTemp; S.hp = Math.max(0, S.hp - n); hpAmt = ""; changed(); } break; }
+    // Raising Max HP raises current HP by the same amount; lowering or ending it can't leave current HP above the new max.
+    case "maxhp": { const n = Math.max(0, parseInt(hpAmt, 10) || 0), was = S.hpBonus || 0; S.hpBonus = n; S.hp = n > was ? S.hp + (n - was) : Math.min(S.hp, maxHP()); hpAmt = ""; changed(); break; }
     case "temp": { const n = parseInt(hpAmt, 10); S.temp = n > 0 ? n : 0; hpAmt = ""; changed(); break; }
     case "res": { const id = b.dataset.id; const used = S.used[id] || 0; S.used[id] = i < used ? i : i + 1; changed(); break; }
     case "slot": { const k = parseInt(b.dataset.id, 10); const used = S.slotsUsed[k]; S.slotsUsed[k] = i < used ? i : i + 1; changed(); break; }
@@ -1403,9 +1408,9 @@ document.addEventListener("click", (e) => {
     case "short-rest": rest = rest === "short" ? null : "short"; renderRest(); break;
     case "long-rest": rest = rest === "long" ? null : "long"; renderRest(); break;
     case "cancel-rest": rest = null; renderRest(); break;
-    case "spend-hd": { const die = parseInt(b.dataset.die, 10), pool = hdPools().find(d => d.die === die); if (!pool || (S.hdUsed[die] || 0) >= pool.n) break; const r = rollExpr("1d" + die + sgn(M("CON"))); const heal = Math.max(1, r.total); S.hdUsed[die] = (S.hdUsed[die] || 0) + 1; S.hp = Math.min(B.hp.max, S.hp + heal); pushRoll({t: "Hit Die", total: heal, bd: r.bd, dmg: true}); changed(); break; }
+    case "spend-hd": { const die = parseInt(b.dataset.die, 10), pool = hdPools().find(d => d.die === die); if (!pool || (S.hdUsed[die] || 0) >= pool.n) break; const r = rollExpr("1d" + die + sgn(M("CON"))); const heal = Math.max(1, r.total); S.hdUsed[die] = (S.hdUsed[die] || 0) + 1; S.hp = Math.min(maxHP(), S.hp + heal); pushRoll({t: "Hit Die", total: heal, bd: r.bd, dmg: true}); changed(); break; }
     case "finish-short": B.resources.forEach(r => { if (r.reset === "SR") S.used[r.id] = 0; if (r.srRegain) S.used[r.id] = Math.max(0, S.used[r.id] - r.srRegain); }); S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("short", ctxOf(m))); rest = null; changed(); break;
-    case "finish-long": S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
+    case "finish-long": S.hpBonus = 0; S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
   }
 });
 
