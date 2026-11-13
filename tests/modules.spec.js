@@ -37,8 +37,7 @@ test("toki: the Mounts tab shows Alduin, and his HP saves under state.modules.mo
   await page.locator('[data-xamt="alduin"]').fill("5");
   await page.locator('[data-act="x-dmg"][data-id="alduin"]').click();
   const st = await lastSavedState(page, "toki");
-  const max = json("tests/fixtures/toki/sheet-data.json").modules.mounts.config.extras.find((x) => x.id === "alduin").hp;
-  expect(st.modules.mounts.hp.alduin).toBe(max - 5);
+  expect(st.modules.mounts.hp.alduin).toBe(300 - 5); // 150 + 10 x level 15
   expect(errors).toEqual([]);
 });
 
@@ -163,4 +162,45 @@ test("toki: a long rest dismounts", async ({ page }) => {
   await page.locator("#btnLong").click();
   await page.locator('[data-act="finish-long"]').click();
   await expect(page.locator(".mntbar")).toContainText("On foot");
+});
+
+// ---- Companion stat blocks with formulas (Alduin) ----
+const alduinCard = (page) => page.locator('section.xcard[aria-label="Alduin"]');
+
+test("toki: Alduin's numbers come from Toki's proficiency bonus and level", async ({ page }) => {
+  const errors = await openLive(page, "toki");
+  await page.locator('[data-act="tab"][data-tab="mounts"]').click();
+  const card = alduinCard(page);
+  await expect(card.locator(".xv").first()).toContainText("22"); // 14 + PB 5 + 3
+  await expect(card.locator(".xhp")).toContainText("300"); // 150 + 10 x 15
+  await expect(card).toContainText("save +8"); // STR 16: +3 mod + PB 5
+  await expect(card).toContainText("save +5"); // INT 10
+  await expect(card).toContainText("Passive Perception 16");
+  await expect(card).toContainText("DEX save DC 16");
+  await expect(card.locator('[data-act="x-hit"]').first()).toHaveText("+8");
+  await expect(card.locator('[data-act="x-roll"]').first()).toHaveText("2d6+3");
+  expect(errors).toEqual([]);
+});
+
+test("toki: raising Toki's proficiency bonus and level moves Alduin's numbers", async ({ page }) => {
+  const sd = json("tests/fixtures/toki/sheet-data.json");
+  sd.prof = 6; sd.identity.level = 17;
+  const errors = await openLive(page, "toki", { sheetData: sd });
+  await page.locator('[data-act="tab"][data-tab="mounts"]').click();
+  const card = alduinCard(page);
+  await expect(card.locator(".xv").first()).toContainText("23");
+  await expect(card.locator(".xhp")).toContainText("320");
+  await expect(card.locator('[data-act="x-hit"]').first()).toHaveText("+9");
+  await expect(card).toContainText("DEX save DC 17");
+  expect(errors).toEqual([]);
+});
+
+test("toki: a formula that can't be read shows a warning and doesn't break the sheet", async ({ page }) => {
+  const sd = json("tests/fixtures/toki/sheet-data.json");
+  sd.modules.mounts.config.extras.find((x) => x.id === "alduin").ac = "14 + BOGUS";
+  const errors = await openLive(page, "toki", { sheetData: sd });
+  await page.locator('[data-act="tab"][data-tab="mounts"]').click();
+  await expect(alduinCard(page)).toContainText("Can't read: ac: 14 + BOGUS");
+  await expect(page.locator('section.xcard[aria-label="Braegor"]')).toContainText("18");
+  expect(errors).toEqual([]);
 });

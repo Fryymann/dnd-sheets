@@ -21,6 +21,12 @@ and `mnt:dismount` (cost `mountCost` ft, default 5; ticking them changes `riding
 `mnt:dash` / `mnt:disengage` / `mnt:dodge` for a controlled mount's own action. "Mounted Strike" is a toggle on the
 banner that gives planned attacks Advantage. A long rest dismounts.
 
+**Formulas in a stat block (`mounts`).** A number (`ac`, `hp`, `pb`, an action's `hit`, a skill's `v`) can be a formula string
+such as `"14 + PB + 3"` or `"150 + 10*LEVEL"`, and a text field (`senses`, `text`, `dmg`, `acNote`, `notes`...) can hold
+`{formulas}` such as `"DEX save DC {8 + PB + CON}"`. Operators are `+ - * /` (division floors) and parentheses; names are `PB`
+and `LEVEL` (the rider's) and `STR`..`CHA` (the block's own ability modifiers). A formula it can't read shows "Can't read" on the
+card and counts as 0. Plain numbers still work, so only blocks that follow the rider need formulas.
+
 Config comes from Character Build `custom.modules` through the compiler. A module must work with an empty config
 (render nothing) and with state it has never seen (its `normalize` builds it).
 

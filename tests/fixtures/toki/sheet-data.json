@@ -2513,9 +2513,9 @@
       "size": "Large",
       "type": "Dragon",
       "cr": "3",
-      "pb": 5,
-      "ac": 22,
-      "hp": 300,
+      "pb": "PB",
+      "ac": "14 + PB + 3",
+      "hp": "150 + 10*LEVEL",
       "speed": {
        "walk": 40,
        "fly": 80
@@ -2539,10 +2539,10 @@
       "skills": [
        {
         "name": "Perception",
-        "v": 6
+        "v": "WIS + PB"
        }
       ],
-      "senses": "Blindsight 30 ft, Darkvision 120 ft, Passive Perception 16",
+      "senses": "Blindsight 30 ft, Darkvision 120 ft, Passive Perception {10 + WIS + PB}",
       "languages": "Understands speech but can't speak",
       "traits": [
        {
@@ -2551,7 +2551,7 @@
        },
        {
         "name": "Blessing of the Crown",
-        "text": "Alduin uses Toki's proficiency bonus (+5) for his attacks, saves and DCs."
+        "text": "Alduin uses Toki's proficiency bonus (+{PB}) for his attacks, saves and DCs."
        }
       ],
       "actions": [
@@ -2561,25 +2561,25 @@
        },
        {
         "name": "Rend",
-        "hit": 8,
-        "dmg": "2d6+3",
+        "hit": "3 + PB",
+        "dmg": "2d6+{STR}",
         "type": "Slashing",
         "range": "Reach 5 ft"
        },
        {
         "name": "Acid Spit",
-        "hit": 8,
-        "dmg": "5d6+3",
+        "hit": "3 + PB",
+        "dmg": "5d6+{STR}",
         "type": "Acid",
         "range": "Range 60 ft"
        },
        {
         "name": "Acid Breath (1/day, or Slow Breath)",
-        "text": "30 ft cone. DEX save DC 16 (8 + proficiency bonus + CON mod). 10d6 acid damage."
+        "text": "30 ft cone. DEX save DC {8 + PB + CON} (8 + proficiency bonus + CON mod). 10d6 acid damage."
        },
        {
         "name": "Slow Breath (1/day, or Acid Breath)",
-        "text": "30 ft cone. DEX save DC 16. Targets that fail have their Speed halved and can take an action or a bonus action on their turns, not both. Lasts 1 minute or until the target succeeds on a save."
+        "text": "30 ft cone. DEX save DC {8 + PB + CON}. Targets that fail have their Speed halved and can take an action or a bonus action on their turns, not both. Lasts 1 minute or until the target succeeds on a save."
        }
       ],
       "notes": [
