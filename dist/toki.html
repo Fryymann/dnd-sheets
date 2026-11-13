@@ -214,6 +214,10 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 .xsec>.lbl{color:var(--accent);margin-bottom:4px;display:block}
 .xact{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
 .xact:first-of-type{border-top:0}
+.mntbar{border-left-width:4px}
+.mntbar .mname{text-transform:none;letter-spacing:0;font-size:15px}
+.mntbar .mstats{font-variant-numeric:tabular-nums}
+.mnotes{flex-basis:100%;margin:2px 0 0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:2px}
 .xnotes{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:3px}
 .xdown{opacity:.6}
 @media (max-width:560px){.xabil{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -471,10 +475,12 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 // Character-specific features register here (src/modules/<id>.js); a character's config lists the ones it uses.
 // See docs/modules.md for the slots and the ctx object the engine passes.
 window.SheetModules = { list: [], register(m){ this.list.push(m); } };
-// Mounts and other companions with their own stat blocks, HP and attacks. Config: {extras: [stat block...], companions}.
+// Mounts and other companions with their own stat blocks, HP and attacks, and riding one. Config: {extras: [stat block...],
+// companions, mountCost}. A stat block can carry ridingNotes: [text] shown while it is ridden. State: {hp, riding, independent, strike}.
 (function(){
   let C; // ctx of the current call
   const xAmt = {};
+  let showRules = true; // this device only; the banner's rules list can be folded away
   const esc = (s) => C.esc(s), sgn = (n) => C.sgn(n);
   const xMod = (v) => Math.floor((v - 10) / 2);
   const xHP = (x) => { const v = C.state.hp[x.id]; return typeof v === "number" ? Math.max(0, Math.min(x.hp, v)) : x.hp; };
@@ -484,7 +490,8 @@ window.SheetModules = { list: [], register(m){ this.list.push(m); } };
     let h = '<p class="std">A controlled mount moves as you direct and can only Dash, Disengage or Dodge. Mounted Combatant lets you take a hit meant for your mount, and it takes no damage on a successful DEX save.</p>';
     X.forEach((x, xi) => {
       const hp = xHP(x), pct = Math.round(hp / x.hp * 100), sp = x.speed || {};
-      h += '<section class="xcard' + (hp <= 0 ? " xdown" : "") + '" aria-label="' + esc(x.name) + '"><div class="xhead"><div><h3>' + esc(x.name) + '</h3><div class="sub">' + esc([x.size, x.type].filter(Boolean).join(" ") + " · " + x.kind + (x.cr ? " · CR " + x.cr : "")) + '</div></div>' +
+      h += '<section class="xcard' + (hp <= 0 ? " xdown" : "") + '" aria-label="' + esc(x.name) + '"><div class="xhead"><div><h3>' + esc(x.name) + '</h3><div class="sub">' + esc([x.size, x.type].filter(Boolean).join(" ") + " · " + x.kind + (x.cr ? " · CR " + x.cr : "")) + '</div>' +
+        (C.state.riding === x.id ? '<button class="btn" data-act="mnt-dismount">Dismount</button> <span class="chip">Riding</span>' : '<button class="btn" data-act="mnt-ride" data-id="' + esc(x.id) + '">Mount up</button>') + '</div>' +
         '<div class="xvitals"><div class="xv" title="' + esc(x.acNote || "") + '"><span class="lbl">AC</span><b>' + x.ac + '</b>' + (x.acNote ? '<span class="sub">barding</span>' : "") + '</div>' +
         '<div class="xv"><span class="lbl">Speed</span><b>' + (sp.walk || 0) + '</b>' + (sp.fly ? '<span class="sub">fly ' + sp.fly + ' ft</span>' : "") + '</div>' +
         '<div class="xv xhp"><div><span class="lbl">HP</span><div><b>' + hp + '</b> <span class="sub">/ ' + x.hp + '</span></div><div class="hpbar' + (pct <= 25 ? " low" : "") + '" style="width:80px"><i style="width:' + pct + '%"></i></div></div>' +
@@ -502,26 +509,121 @@ window.SheetModules = { list: [], register(m){ this.list.push(m); } };
     return h;
   }
   const byId = (id) => (C.config.extras || []).find(z => z.id === id);
+  const SIZES = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"];
+  const mountCost = () => { const n = Number(C.config.mountCost); return n >= 0 && C.config.mountCost != null ? n : 5; };
+  const ridden = () => byId(C.state.riding);
+  const hasMC = () => ((C.SD && C.SD.entries) || []).some(e => e.key === "feat:mounted-combatant");
+  const down = (x) => xHP(x) <= 0;
+  // Smaller than a Large mount means Medium or smaller; a Tiny mount has nothing smaller, so the rule never applies.
+  const smallerThan = (size) => { const i = SIZES.indexOf(size); return i > 0 ? SIZES[i - 1] : null; };
+  const speedOf = (x) => !x ? null : down(x) ? {walk: 0, fly: 0, note: x.name + " is down"} : {walk: (x.speed || {}).walk || 0, fly: (x.speed || {}).fly || 0,
+    note: x.name + ((x.speed || {}).fly ? " · fly " + x.speed.fly + " ft" : "")};
+  const baseOf = (x) => { const sp = speedOf(x); return sp ? Math.max(sp.walk, sp.fly) : C.B.speed.walk; };
+  const chip = (act, label, on, extra) => '<button class="filt" data-act="' + act + '" aria-pressed="' + !!on + '"' + (extra || "") + '>' + esc(label) + '</button>';
+
+  function rideBar(){
+    const X = C.config.extras || [];
+    if (!X.length) return "";
+    const x = ridden();
+    if (!x) return '<div class="concbar mntbar" role="status"><b>On foot</b><span class="sub">Not mounted.</span>' +
+      X.map(z => '<button class="linkbtn" data-act="mnt-ride" data-id="' + esc(z.id) + '">Mount ' + esc(z.name) + '</button>').join("") + '</div>';
+    const sp = x.speed || {}, hp = xHP(x), ind = !!C.state.independent, mc = hasMC(), small = smallerThan(x.size);
+    const notes = [
+      ind ? "Independent mount: it keeps its own place in the initiative order and moves and acts as it wishes."
+          : "Controlled mount: it shares your initiative, moves as you direct, and can only Dash, Disengage or Dodge (its own action, not yours).",
+      "Mounting or dismounting costs " + mountCost() + " ft of movement. You move with " + x.name + " and use its Speed.",
+    ];
+    if (mc){
+      notes.push("Mounted Strike: Advantage on attack rolls against an unmounted creature within 5 ft of " + x.name + (small ? " that is " + small + " or smaller." : ": none, no size is smaller than " + x.size + "."));
+      notes.push("Veer: you can make an attack that hits " + x.name + " hit you instead (not while you're Incapacitated).");
+      notes.push("Leap Aside: if " + x.name + " gets a DEX save for half damage, it takes none on a success and half on a failure (neither of you Incapacitated).");
+    }
+    notes.push("If " + x.name + " is moved against its will or you're knocked Prone, make a DC 10 DEX save or fall off, landing Prone within 5 ft.");
+    (x.ridingNotes || []).forEach(n => notes.push(n));
+    return '<div class="concbar mntbar" role="status"><b>Mounted</b><span><b class="mname">' + esc(x.name) + '</b> · ' + (ind ? "independent" : "controlled") + '</span>' +
+      '<span class="mstats">Speed ' + (sp.walk || 0) + (sp.fly ? " · fly " + sp.fly : "") + ' ft · AC ' + x.ac + ' · HP ' + hp + '/' + x.hp + '</span>' +
+      (down(x) ? '<span class="warnline">' + esc(x.name) + ' is at 0 HP. Dismount.</span>' : "") +
+      chip("mnt-indep", "Independent", ind) + (mc ? chip("mnt-strike", "Mounted Strike", C.state.strike) : "") +
+      '<button class="btn" data-act="mnt-fall">Fall off? DEX save</button>' +
+      '<button class="btn" data-act="mnt-dismount">Dismount</button>' +
+      '<button class="linkbtn" data-act="tab" data-tab="mounts">Mount sheet</button>' +
+      '<button class="linkbtn" data-act="mnt-rules" aria-expanded="' + showRules + '">' + (showRules ? "Hide" : "Show") + ' riding rules</button>' +
+      (showRules ? '<ul class="mnotes">' + notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>' : "") + '</div>';
+  }
+
   SheetModules.register({
     id: "mounts",
     tab: {label: "Mounts"},
-    normalize(own, legacy){
-      if (own && own.hp) return {hp: own.hp};
-      const hp = {};
-      Object.entries(legacy.extras || {}).forEach(([id, v]) => { if (v && typeof v.hp === "number") hp[id] = v.hp; });
-      return {hp};
+    normalize(own, legacy, ctx){
+      let hp = own && own.hp;
+      if (!hp){
+        hp = {};
+        Object.entries(legacy.extras || {}).forEach(([id, v]) => { if (v && typeof v.hp === "number") hp[id] = v.hp; });
+      }
+      const ids = (ctx.config.extras || []).map(z => z.id), riding = own && ids.includes(own.riding) ? own.riding : null;
+      return {hp, riding, independent: !!(own && own.independent), strike: !!(own && own.strike)};
     },
     renderTab(ctx){ C = ctx; return extrasPanel(); },
+    bar(ctx){ C = ctx; return rideBar(); },
+    speed(ctx){ C = ctx; return speedOf(ridden()); },
+    // Plan steps: mount and dismount cost movement; a controlled mount's own Dash, Disengage and Dodge are its action, not yours.
+    steps(ctx){
+      C = ctx;
+      const X = ctx.config.extras || [];
+      if (!X.length) return [];
+      const cost = mountCost(), ft = cost + " ft of movement";
+      return X.map(z => ({k: "mnt:mount:" + z.id, name: "Mount " + z.name, time: "Movement", intent: ["Move"], moveFt: cost, desc: "Climb onto " + z.name + " (" + ft + "). Until you dismount you use its Speed and its stats show in the banner."}))
+        .concat([{k: "mnt:dismount", name: "Dismount", time: "Movement", intent: ["Move"], moveFt: cost, desc: "Get off your mount (" + ft + ")."},
+          {k: "mnt:dash", name: "Mount: Dash", time: "Other", intent: ["Move"], dash: true, desc: "Your controlled mount takes the Dash action: it gains extra movement equal to its Speed. This is its action, not yours."},
+          {k: "mnt:disengage", name: "Mount: Disengage", time: "Other", intent: ["Move", "Protect"], desc: "Your controlled mount takes the Disengage action: its movement doesn't provoke Opportunity Attacks. This is its action, not yours."},
+          {k: "mnt:dodge", name: "Mount: Dodge", time: "Other", intent: ["Protect"], desc: "Your controlled mount takes the Dodge action. This is its action, not yours."}]);
+    },
+    // Speed for the round is the best of where you start and wherever the plan's unfinished mount and dismount steps leave you.
+    plan(steps, ctx, extra){
+      C = ctx;
+      let at = C.state.riding;
+      const apply = (st) => { if (st.k === "mnt:dismount") at = null; else if (st.k.indexOf("mnt:mount:") === 0) at = st.k.slice(10); return at; };
+      (extra.before || []).forEach(apply);
+      let speed = baseOf(byId(at));
+      const warns = [];
+      steps.forEach(st => {
+        if (st.k.indexOf("mnt:mount:") === 0){
+          const z = byId(st.k.slice(10));
+          if (at) warns.push("Dismount " + ((byId(at) || {}).name || "your mount") + " before you mount " + (z ? z.name : "another") + ".");
+          if (z && down(z)) warns.push(z.name + " is at 0 HP.");
+        } else if (st.k === "mnt:dismount" && !at) warns.push("You're not mounted, so there's nothing to dismount.");
+        else if (/^mnt:(dash|disengage|dodge)$/.test(st.k)){
+          if (!at) warns.push("Mount: " + st.k.slice(4) + " needs you to be mounted at that point.");
+          else if (C.state.independent) warns.push(byId(at).name + " is independent: it takes its own turn, not these actions.");
+        }
+        apply(st);
+        speed = Math.max(speed, baseOf(byId(at)));
+      });
+      return {speed, warns};
+    },
+    stepDone(st, e, on, ctx){
+      if (!e || e.k.indexOf("mnt:") !== 0 || !(e.k === "mnt:dismount" || e.k.indexOf("mnt:mount:") === 0)) return;
+      if (on){ st.spent = st.spent || {}; st.spent.mnt = {was: ctx.state.riding || null}; ctx.state.riding = e.k === "mnt:dismount" ? null : e.k.slice(10); }
+      else ctx.state.riding = ((st.spent || {}).mnt || {}).was || null;
+    },
+    // Mounted Strike: Advantage on the attack, when you've said the target qualifies.
+    attack(w, ctx){ C = ctx; return ctx.state.riding && ctx.state.strike && hasMC() ? {adv: "Mounted Strike"} : null; },
     onAction(act, el, ctx){
       C = ctx;
       const X = ctx.config.extras || [];
+      if (act === "mnt-ride"){ if (byId(el.dataset.id)){ ctx.state.riding = el.dataset.id; ctx.changed(); } return true; }
+      if (act === "mnt-rules"){ showRules = !showRules; ctx.render(); return true; }
+      if (act === "mnt-dismount"){ ctx.state.riding = null; ctx.changed(); return true; }
+      if (act === "mnt-indep"){ ctx.state.independent = !ctx.state.independent; ctx.changed(); return true; }
+      if (act === "mnt-strike"){ ctx.state.strike = !ctx.state.strike; ctx.changed(); return true; }
+      if (act === "mnt-fall"){ ctx.rollD20("Fall off? DEX save (DC 10)", ctx.saveBonus("DEX")); return true; }
       if (act === "x-heal" || act === "x-dmg"){ const z = byId(el.dataset.id), n = parseInt(xAmt[el.dataset.id], 10); if (z && n > 0){ const cur = xHP(z); ctx.state.hp[z.id] = act === "x-heal" ? Math.min(z.hp, cur + n) : Math.max(0, cur - n); xAmt[z.id] = ""; ctx.changed(); } return true; }
       if (act === "x-hit"){ const z = X[+el.dataset.x], a = z && z.actions[+el.dataset.a]; if (a) ctx.rollD20(z.name + ": " + a.name, a.hit, {dmg: a.dmg + (a.extra ? "+" + a.extra : ""), name: z.name + ": " + a.name}); return true; }
       if (act === "x-roll"){ const z = X[+el.dataset.x], a = z && z.actions[+el.dataset.a]; if (a) ctx.rollDamage(z.name + ": " + a.name, a.dmg + (a.extra ? "+" + a.extra : ""), false); return true; }
       return false;
     },
     onInput(el){ if (!el.dataset.xamt) return false; xAmt[el.dataset.xamt] = el.value; return true; },
-    onRest(kind, ctx){ if (kind === "long") ctx.state.hp = {}; },
+    onRest(kind, ctx){ if (kind === "long"){ ctx.state.hp = {}; ctx.state.riding = null; ctx.state.strike = false; } },
     restNote(kind, ctx){ return kind === "long" && (ctx.config.extras || []).length ? " Your companions are healed." : ""; },
   });
 })();
@@ -557,11 +659,16 @@ function ctxOf(m){
     get state(){ return S.modules[m.id]; },
     changed: () => changed(), persist: () => persist(), render: () => render(),
     esc: (x) => esc(x), sgn: (n) => sgn(n), slug: (x) => slug(x), resBy: (id) => resBy(id), rulesHTML: (k) => rulesHTML(k),
-    rollD20: (...a) => rollD20(...a), rollDamage: (...a) => rollDamage(...a), ABIL,
+    rollD20: (...a) => rollD20(...a), rollDamage: (...a) => rollDamage(...a), saveBonus: (a) => saveBonus(a), ABIL,
   });
 }
 const modSlot = (name) => MODS.map(m => m[name] ? m[name](ctxOf(m)) || "" : "").join("");
 const modInitiative = () => { for (const m of MODS){ const r = m.initiative && m.initiative(ctxOf(m)); if (r) return r; } return null; };
+// A module can replace the Speed the sheet shows and plans with (a mount's): speed(ctx) -> {walk, fly, note} or null.
+const curSpeed = () => { if (S) for (const m of MODS){ const r = m.speed && m.speed(ctxOf(m)); if (r) return {walk: r.walk, fly: r.fly || 0, note: r.note || ""}; } return {walk: B.speed.walk, fly: 0, note: ""}; };
+const moveBase = (sp) => Math.max(sp.walk, sp.fly);
+// plan(steps, ctx, {before}) -> {speed, warns}: a module's say on one round of the Turn plan (steps not yet done).
+const modPlan = (steps, before) => { const out = {speed: null, warns: []}; MODS.forEach(m => { const r = m.plan && m.plan(steps, ctxOf(m), {before}); if (!r) return; if (r.speed != null) out.speed = r.speed; out.warns.push(...(r.warns || [])); }); return out; };
 const CACHE_KEY = CONFIG.slug + "-sheet-cache-v1";
 const ABIL = ["STR","DEX","CON","INT","WIS","CHA"];
 const ABIL_NAME = {STR:"Strength",DEX:"Dexterity",CON:"Constitution",INT:"Intelligence",WIS:"Wisdom",CHA:"Charisma"};
@@ -867,7 +974,7 @@ function rulesHTML(k){
 const FIRST = () => (B && B.identity.name.split(/\s+/)[0]) || "you";
 const nameBtn = (k, name) => '<button class="rtoggle" data-act="rules" data-k="' + esc(k) + '" aria-expanded="' + !!openK[k] + '">' + esc(name) + '<span class="chev" aria-hidden="true">' + (openK[k] ? "▾" : "▸") + '</span></button>';
 const UNIVERSAL = [
-  {k:"uni:move", name:"Move", time:"Movement", intent:["Move"], ftInput:true, descFn:() => "Move up to your Speed (" + B.speed.walk + " ft). You can split it around other things you do." + (B.moveNote ? " " + B.moveNote : "")},
+  {k:"uni:move", name:"Move", time:"Movement", intent:["Move"], ftInput:true, descFn:() => "Move up to your Speed (" + moveBase(curSpeed()) + " ft). You can split it around other things you do." + (B.moveNote ? " " + B.moveNote : "")},
   {k:"uni:dash", name:"Dash", time:"Action", intent:["Move"], dash:true, desc:"Gain extra movement equal to your Speed for this turn."},
   {k:"uni:disengage", name:"Disengage", time:"Action", intent:["Move","Protect"], desc:"Your movement doesn't provoke Opportunity Attacks for the rest of the turn."},
   {k:"uni:dodge", name:"Dodge", time:"Action", intent:["Protect"], desc:"Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you make DEX saves with Advantage. Lost if you're Incapacitated or your Speed is 0."},
@@ -886,7 +993,7 @@ const TIME_LABEL = {"Attack":"Attack","Action":"Action","Bonus Action":"Bonus","
 const TIME_CLS = {"Attack":"t-act","Action":"t-act","Bonus Action":"t-bon","Reaction":"t-rea","Rider":"t-rid","Movement":"t-mov","Free":"t-pas","Passive":"t-pas","Other":"t-pas"};
 const INCAP = ["Incapacitated","Paralyzed","Petrified","Stunned","Unconscious"];
 let P = null, playsErr = null, playsBusy = false;
-let idx = {}, idxList = [], idxFor = null;
+let idx = {}, idxList = [], idxFor = null, idxSpeed = null;
 let capT = "all", capI = "all", capReady = false, capQ = "", capOpen = {};
 let openPlay = null, confirmDel = null, saveForm = null;
 
@@ -909,9 +1016,10 @@ function buildIndex(){
     desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", s.note].filter(Boolean).join(" · ")}));
   (B.features || []).filter(f => f.passive).forEach(f => list.push({k:f.key || "feat:"+slug(f.name), legacy:!!f.legacy, name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
   UNIVERSAL.forEach(u => list.push(Object.assign({src:"Basic action"}, u, {desc: u.descFn ? u.descFn() : u.desc})));
+  MODS.forEach(m => (m.steps ? m.steps(ctxOf(m)) : []).forEach(u => list.push(Object.assign({src: m.id}, u))));
   idx = {}; list.forEach(e => { idx[e.k] = e; });
   idxList = list.sort((a, b) => (TIME_ORDER.indexOf(a.time) - TIME_ORDER.indexOf(b.time)) || a.name.localeCompare(b.name));
-  idxFor = B;
+  idxFor = B; idxSpeed = moveBase(curSpeed());
 }
 const isFree = (st, e) => !!(e.free && st.lvl === "free");
 const freeLeft = (e) => { const r = e.free && resBy(e.free); return r ? r.max - (S.used[r.id] || 0) : 0; };
@@ -949,14 +1057,16 @@ function analyzePlan(){
   const warns = [], need = {}, slotNeed = {}, concs = [], effOn = Object.assign({}, S.effects), effWarned = {};
   segs.forEach((seg, si) => {
     const tag = segs.length > 1 ? "Round " + (si + 1) + ": " : "";
-    let moveUsed = 0, moveCap = B.speed.walk, moveAny = false, actions = [], extraActs = 0, attacks = 0, bonus = [], reacts = [], slotSpells = [], once = {}, adv = false, avg = 0, mx = 0, anyAtk = false;
+    const mp = modPlan(seg.steps.filter(x => !x.done), segs.slice(0, si).flatMap(g => g.steps.filter(x => !x.done))), base = mp.speed != null ? mp.speed : B.speed.walk;
+    mp.warns.forEach(w => warns.push(tag + w));
+    let moveUsed = 0, moveCap = base, moveAny = false, actions = [], extraActs = 0, attacks = 0, bonus = [], reacts = [], slotSpells = [], once = {}, adv = false, avg = 0, mx = 0, anyAtk = false;
     seg.views = seg.steps.map(st => {
       const e = idx[st.k], v = {st, e};
       if (!e){ warns.push(tag + "\"" + st.k + "\" isn't in " + FIRST() + "'s build any more. Remove it or fix the name."); return v; }
       if (e.effect) effOn[e.effect] = true;
       if (e.requires && !effOn[e.requires] && !effWarned[e.requires]){ effWarned[e.requires] = 1; const x = effBy(e.requires); warns.push(tag + e.name + " needs " + (x ? x.name : e.requires) + " to be on. " + (x && x.castHint ? x.castHint : "Turn it on first.")); }
       if (e.grantsAction) extraActs++;
-      if (e.dash) moveCap += B.speed.walk;
+      if (e.dash) moveCap += base;
       if (e.ftInput){ moveAny = true; moveUsed += parseInt(st.amt, 10) || 0; }
       if (e.moveFt){ moveAny = true; v.ft = e.moveFt === "half" ? Math.floor(B.speed.walk / 2) : +e.moveFt; moveUsed += v.ft; }
       if (e.time === "Attack") attacks++;
@@ -996,7 +1106,7 @@ function analyzePlan(){
     if (bonus.length > 1) warns.push(tag + "Two Bonus Actions planned: " + bonus.join(" and ") + ". You get one.");
     if (reacts.length > 1) warns.push(tag + "Two Reactions planned: " + reacts.join(" and ") + ". You get one per round.");
     if (slotSpells.length > 1) warns.push(tag + "Two spells use slots: " + slotSpells.join(" and ") + ". 2024 rules allow one slot spell per turn.");
-    if (moveUsed > moveCap) warns.push(tag + moveUsed + " ft of movement planned and you have " + moveCap + " ft." + (moveCap === B.speed.walk ? " Dash would double it." : ""));
+    if (moveUsed > moveCap) warns.push(tag + moveUsed + " ft of movement planned and you have " + moveCap + " ft." + (moveCap === base ? " Dash would double it." : ""));
     seg.econ = {moveUsed, moveCap, moveAny, action: actUse, actCap, attacks, atkCap: per * Math.max(1, actCap - actions.length), bonus: bonus.length, react: reacts.length};
     seg.avg = avg; seg.max = mx;
   });
@@ -1020,6 +1130,7 @@ function applyStep(st, on){
     else if (e && e.lvl > 0){ const L = stepLvl(st, e); if (slotsLeft(L) > 0){ S.slotsUsed[L-1] += 1; st.spent.slot = L; } }
     if (e && e.conc) S.concentration = e.name + (e.lvl > 0 && stepLvl(st, e) > e.lvl ? " (" + ORD[stepLvl(st, e)] + ")" : "");
     if (e && e.effect && !S.effects[e.effect]){ S.effects[e.effect] = true; st.spent.effect = e.effect; }
+    MODS.forEach(m => m.stepDone && m.stepDone(st, e, true, ctxOf(m)));
   } else {
     const sp = st.spent || {};
     if (e && e.res && sp.res){ S.used[e.res] = Math.max(0, (S.used[e.res] || 0) - sp.res); }
@@ -1027,6 +1138,7 @@ function applyStep(st, on){
     if (sp.free){ S.used[sp.free] = Math.max(0, (S.used[sp.free] || 0) - 1); }
     if (sp.effect){ delete S.effects[sp.effect]; }
     if (e && e.conc && S.concentration.indexOf(e.name) === 0) S.concentration = "";
+    MODS.forEach(m => m.stepDone && m.stepDone(st, e, false, ctxOf(m)));
     st.spent = null;
   }
   st.done = on;
@@ -1049,17 +1161,17 @@ function stepHTML(v, n){
   const cost = costBits(e).filter(x => x !== "Always on");
   let ctl = "";
   if (e.lvl > 0){ const L = stepLvl(st, e); ctl += '<label class="lvlpick"><span class="lbl">Slot</span><select id="lvl-' + st.id + '" data-step="' + st.id + '"' + (st.done ? " disabled" : "") + '>' + (e.free ? '<option value="free"' + (isFree(st, e) ? " selected" : "") + '>Free cast (' + freeLeft(e) + ' left)</option>' : "") + B.spellcasting.slots.map((_, i) => i + 1).filter(l => l >= e.lvl).map(l => '<option value="' + l + '"' + (l === L && !isFree(st, e) ? " selected" : "") + '>' + ORD[l] + ' (' + slotsLeft(l) + ' left)</option>').join("") + '</select></label>'; }
-  if (e.ftInput) ctl += '<label class="lvlpick"><span class="lbl">Ft</span><input type="number" inputmode="numeric" min="0" step="5" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '" placeholder="' + B.speed.walk + '"' + (st.done ? " disabled" : "") + '></label>';
+  if (e.ftInput) ctl += '<label class="lvlpick"><span class="lbl">Ft</span><input type="number" inputmode="numeric" min="0" step="5" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '" placeholder="' + moveBase(curSpeed()) + '"' + (st.done ? " disabled" : "") + '></label>';
   if (e.res && resBy(e.res) && resBy(e.res).type === "pool") ctl += '<label class="lvlpick"><span class="lbl">Pts</span><input type="number" inputmode="numeric" min="1" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '"' + (st.done ? " disabled" : "") + '></label>';
   if (v.hit != null) ctl += '<button class="rb" data-act="st-hit" data-id="' + st.id + '">Hit ' + sgn(v.hit) + (v.adv ? " adv" : "") + '</button>';
   if (v.dmg) ctl += '<button class="rb" data-act="st-dmg" data-id="' + st.id + '">' + (v.heal ? "Heal " : "") + esc(v.dmg) + '</button>';
   ctl += '<span class="stepbtns"><button class="chk" data-act="st-done" data-id="' + st.id + '" aria-pressed="' + !!st.done + '">' + (st.done ? "✓ Done" : "Done") + '</button>' +
     '<button class="ib" data-act="st-up" data-id="' + st.id + '" aria-label="Move up">↑</button><button class="ib" data-act="st-down" data-id="' + st.id + '" aria-label="Move down">↓</button><button class="ib" data-act="st-del" data-id="' + st.id + '" aria-label="Remove">✕</button></span>';
   return '<div class="step ' + TIME_CLS[e.time] + (st.done ? " done" : "") + '"><span class="ord">' + n + '</span><div class="sbody"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) + cost.map(c => '<span class="cost">' + esc(c) + '</span>').join("") + '</div>' +
-    (math.length ? '<div class="math">' + esc(math.join(" · ")) + '</div>' : "") + (openK[e.k] ? (e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") : "") + '<div class="ctl">' + ctl + '</div></div></div>';
+    (math.length ? '<div class="math">' + esc(math.join(" · ")) + '</div>' : "") + (openK[e.k] ? (e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (/^(uni|mnt):/.test(e.k) ? "" : rulesHTML(e.k)) : "") + '<div class="ctl">' + ctl + '</div></div></div>';
 }
 function turnPanel(){
-  if (idxFor !== B) buildIndex();
+  if (idxFor !== B || idxSpeed !== moveBase(curSpeed())) buildIndex();
   const A = analyzePlan(), steps = S.plan.steps;
   let n = 0;
   let h = '<div class="turn"><section class="plan" id="plan" aria-label="Turn plan"><div class="planhead"><h3>Turn plan</h3><div class="planbtns">' +
@@ -1116,7 +1228,7 @@ function playsHTML(){
   return h + '</section>';
 }
 function capsHTML(){
-  if (idxFor !== B) buildIndex();
+  if (idxFor !== B || idxSpeed !== moveBase(curSpeed())) buildIndex();
   const times = TIME_ORDER.filter(t => idxList.some(e => e.time === t));
   const intents = uniq([].concat.apply([], idxList.map(e => e.intent || []))).sort();
   const q = capQ.trim().toLowerCase();
@@ -1235,7 +1347,7 @@ function render(){
   $("#vitals").innerHTML =
     '<div class="vt">' + lb("Initiative", "Init") + rollBtn("Initiative", initBonus(), ini ? ini.dice : null) + '<span class="sub">' + esc(ini ? ini.note : (B.initiativeNote || "Roll")) + '</span></div>' +
     '<div class="vt" title="' + esc(acNote) + '">' + lb("Armor Class", "AC") + '<div class="acshape num">' + acTotal() + '</div>' + (armorOn() ? "" : '<span class="sub">No armor</span>') + '</div>' +
-    '<div class="vt">' + lb("Speed", "Speed") + '<span class="val">' + B.speed.walk + '<small> ft</small></span><span class="sub">' + (B.speed.climb ? "Climb " + B.speed.climb + " ft" : "Walking") + '</span></div>' +
+    '<div class="vt">' + lb("Speed", "Speed") + '<span class="val">' + curSpeed().walk + '<small> ft</small></span><span class="sub">' + esc(curSpeed().note || (B.speed.climb ? "Climb " + B.speed.climb + " ft" : "Walking")) + '</span></div>' +
     '<div class="vt">' + lb("Proficiency", "Prof") + '<span class="val">' + sgn(B.prof) + '</span><span class="sub">Bonus</span></div>' +
     '<div class="vt">' + lb("Inspiration", "Insp") + '<button class="insp" data-act="insp" aria-pressed="' + !!S.inspiration + '" aria-label="Heroic Inspiration">' + (S.inspiration ? "★" : "☆") + '</button><span class="sub">Heroic</span></div>' +
     '<div class="vt hp"><div class="hpread"><span class="lbl">Hit Points</span><div class="hpline"><span class="cur">' + S.hp + '</span><span class="max">/ ' + B.hp.max + '</span>' +
@@ -1245,7 +1357,7 @@ function render(){
   const colA = '<div class="col colA">' + savesBox() + modSlot("sideBox") + sensesBox() + trainingBox() + '</div>';
   const skills = skillRowBox();
   const colC = '<div class="col colC">' + combatRow() + concBar() + effBar() + tabsBox() + '</div>';
-  $("#app").innerHTML = '<div class="wrap">' + strip + skills + '<section class="main">' + colA + colC + '</section></div>';
+  $("#app").innerHTML = '<div class="wrap">' + modSlot("bar") + strip + skills + '<section class="main">' + colA + colC + '</section></div>';
 }
 function savesBox(){
   const note = (B.saveBonuses || []).map(p => sgn(p.v) + " " + p.src + (p.note ? " (" + p.note + ")" : "")).join(" · ");

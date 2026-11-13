@@ -2622,6 +2622,9 @@
       "notes": [
        "Your DDB names Find Steed \"Summon Braegor\" and notes plate barding (AC 18). The first cast each day is free (Faithful Steed).",
        "Spells Toki casts on himself also affect his steed (2024 Find Steed). If Braegor drops to 0 HP he vanishes and can be re-summoned."
+      ],
+      "ridingNotes": [
+       "Spells you cast on yourself also affect Braegor (Find Steed)."
       ]
      }
     ],

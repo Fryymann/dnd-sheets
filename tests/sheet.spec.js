@@ -4,7 +4,7 @@ import { json, openLive } from "./helpers.js";
 import { validate } from "../src/schema/validate.mjs";
 
 // Steps already missing on the prototype sheets (removed from DDB, per the Toki handoff).
-const KNOWN_MISSING = { toki: ["act:inspired-strike", "act:war-caster-opportunity-spell"], bob: [] };
+const KNOWN_MISSING = { toki: [], bob: [] };
 
 // Effects a play relies on but doesn't turn on itself (Thunder Leap assumes Jump is already on).
 function assumedEffects(sd, play) {

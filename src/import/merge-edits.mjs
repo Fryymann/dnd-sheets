@@ -57,6 +57,6 @@ export function planMerge(edits, build, plays, keys, slug) {
     }
   }
   const playIssues = [];
-  for (const p of friend.values()) for (const s of p.steps || []) if (!/^(uni|sep):/.test(s.k) && !keys.has(s.k)) playIssues.push({ play: p.name, key: s.k });
+  for (const p of friend.values()) for (const s of p.steps || []) if (!/^(uni|sep|mnt):/.test(s.k) && !keys.has(s.k)) playIssues.push({ play: p.name, key: s.k });
   return { overrides, plays: { schema: "sheet-plays/1", plays: list }, applied, skipped, playDecisions, playIssues };
 }

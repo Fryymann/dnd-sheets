@@ -20,9 +20,6 @@
      "k": "atk:dragonlance"
     },
     {
-     "k": "act:inspired-strike"
-    },
-    {
      "k": "spell:divine-smite",
      "lvl": 4
     }
@@ -109,9 +106,6 @@
      "k": "atk:dragonlance"
     },
     {
-     "k": "act:inspired-strike"
-    },
-    {
      "k": "spell:divine-smite",
      "lvl": 4
     }
@@ -134,9 +128,6 @@
     },
     {
      "k": "atk:dragonlance"
-    },
-    {
-     "k": "act:war-caster-opportunity-spell"
     }
    ]
   },
