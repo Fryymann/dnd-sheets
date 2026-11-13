@@ -2646,19 +2646,6 @@
        "Spells you cast on yourself also affect Braegor (Find Steed)."
       ]
      }
-    ],
-    "companions": [
-     {
-      "name": "Alduin",
-      "kind": "Wasteland Dragonnel",
-      "ac": 22,
-      "hp": 300
-     },
-     {
-      "name": "Braegor",
-      "kind": "Pegasus (Find Steed), plate barding",
-      "ac": 18
-     }
     ]
    }
   },

@@ -101,7 +101,7 @@ export function planMigration(proto, index, { ddb = null, extras = null } = {}) 
   // ---- modules ----
   if (proto.atlas) out.modules.atlas = { config: proto.atlas };
   if (proto.tinker) out.modules.tinker = { config: proto.tinker };
-  if (extras && Array.isArray(extras.extras) && extras.extras.length) out.modules.mounts = { config: { extras: extras.extras, companions: proto.companions || null } };
+  if (extras && Array.isArray(extras.extras) && extras.extras.length) out.modules.mounts = { config: { extras: extras.extras } };
   if ((proto.attacks || []).some((a) => a.vsDragon)) out.modules["dragon-rider"] = { config: {} };
 
   // ---- fixes: sheet-only blocks, then DDB-derivable values that differ ----

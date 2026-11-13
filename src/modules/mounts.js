@@ -1,5 +1,5 @@
 // Mounts and other companions with their own stat blocks, HP and attacks, and riding one. Config: {extras: [stat block...],
-// companions, mountCost}. A stat block can carry ridingNotes: [text] shown while it is ridden. State: {hp, riding, independent, strike}.
+// mountCost}. A stat block can carry ridingNotes: [text] shown while it is ridden. State: {hp, riding, independent, strike}.
 // Stat block numbers (ac, hp, pb, an action's hit, a skill's v) may be formulas such as "14 + PB + 3" or "150 + 10*LEVEL", and text
 // fields (senses, text, dmg, notes...) may hold {formulas} such as "DC {8 + PB + CON}". PB and LEVEL are the rider's; STR..CHA are the
 // block's own ability modifiers. Everything is read through extras(), which returns the stat blocks with formulas worked out.

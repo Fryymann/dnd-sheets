@@ -8,7 +8,7 @@ character-specific code.
 | --- | --- | --- | --- |
 | `atlas` | Cartographer's Adventurer's Atlas | `{name, max, initDice, tool, note}` | `{on, holders: [name]}` |
 | `tinker` | Artificer's Tinker's Magic | `{res, tool, items: [name]}` | `{made: [name]}` |
-| `mounts` | Mounts and companions with stat blocks, and riding one | `{extras: [stat block], companions, mountCost}`; a stat block may carry `ridingNotes: [text]` | `{hp: {id: number}, riding: id or null, independent, strike}` |
+| `mounts` | Mounts and companions with stat blocks, and riding one | `{extras: [stat block], mountCost}`; a stat block may carry `ridingNotes: [text]` | `{hp: {id: number}, riding: id or null, independent, strike}` |
 | `dragon-rider` | Attacks with an anti-dragon rider | `{}` (riders are on attacks: `attack.vsDragon = {dmg, type, adv}`) | none (uses `plan.vsDragon`) |
 
 A module's plan-step keys need a prefix the importer and merge treat as always resolving: `uni:`, `sep:` and `mnt:`
