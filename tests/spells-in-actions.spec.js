@@ -135,7 +135,49 @@ test("a plan step with an unprepared spell warns that it isn't prepared, not tha
   const warns = page.locator("#plan .warns");
   await expect(warns).toContainText("Grease isn't prepared.");
   await expect(warns).not.toContainText("isn't in Bob's build");
+  // Warn, never block: the step keeps its name, slot picker and controls, and can be played.
+  const step = page.locator("#plan .step");
+  await expect(step).toHaveCount(1);
+  await expect(step).not.toHaveClass(/miss/);
+  await expect(step.locator('[data-act="rules"][data-k="spell:grease"]')).toHaveText(/Grease/);
+  await expect(step).toContainText("Not prepared");
+  await expect(step).toContainText("DEX save DC " + spellDC);
+  await expect(step.locator("select[data-step]")).toHaveCount(1);
+  await step.locator('[data-act="st-done"]').click();
+  await expect(page.locator('#plan [data-act="st-done"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#plan .warns")).toContainText("Grease isn't prepared.");
+  // Saved as a play, its chip shows the name (warning style), not the missing style.
+  await page.locator('[data-act="play-save-open"]').click();
+  await page.locator("#playName").fill("Grease them");
+  await page.locator('[data-act="play-save"]').click();
+  const chip = page.locator(".playcard", { hasText: "Grease them" }).locator(".pstep");
+  await expect(chip).toHaveText("Grease");
+  await expect(chip).toHaveClass(/unprep/);
+  await expect(chip).not.toHaveClass(/miss/);
   expect(errors).toEqual([]);
+});
+
+test("a turn:false spell attack appears in its timing group but gets no Attacks-table spell row", async ({ page }) => {
+  await open(page);
+  await actionsTab(page);
+  // Bob's Booming Blade spell has turn:false and attack:true; his Booming Blade attack row covers it.
+  await expect(sect(page, "Actions").locator(".item", { has: nameIn(page, "spell:booming-blade") })).toHaveCount(1);
+  await expect(nameIn(sect(page, "Attacks"), "spell:booming-blade")).toHaveCount(0);
+  await expect(nameIn(sect(page, "Attacks"), "atk:booming-blade")).toHaveCount(1);
+});
+
+test("a planned spell with parts shows and rolls each part on its own, and adds nothing to the average", async ({ page }) => {
+  await open(page, { state: bobState({ steps: [{ k: "spell:ice-storm", lvl: 4 }], vsDragon: false, from: null }) });
+  const step = page.locator("#plan .step");
+  await expect(step.locator(".math")).toContainText("2d10 bludgeoning");
+  await expect(step.locator(".math")).toContainText("4d6 cold");
+  await expect(step).not.toContainText("2d10+4d6");
+  await expect(step.locator('[data-act="st-dmg"]')).toHaveText(["2d10", "4d6"]);
+  await expect(page.locator("#plan .avg")).toHaveCount(0);
+  await step.locator('[data-act="st-dmg"]').nth(0).click();
+  await expect(page.locator("#lastRoll .t")).toHaveText("Ice Storm bludgeoning damage");
+  await step.locator('[data-act="st-dmg"]').nth(1).click();
+  await expect(page.locator("#lastRoll .t")).toHaveText("Ice Storm cold damage");
 });
 
 test("the Actions tab with spells has no horizontal page scroll at 360 px", async ({ page }) => {

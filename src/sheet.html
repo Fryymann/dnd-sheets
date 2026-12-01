@@ -316,6 +316,7 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 .pchain{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .pstep{font-family:var(--f-label);font-size:13px;font-weight:600;padding:1px 7px;border-radius:3px;border-left:3px solid var(--tc);background:var(--chip)}
 .pstep.miss{border-left-color:var(--bad);color:var(--bad)}
+.pstep.unprep{background:var(--warn-bg);color:var(--warn-fg)}
 .arrow{color:var(--muted);font-size:12px}
 .confirm{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
 .caps h3 .linkbtn{margin-left:auto;font-family:var(--f-body);text-transform:none;letter-spacing:0}
@@ -774,7 +775,7 @@ const TIME_LABEL = {"Attack":"Attack","Action":"Action","Bonus Action":"Bonus","
 const TIME_CLS = {"Attack":"t-act","Action":"t-act","Bonus Action":"t-bon","Reaction":"t-rea","Rider":"t-rid","Movement":"t-mov","Free":"t-pas","Passive":"t-pas","Other":"t-pas"};
 const INCAP = ["Incapacitated","Paralyzed","Petrified","Stunned","Unconscious"];
 let P = null, playsErr = null, playsBusy = false;
-let idx = {}, idxList = [], idxFor = null, unprep = {}; // unprep: spells left off the index because they aren't prepared
+let idx = {}, idxList = [], idxFor = null;
 let capT = "all", capI = "all", capReady = false, capQ = "", capOpen = {};
 let openPlay = null, confirmDel = null, saveForm = null;
 
@@ -799,14 +800,13 @@ function buildIndex(){
   B.attacks.forEach(w => list.push({k:w.key || "atk:"+slug(w.name), legacy:!!w.legacy, name:w.name, src:w.sub || "Weapon", time: w.castAction ? "Action" : w.time === "Action" ? "Attack" : normTime(w.time), intent:w.intent || ["Damage"], atk:w, needsAttack:!!w.needsAttack, desc:[w.range, (w.tags||[]).join(", "), w.note].filter(Boolean).join(" · ")}));
   B.actions.forEach(a => { if (a.turn === false) return;
     list.push({k:a.key || "act:"+slug(a.name), legacy:!!a.legacy, name:a.name, src:"Feature", time:normTime(a.time), intent:a.intent || [], res:a.res, once:!!a.once, grantsAdv:!!a.grantsAdv, advNote:a.advNote, conc:!!a.conc, grantsAction:!!a.grantsAction, moveFt:a.moveFt, requires:a.requires, rulesKey:a.rulesKey, hitSpell:!!a.spellAttack, rdice:a.dice ? {f:a.dice, type:a.diceType, noAvg:!!a.noAvg} : null, atk:a.attackAs ? B.attacks.find(w => w.name === a.attackAs) : null, desc:a.desc}); });
-  unprep = {};
-  B.spells.forEach(s => { if (s.turn !== false && !spellPrepared(s)) unprep[s.key || "spell:"+slug(s.name)] = {name: s.name}; });
-  B.spells.forEach(s => s.turn !== false && castable(s) && spellPrepared(s) && list.push({k:s.key || "spell:"+slug(s.name), legacy:!!s.legacy, name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
+  // An unprepared spell stays in idx (a planned or saved step with it still works, and warns) but not in idxList.
+  B.spells.forEach(s => s.turn !== false && castable(s) && list.push({k:s.key || "spell:"+slug(s.name), unprepared:!spellPrepared(s), legacy:!!s.legacy, name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
     desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", s.note].filter(Boolean).join(" · ")}));
   (B.features || []).filter(f => f.passive).forEach(f => list.push({k:f.key || "feat:"+slug(f.name), legacy:!!f.legacy, name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
   UNIVERSAL.forEach(u => list.push(Object.assign({src:"Basic action"}, u, {desc: u.descFn ? u.descFn() : u.desc})));
   idx = {}; list.forEach(e => { idx[e.k] = e; });
-  idxList = list.sort((a, b) => (TIME_ORDER.indexOf(a.time) - TIME_ORDER.indexOf(b.time)) || a.name.localeCompare(b.name));
+  idxList = list.filter(e => !e.unprepared).sort((a, b) => (TIME_ORDER.indexOf(a.time) - TIME_ORDER.indexOf(b.time)) || a.name.localeCompare(b.name));
   idxFor = B;
 }
 const isFree = (st, e) => !!(e.free && st.lvl === "free");
@@ -851,10 +851,10 @@ const diceTypes = (d) => (d.types && d.types.length ? d.types : [d.type]).filter
 const spellPrepared = (s) => s.prepared !== false;
 // A spell that attacks, or forces a save and deals damage, also gets a row in the Attacks table.
 const spellHurts = (s) => !!((s.dice && s.dice.kind !== "heal") || (s.parts && s.parts.length));
-const spellInAttacks = (s) => !!(s.attack || (s.save && spellHurts(s)));
-// Spells the Actions tab lists: castable and prepared, leaving out one that already has its own attack row
-// (Booming Blade is planned and rolled from its attack). Sorted by level, then name.
-const actionSpells = () => B.spells.map((s, i) => [s, i]).filter(([s]) => castable(s) && spellPrepared(s) && !B.attacks.some(w => w.name === s.name))
+// A spell with turn:false is planned and rolled from its own attack (Booming Blade), so it gets no second row.
+const spellInAttacks = (s) => s.turn !== false && !!(s.attack || (s.save && spellHurts(s)));
+// Spells the Actions tab lists: castable and prepared, sorted by level, then name.
+const actionSpells = () => B.spells.map((s, i) => [s, i]).filter(([s]) => castable(s) && spellPrepared(s))
   .sort(([a], [b]) => (a.lvl || 0) - (b.lvl || 0) || a.name.localeCompare(b.name));
 const spellKey = (s) => s.key || "spell:" + slug(s.name);
 
@@ -867,7 +867,8 @@ function analyzePlan(){
     let moveUsed = 0, moveCap = B.speed.walk, moveAny = false, actions = [], extraActs = 0, attacks = 0, bonus = [], reacts = [], slotSpells = [], once = {}, adv = false, avg = 0, mx = 0, anyAtk = false;
     seg.views = seg.steps.map(st => {
       const e = idx[st.k], v = {st, e};
-      if (!e){ warns.push(tag + (unprep[st.k] ? unprep[st.k].name + " isn't prepared." : "\"" + st.k + "\" isn't in " + FIRST() + "'s build any more. Remove it or fix the name.")); return v; }
+      if (!e){ warns.push(tag + "\"" + st.k + "\" isn't in " + FIRST() + "'s build any more. Remove it or fix the name."); return v; }
+      if (e.unprepared) warns.push(tag + e.name + " isn't prepared.");
       if (e.effect) effOn[e.effect] = true;
       if (e.requires && !effOn[e.requires] && !effWarned[e.requires]){ effWarned[e.requires] = 1; const x = effBy(e.requires); warns.push(tag + e.name + " needs " + (x ? x.name : e.requires) + " to be on. " + (x && x.castHint ? x.castHint : "Turn it on first.")); }
       if (e.grantsAction) extraActs++;
@@ -901,6 +902,8 @@ function analyzePlan(){
       if (e.rdice){ v.dmg = e.rdice.f; v.types = [e.rdice.type]; if (!e.rdice.noAvg){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
       if (e.hitSpell) v.hit = spellAtk();
       if (e.spell && e.spell.dice){ const L = e.lvl > 0 ? castLvl(st, e) : 0; v.dmg = spellDice(e.spell, L); v.types = [e.spell.dice.kind === "heal" ? "healing" : (e.spell.dice.type || "")]; v.heal = e.spell.dice.kind === "heal"; if (e.spell.dice.onHit){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
+      // Parts (Ice Storm's bludgeoning and cold) are shown and rolled one by one, never summed or averaged together.
+      if (e.spell && e.spell.parts && e.spell.parts.length){ const L = e.lvl > 0 ? castLvl(st, e) : 0; v.parts = e.spell.parts.map(p => ({f: diceAt(p, e.spell, L), type: diceTypes(p)})); }
       if (e.spell && e.spell.attack) v.hit = spellAtk();
       return v;
     });
@@ -955,12 +958,13 @@ function timBadge(t){ return '<span class="tim ' + TIME_CLS[t] + '">' + TIME_LAB
 function econDot(label, used, cap){ const cls = used > cap ? "over" : used > 0 ? "on" : ""; return '<span class="econ"><i class="' + cls + '"></i>' + label + (cap > 1 ? " " + used + "/" + cap : "") + '</span>'; }
 function stepHTML(v, n){
   const st = v.st, e = v.e;
-  if (!e) return '<div class="step miss"><span class="ord">' + n + '</span><div class="sbody"><div class="nm">' + esc(st.k) + '</div><div class="sub">' + (unprep[st.k] ? "Not prepared" : "Not found in the build") + '</div><div class="ctl"><span class="grow"></span><button class="ib" data-act="st-del" data-id="' + st.id + '" aria-label="Remove">✕</button></div></div></div>';
+  if (!e) return '<div class="step miss"><span class="ord">' + n + '</span><div class="sbody"><div class="nm">' + esc(st.k) + '</div><div class="sub">Not found in the build</div><div class="ctl"><span class="grow"></span><button class="ib" data-act="st-del" data-id="' + st.id + '" aria-label="Remove">✕</button></div></div></div>';
   const math = [];
   if (v.hit != null) math.push(sgn(v.hit) + " to hit" + (v.adv ? " with advantage (" + v.advFrom + ")" : ""));
   if (v.critMin && v.critMin < 20) math.push("crits on " + v.critMin + "–20");
   if (e.atk && stowed(e.atk)) math.push((e.atk.item || e.atk.name) + " is stowed: draw it as part of this attack");
   if (v.dmg) math.push(e.rdice && e.time === "Rider" ? "+" + v.dmg + (e.rdice.type && e.rdice.type !== "weapon type" ? " " + e.rdice.type : "") + " on a hit" : v.dmg + " " + (v.types || []).filter(Boolean).join(" + "));
+  (v.parts || []).forEach(p => math.push(p.f + (p.type ? " " + p.type : "")));
   if (e.grantsAdv) math.push(e.advNote || "Advantage on your next attack");
   if (v.ft) math.push("Costs " + v.ft + " ft of movement");
   if (e.spell && e.spell.save) math.push(e.spell.save + " save DC " + spellDC());
@@ -971,9 +975,10 @@ function stepHTML(v, n){
   if (e.res && resBy(e.res) && resBy(e.res).type === "pool") ctl += '<label class="lvlpick"><span class="lbl">Pts</span><input type="number" inputmode="numeric" min="1" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '"' + (st.done ? " disabled" : "") + '></label>';
   if (v.hit != null) ctl += '<button class="rb" data-act="st-hit" data-id="' + st.id + '">Hit ' + sgn(v.hit) + (v.adv ? " adv" : "") + '</button>';
   if (v.dmg) ctl += '<button class="rb" data-act="st-dmg" data-id="' + st.id + '">' + (v.heal ? "Heal " : "") + esc(v.dmg) + '</button>';
+  (v.parts || []).forEach((p, j) => { ctl += '<button class="rb" data-act="st-dmg" data-id="' + st.id + '" data-p="' + j + '"' + (p.type ? ' title="' + esc(p.type) + '"' : "") + '>' + esc(p.f) + '</button>'; });
   ctl += '<span class="stepbtns"><button class="chk" data-act="st-done" data-id="' + st.id + '" aria-pressed="' + !!st.done + '">' + (st.done ? "✓ Done" : "Done") + '</button>' +
     '<button class="ib" data-act="st-up" data-id="' + st.id + '" aria-label="Move up">↑</button><button class="ib" data-act="st-down" data-id="' + st.id + '" aria-label="Move down">↓</button><button class="ib" data-act="st-del" data-id="' + st.id + '" aria-label="Remove">✕</button></span>';
-  return '<div class="step ' + TIME_CLS[e.time] + (st.done ? " done" : "") + '"><span class="ord">' + n + '</span><div class="sbody"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) + cost.map(c => '<span class="cost">' + esc(c) + '</span>').join("") + '</div>' +
+  return '<div class="step ' + TIME_CLS[e.time] + (st.done ? " done" : "") + '"><span class="ord">' + n + '</span><div class="sbody"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) + (e.unprepared ? '<span class="cost out">Not prepared</span>' : "") + cost.map(c => '<span class="cost">' + esc(c) + '</span>').join("") + '</div>' +
     (math.length ? '<div class="math">' + esc(math.join(" · ")) + '</div>' : "") + (openK[e.k] ? (e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") : "") + '<div class="ctl">' + ctl + '</div></div></div>';
 }
 function turnPanel(){
@@ -1023,7 +1028,7 @@ function playsHTML(){
   h += '<div class="playchips">' + P.plays.map(p => '<button class="playchip" data-act="play-open" data-id="' + esc(p.id) + '" aria-expanded="' + (openPlay === p.id) + '">' + esc(p.name) + '</button>').join("") + '</div>';
   const p = P.plays.find(x => x.id === openPlay);
   if (p){
-    const chips = p.steps.map(s => { if (s.k === "sep:round") return '<span class="cost">Next round</span>'; const e = idx[s.k]; return e ? '<span class="pstep ' + TIME_CLS[e.time] + '">' + esc(e.name) + (s.lvl ? " (" + (s.lvl === "free" ? "free" : s.lvl === "pact" ? "pact" + (pactOf() ? " " + ORD[pactOf().level] : "") : ORD[s.lvl]) + ")" : "") + '</span>' : '<span class="pstep miss">' + esc(s.k) + '</span>'; }).join('<span class="arrow" aria-hidden="true">→</span>');
+    const chips = p.steps.map(s => { if (s.k === "sep:round") return '<span class="cost">Next round</span>'; const e = idx[s.k]; return e ? '<span class="pstep ' + TIME_CLS[e.time] + (e.unprepared ? ' unprep" title="Not prepared' : "") + '">' + esc(e.name) + (s.lvl ? " (" + (s.lvl === "free" ? "free" : s.lvl === "pact" ? "pact" + (pactOf() ? " " + ORD[pactOf().level] : "") : ORD[s.lvl]) + ")" : "") + '</span>' : '<span class="pstep miss">' + esc(s.k) + '</span>'; }).join('<span class="arrow" aria-hidden="true">→</span>');
     h += '<div class="playcard"><div class="srow"><span class="nm">' + esc(p.name) + '</span>' + MODS.map(m => m.playChip ? m.playChip(p, ctxOf(m)) : "").join("") + '<span class="sub">' + esc(p.origin === "You" ? "Saved by you" : p.origin === "Starter" ? "Starter play" : "From your " + (p.origin || "notes")) + '</span></div>' +
       (p.note ? '<p>' + esc(p.note) + '</p>' : "") + '<div class="pchain">' + chips + '</div><div class="row">' +
       '<button class="btn primary" data-act="play-load" data-id="' + esc(p.id) + '">' + (S.plan.steps.length ? "Replace plan" : "Load into plan") + '</button>' +
@@ -1091,7 +1096,8 @@ function turnClick(act, b){
       const A = analyzePlan(); let v = null; A.segs.forEach(sg => sg.views.forEach(x => { if (x.st.id === id) v = x; }));
       if (!v || !v.e) return true;
       if (act === "st-hit"){ if (v.adv) setMode("adv"); rollD20(v.e.name + (v.e.spell || v.e.hitSpell ? " spell attack" : " to hit"), v.hit, v.dmg && v.e.atk ? {dmg: v.dmg, name: v.e.name, critMin: v.critMin} : null); }
-      else rollDamage(v.e.name + (v.heal ? " healing" : " damage"), v.dmg, false);
+      else if (b.dataset.p != null){ const p = (v.parts || [])[+b.dataset.p]; if (p) rollDamage(v.e.name + (p.type ? " " + p.type : "") + " damage", p.f, false); }
+      else if (v.dmg) rollDamage(v.e.name + (v.heal ? " healing" : " damage"), v.dmg, false);
       return true; }
     case "play-open": openPlay = openPlay === id ? null : id; confirmDel = null; render(); return true;
     case "play-load": { const p = P.plays.find(x => x.id === id); if (p){ S.plan.steps = fromPlaySteps(p.steps); S.plan.vsDragon = !!p.vsDragon; S.plan.from = p.id; saveForm = null; changed(); } return true; }
