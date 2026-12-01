@@ -2513,61 +2513,80 @@
       "size": "Large",
       "type": "Dragon",
       "cr": "3",
-      "pb": 2,
-      "ac": 13,
-      "hp": 65,
-      "hpDice": "10d10+10",
+      "pb": "PB",
+      "ac": "14 + PB + 3",
+      "hp": "150 + 10*LEVEL",
       "speed": {
-       "walk": 30,
-       "fly": 60
+       "walk": 40,
+       "fly": 80
       },
       "abilities": {
        "STR": 16,
        "DEX": 16,
-       "CON": 12,
-       "INT": 8,
+       "CON": 16,
+       "INT": 10,
        "WIS": 13,
        "CHA": 10
       },
-      "saves": [],
+      "saves": [
+       "STR",
+       "DEX",
+       "CON",
+       "INT",
+       "WIS",
+       "CHA"
+      ],
       "skills": [
        {
         "name": "Perception",
-        "v": 3
+        "v": "WIS + PB"
        }
       ],
-      "senses": "Blindsight 30 ft, Darkvision 120 ft, Passive Perception 13",
+      "senses": "Blindsight 30 ft, Darkvision 120 ft, Passive Perception {10 + WIS + PB}",
       "languages": "Understands speech but can't speak",
       "traits": [
        {
         "name": "Flyby",
         "text": "Doesn't provoke Opportunity Attacks when it flies out of an enemy's reach."
+       },
+       {
+        "name": "Blessing of the Crown",
+        "text": "Alduin uses Toki's proficiency bonus (+{PB}) for his attacks, saves and DCs."
        }
       ],
       "actions": [
        {
         "name": "Multiattack",
-        "text": "Makes two Rend attacks."
+        "text": "Makes three Rend attacks."
        },
        {
         "name": "Rend",
-        "hit": 5,
-        "dmg": "2d6+3",
+        "hit": "3 + PB",
+        "dmg": "2d6+{STR}",
         "type": "Slashing",
         "range": "Reach 5 ft"
        },
        {
         "name": "Acid Spit",
-        "hit": 5,
-        "dmg": "5d6+3",
+        "hit": "3 + PB",
+        "dmg": "5d6+{STR}",
         "type": "Acid",
         "range": "Range 60 ft"
+       },
+       {
+        "name": "Acid Breath (1/day, or Slow Breath)",
+        "text": "30 ft cone. DEX save DC {8 + PB + CON} (8 + proficiency bonus + CON mod). 10d6 acid damage."
+       },
+       {
+        "name": "Slow Breath (1/day, or Acid Breath)",
+        "text": "30 ft cone. DEX save DC {8 + PB + CON}. Targets that fail have their Speed halved and can take an action or a bonus action on their turns, not both. Lasts 1 minute or until the target succeeds on a save."
        }
       ],
       "notes": [
-       "Toki's dragonnel, kin to copper dragons. Your notes use him for overland travel, recon and roleplay, and keep him out of dragon fights.",
-       "DDB also holds an AC 17 and 110 HP customization on a creature that's no longer in your Extras. The sheet uses AC 13 and 65 HP from the current entry; tell me if the bigger numbers are the real ones."
-      ]
+       "Toki's dragonnel, kin to copper dragons. Your notes use him for overland travel, recon and roleplay, and keep him out of dragon fights."
+      ],
+      "acNote": "14 + proficiency bonus + 3 (barding)",
+      "hpNote": "150 + 10 x Toki's level"
      },
      {
       "id": "braegor",
@@ -2622,20 +2641,10 @@
       "notes": [
        "Your DDB names Find Steed \"Summon Braegor\" and notes plate barding (AC 18). The first cast each day is free (Faithful Steed).",
        "Spells Toki casts on himself also affect his steed (2024 Find Steed). If Braegor drops to 0 HP he vanishes and can be re-summoned."
+      ],
+      "ridingNotes": [
+       "Spells you cast on yourself also affect Braegor (Find Steed)."
       ]
-     }
-    ],
-    "companions": [
-     {
-      "name": "Alduin",
-      "kind": "Wasteland Dragonnel",
-      "ac": 13,
-      "hp": 65
-     },
-     {
-      "name": "Braegor",
-      "kind": "Pegasus (Find Steed), plate barding",
-      "ac": 18
      }
     ]
    }

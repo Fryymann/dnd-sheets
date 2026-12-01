@@ -65,8 +65,8 @@ test("every play step that resolved on the prototype still resolves (override ke
   const steps = json("tests/fixtures/toki/plays.json").plays.flatMap((p) => p.steps.map((s) => s.k)).filter((k) => !/^(uni|sep):/.test(k));
   const broken = steps.filter((k) => protoKeys.has(k) && !keys.has(k));
   assert.deepEqual([...new Set(broken)], []);
-  // Already missing on the prototype (removed from DDB, per the Toki handoff): still missing, not invented.
-  assert.deepEqual([...new Set(steps.filter((k) => !protoKeys.has(k)))].sort(), ["act:inspired-strike", "act:war-caster-opportunity-spell"]);
+  // Toki's plays no longer carry the two steps that were missing on the prototype (Inspired Strike, War Caster).
+  assert.deepEqual([...new Set(steps.filter((k) => !protoKeys.has(k)))].sort(), []);
 });
 
 test("attacks come through with their prototype fields; legacy spells are flagged", () => {

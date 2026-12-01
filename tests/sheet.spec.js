@@ -1,10 +1,10 @@
 // Loads built sheets with the Notion connector mocked from tests/fixtures/<slug>/. Nothing here touches Notion.
 import { test, expect } from "@playwright/test";
-import { json, openLive } from "./helpers.js";
+import { json, openLive, lastSavedState } from "./helpers.js";
 import { validate } from "../src/schema/validate.mjs";
 
 // Steps already missing on the prototype sheets (removed from DDB, per the Toki handoff).
-const KNOWN_MISSING = { toki: ["act:inspired-strike", "act:war-caster-opportunity-spell"], bob: [] };
+const KNOWN_MISSING = { toki: [], bob: [] };
 
 // Effects a play relies on but doesn't turn on itself (Thunder Leap assumes Jump is already on).
 function assumedEffects(sd, play) {
@@ -72,4 +72,32 @@ test("a legacy (2014) entry shows a 2014 chip in the list", async ({ page }) => 
   e.legacy = true;
   await open(page, "toki", { sheetData: sd });
   await expect(page.locator(".capwrap, #capwrap").locator(".chip.legacy").first()).toBeVisible();
+});
+
+test("toki: a Max HP bonus raises max and current HP, caps healing, and a long rest clears it", async ({ page }) => {
+  const errors = await openLive(page, "toki");
+  const max = json("tests/fixtures/toki/sheet-data.json").hp.max;
+  const cur = json("tests/fixtures/toki/state.json").hp;
+  await page.locator("#hpAmt").fill("40");
+  await page.locator('[data-act="maxhp"]').click();
+  await expect(page.locator(".hpline .max")).toHaveText("/ " + (max + 40));
+  await expect(page.locator(".hpline .cur")).toHaveText(String(cur + 40));
+  let st = await lastSavedState(page, "toki");
+  expect(st.hpBonus).toBe(40);
+  expect(st.hp).toBe(cur + 40);
+  await page.locator("#hpAmt").fill("500");
+  await page.locator('[data-act="heal"]').click();
+  await expect(page.locator(".hpline .cur")).toHaveText(String(max + 40));
+  await page.locator("#hpAmt").fill("0"); // 0 ends the bonus; current HP can't stay above the real max
+  await page.locator('[data-act="maxhp"]').click();
+  await expect(page.locator(".hpline .max")).toHaveText("/ " + max);
+  await expect(page.locator(".hpline .cur")).toHaveText(String(max));
+  await page.locator("#hpAmt").fill("40");
+  await page.locator('[data-act="maxhp"]').click();
+  await page.locator("#btnLong").click();
+  await page.locator('[data-act="finish-long"]').click();
+  await expect(page.locator(".hpline .max")).toHaveText("/ " + max);
+  st = await lastSavedState(page, "toki");
+  expect(st.hpBonus).toBe(0);
+  expect(errors).toEqual([]);
 });

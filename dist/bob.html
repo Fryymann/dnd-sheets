@@ -216,6 +216,10 @@ table.grid td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align
 .xsec>.lbl{color:var(--accent);margin-bottom:4px;display:block}
 .xact{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
 .xact:first-of-type{border-top:0}
+.mntbar{border-left-width:4px}
+.mntbar .mname{text-transform:none;letter-spacing:0;font-size:15px}
+.mntbar .mstats{font-variant-numeric:tabular-nums}
+.mnotes{flex-basis:100%;margin:2px 0 0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:2px}
 .xnotes{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:grid;gap:3px}
 .xdown{opacity:.6}
 @media (max-width:560px){.xabil{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -557,11 +561,16 @@ function ctxOf(m){
     get state(){ return S.modules[m.id]; },
     changed: () => changed(), persist: () => persist(), render: () => render(),
     esc: (x) => esc(x), sgn: (n) => sgn(n), slug: (x) => slug(x), resBy: (id) => resBy(id), rulesHTML: (k) => rulesHTML(k),
-    rollD20: (...a) => rollD20(...a), rollDamage: (...a) => rollDamage(...a), ABIL,
+    rollD20: (...a) => rollD20(...a), rollDamage: (...a) => rollDamage(...a), saveBonus: (a) => saveBonus(a), ABIL,
   });
 }
 const modSlot = (name) => MODS.map(m => m[name] ? m[name](ctxOf(m)) || "" : "").join("");
 const modInitiative = () => { for (const m of MODS){ const r = m.initiative && m.initiative(ctxOf(m)); if (r) return r; } return null; };
+// A module can replace the Speed the sheet shows and plans with (a mount's): speed(ctx) -> {walk, fly, note} or null.
+const curSpeed = () => { if (S) for (const m of MODS){ const r = m.speed && m.speed(ctxOf(m)); if (r) return {walk: r.walk, fly: r.fly || 0, note: r.note || ""}; } return {walk: B.speed.walk, fly: 0, note: ""}; };
+const moveBase = (sp) => Math.max(sp.walk, sp.fly);
+// plan(steps, ctx, {before}) -> {speed, warns}: a module's say on one round of the Turn plan (steps not yet done).
+const modPlan = (steps, before) => { const out = {speed: null, warns: []}; MODS.forEach(m => { const r = m.plan && m.plan(steps, ctxOf(m), {before}); if (!r) return; if (r.speed != null) out.speed = r.speed; out.warns.push(...(r.warns || [])); }); return out; };
 const CACHE_KEY = CONFIG.slug + "-sheet-cache-v1";
 const ABIL = ["STR","DEX","CON","INT","WIS","CHA"];
 const ABIL_NAME = {STR:"Strength",DEX:"Dexterity",CON:"Constitution",INT:"Intelligence",WIS:"Wisdom",CHA:"Charisma"};
@@ -661,12 +670,14 @@ function renderTray(){
 }
 
 /* ---------- Notion I/O ---------- */
+const maxHP = () => B.hp.max + (S ? S.hpBonus || 0 : 0); // a temporary Max HP increase (a spell, say) rides on top of the compiled max
 const hdPools = () => B.hp.dice || [{die: B.hp.hitDie, n: B.hp.hitDice}];
 function normalizeState(st){
   st = st || {};
-  const n = {schema: "sheet-state/1", hp: B.hp.max, temp: 0, hdUsed: {}, slotsUsed: [], used: {}, deathSaves: {s:0,f:0}, inspiration: false, concentration: "", conditions: []};
+  const n = {schema: "sheet-state/1", hp: B.hp.max, temp: 0, hpBonus: 0, hdUsed: {}, slotsUsed: [], used: {}, deathSaves: {s:0,f:0}, inspiration: false, concentration: "", conditions: []};
   Object.assign(n, st);
   n.schema = "sheet-state/1";
+  n.hpBonus = Math.max(0, Math.floor(Number(st.hpBonus)) || 0);
   n.slotsUsed = B.spellcasting.slots.map((_, i) => Math.max(0, Math.min((st.slotsUsed||[])[i] || 0, B.spellcasting.slots[i])));
   const pk = B.spellcasting.pact;
   if (pk) n.pactUsed = Math.max(0, Math.min(Math.floor(+st.pactUsed || 0), pk.count)); else delete n.pactUsed;
@@ -871,7 +882,7 @@ function rulesHTML(k){
 const FIRST = () => (B && B.identity.name.split(/\s+/)[0]) || "you";
 const nameBtn = (k, name) => '<button class="rtoggle" data-act="rules" data-k="' + esc(k) + '" aria-expanded="' + !!openK[k] + '">' + esc(name) + '<span class="chev" aria-hidden="true">' + (openK[k] ? "▾" : "▸") + '</span></button>';
 const UNIVERSAL = [
-  {k:"uni:move", name:"Move", time:"Movement", intent:["Move"], ftInput:true, descFn:() => "Move up to your Speed (" + B.speed.walk + " ft). You can split it around other things you do." + (B.moveNote ? " " + B.moveNote : "")},
+  {k:"uni:move", name:"Move", time:"Movement", intent:["Move"], ftInput:true, descFn:() => "Move up to your Speed (" + moveBase(curSpeed()) + " ft). You can split it around other things you do." + (B.moveNote ? " " + B.moveNote : "")},
   {k:"uni:dash", name:"Dash", time:"Action", intent:["Move"], dash:true, desc:"Gain extra movement equal to your Speed for this turn."},
   {k:"uni:disengage", name:"Disengage", time:"Action", intent:["Move","Protect"], desc:"Your movement doesn't provoke Opportunity Attacks for the rest of the turn."},
   {k:"uni:dodge", name:"Dodge", time:"Action", intent:["Protect"], desc:"Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you make DEX saves with Advantage. Lost if you're Incapacitated or your Speed is 0."},
@@ -890,7 +901,7 @@ const TIME_LABEL = {"Attack":"Attack","Action":"Action","Bonus Action":"Bonus","
 const TIME_CLS = {"Attack":"t-act","Action":"t-act","Bonus Action":"t-bon","Reaction":"t-rea","Rider":"t-rid","Movement":"t-mov","Free":"t-pas","Passive":"t-pas","Other":"t-pas"};
 const INCAP = ["Incapacitated","Paralyzed","Petrified","Stunned","Unconscious"];
 let P = null, playsErr = null, playsBusy = false;
-let idx = {}, idxList = [], idxFor = null;
+let idx = {}, idxList = [], idxFor = null, idxSpeed = null;
 let capT = "all", capI = "all", capReady = false, capQ = "", capOpen = {};
 let openPlay = null, confirmDel = null, saveForm = null;
 
@@ -920,9 +931,10 @@ function buildIndex(){
     desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", s.note].filter(Boolean).join(" · ")}));
   (B.features || []).filter(f => f.passive).forEach(f => list.push({k:f.key || "feat:"+slug(f.name), legacy:!!f.legacy, name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
   UNIVERSAL.forEach(u => list.push(Object.assign({src:"Basic action"}, u, {desc: u.descFn ? u.descFn() : u.desc})));
+  MODS.forEach(m => (m.steps ? m.steps(ctxOf(m)) : []).forEach(u => list.push(Object.assign({src: m.id}, u))));
   idx = {}; list.forEach(e => { idx[e.k] = e; });
   idxList = list.filter(e => !e.unprepared).sort((a, b) => (TIME_ORDER.indexOf(a.time) - TIME_ORDER.indexOf(b.time)) || a.name.localeCompare(b.name));
-  idxFor = B;
+  idxFor = B; idxSpeed = moveBase(curSpeed());
 }
 const isFree = (st, e) => !!(e.free && st.lvl === "free");
 const freeLeft = (e) => { const r = e.free && resBy(e.free); return r ? r.max - (S.used[r.id] || 0) : 0; };
@@ -979,7 +991,9 @@ function analyzePlan(){
   const warns = [], need = {}, slotNeed = {}, concs = [], effOn = Object.assign({}, S.effects), effWarned = {};
   segs.forEach((seg, si) => {
     const tag = segs.length > 1 ? "Round " + (si + 1) + ": " : "";
-    let moveUsed = 0, moveCap = B.speed.walk, moveAny = false, actions = [], extraActs = 0, attacks = 0, bonus = [], reacts = [], slotSpells = [], once = {}, adv = false, avg = 0, mx = 0, anyAtk = false;
+    const mp = modPlan(seg.steps.filter(x => !x.done), segs.slice(0, si).flatMap(g => g.steps.filter(x => !x.done))), base = mp.speed != null ? mp.speed : B.speed.walk;
+    mp.warns.forEach(w => warns.push(tag + w));
+    let moveUsed = 0, moveCap = base, moveAny = false, actions = [], extraActs = 0, attacks = 0, bonus = [], reacts = [], slotSpells = [], once = {}, adv = false, avg = 0, mx = 0, anyAtk = false;
     seg.views = seg.steps.map(st => {
       const e = idx[st.k], v = {st, e};
       if (!e){ warns.push(tag + "\"" + st.k + "\" isn't in " + FIRST() + "'s build any more. Remove it or fix the name."); return v; }
@@ -987,7 +1001,7 @@ function analyzePlan(){
       if (e.effect) effOn[e.effect] = true;
       if (e.requires && !effOn[e.requires] && !effWarned[e.requires]){ effWarned[e.requires] = 1; const x = effBy(e.requires); warns.push(tag + e.name + " needs " + (x ? x.name : e.requires) + " to be on. " + (x && x.castHint ? x.castHint : "Turn it on first.")); }
       if (e.grantsAction) extraActs++;
-      if (e.dash) moveCap += B.speed.walk;
+      if (e.dash) moveCap += base;
       if (e.ftInput){ moveAny = true; moveUsed += parseInt(st.amt, 10) || 0; }
       if (e.moveFt){ moveAny = true; v.ft = e.moveFt === "half" ? Math.floor(B.speed.walk / 2) : +e.moveFt; moveUsed += v.ft; }
       if (e.time === "Attack") attacks++;
@@ -1030,7 +1044,7 @@ function analyzePlan(){
     if (bonus.length > 1) warns.push(tag + "Two Bonus Actions planned: " + bonus.join(" and ") + ". You get one.");
     if (reacts.length > 1) warns.push(tag + "Two Reactions planned: " + reacts.join(" and ") + ". You get one per round.");
     if (slotSpells.length > 1) warns.push(tag + "Two spells use slots: " + slotSpells.join(" and ") + ". 2024 rules allow one slot spell per turn.");
-    if (moveUsed > moveCap) warns.push(tag + moveUsed + " ft of movement planned and you have " + moveCap + " ft." + (moveCap === B.speed.walk ? " Dash would double it." : ""));
+    if (moveUsed > moveCap) warns.push(tag + moveUsed + " ft of movement planned and you have " + moveCap + " ft." + (moveCap === base ? " Dash would double it." : ""));
     seg.econ = {moveUsed, moveCap, moveAny, action: actUse, actCap, attacks, atkCap: per * Math.max(1, actCap - actions.length), bonus: bonus.length, react: reacts.length};
     seg.avg = avg; seg.max = mx;
   });
@@ -1055,6 +1069,7 @@ function applyStep(st, on){
     else if (e && e.lvl > 0){ const L = stepLvl(st, e); if (slotsLeft(L) > 0){ S.slotsUsed[L-1] += 1; st.spent.slot = L; } }
     if (e && e.conc) S.concentration = e.name + (e.lvl > 0 && castLvl(st, e) > e.lvl ? " (" + ORD[castLvl(st, e)] + ")" : "");
     if (e && e.effect && !S.effects[e.effect]){ S.effects[e.effect] = true; st.spent.effect = e.effect; }
+    MODS.forEach(m => m.stepDone && m.stepDone(st, e, true, ctxOf(m)));
   } else {
     const sp = st.spent || {};
     if (e && e.res && sp.res){ S.used[e.res] = Math.max(0, (S.used[e.res] || 0) - sp.res); }
@@ -1063,6 +1078,7 @@ function applyStep(st, on){
     if (sp.free){ S.used[sp.free] = Math.max(0, (S.used[sp.free] || 0) - 1); }
     if (sp.effect){ delete S.effects[sp.effect]; }
     if (e && e.conc && S.concentration.indexOf(e.name) === 0) S.concentration = "";
+    MODS.forEach(m => m.stepDone && m.stepDone(st, e, false, ctxOf(m)));
     st.spent = null;
   }
   st.done = on;
@@ -1086,7 +1102,7 @@ function stepHTML(v, n){
   const cost = costBits(e).filter(x => x !== "Always on");
   let ctl = "";
   if (e.lvl > 0){ const L = stepLvl(st, e); ctl += '<label class="lvlpick"><span class="lbl">Slot</span><select id="lvl-' + st.id + '" data-step="' + st.id + '"' + (st.done ? " disabled" : "") + '>' + (e.free ? '<option value="free"' + (isFree(st, e) ? " selected" : "") + '>Free cast (' + freeLeft(e) + ' left)</option>' : "") + B.spellcasting.slots.map((_, i) => i + 1).filter(l => l >= e.lvl).map(l => '<option value="' + l + '"' + (l === L && !isFree(st, e) && !isPact(st, e) ? " selected" : "") + '>' + ORD[l] + ' (' + slotsLeft(l) + ' left)</option>').join("") + (pactFits(e) ? '<option value="pact"' + (isPact(st, e) ? " selected" : "") + '>Pact (' + ORD[pactOf().level] + ') · ' + pactLeft() + ' left</option>' : "") + '</select></label>'; }
-  if (e.ftInput) ctl += '<label class="lvlpick"><span class="lbl">Ft</span><input type="number" inputmode="numeric" min="0" step="5" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '" placeholder="' + B.speed.walk + '"' + (st.done ? " disabled" : "") + '></label>';
+  if (e.ftInput) ctl += '<label class="lvlpick"><span class="lbl">Ft</span><input type="number" inputmode="numeric" min="0" step="5" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '" placeholder="' + moveBase(curSpeed()) + '"' + (st.done ? " disabled" : "") + '></label>';
   if (e.res && resBy(e.res) && resBy(e.res).type === "pool") ctl += '<label class="lvlpick"><span class="lbl">Pts</span><input type="number" inputmode="numeric" min="1" id="amt-' + st.id + '" data-amt="' + st.id + '" value="' + esc(st.amt || "") + '"' + (st.done ? " disabled" : "") + '></label>';
   if (v.hit != null) ctl += '<button class="rb" data-act="st-hit" data-id="' + st.id + '">Hit ' + sgn(v.hit) + (v.adv ? " adv" : "") + '</button>';
   if (v.dmg) ctl += '<button class="rb" data-act="st-dmg" data-id="' + st.id + '">' + (v.heal ? "Heal " : "") + esc(v.dmg) + '</button>';
@@ -1094,10 +1110,10 @@ function stepHTML(v, n){
   ctl += '<span class="stepbtns"><button class="chk" data-act="st-done" data-id="' + st.id + '" aria-pressed="' + !!st.done + '">' + (st.done ? "✓ Done" : "Done") + '</button>' +
     '<button class="ib" data-act="st-up" data-id="' + st.id + '" aria-label="Move up">↑</button><button class="ib" data-act="st-down" data-id="' + st.id + '" aria-label="Move down">↓</button><button class="ib" data-act="st-del" data-id="' + st.id + '" aria-label="Remove">✕</button></span>';
   return '<div class="step ' + TIME_CLS[e.time] + (st.done ? " done" : "") + '"><span class="ord">' + n + '</span><div class="sbody"><div class="srow">' + nameBtn(e.k, e.name) + timBadge(e.time) + (e.unprepared ? '<span class="cost out">Not prepared</span>' : "") + cost.map(c => '<span class="cost">' + esc(c) + '</span>').join("") + '</div>' +
-    (math.length ? '<div class="math">' + esc(math.join(" · ")) + '</div>' : "") + (openK[e.k] ? (e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (e.k.indexOf("uni:") !== 0 ? rulesHTML(e.k) : "") : "") + '<div class="ctl">' + ctl + '</div></div></div>';
+    (math.length ? '<div class="math">' + esc(math.join(" · ")) + '</div>' : "") + (openK[e.k] ? (e.desc ? '<p class="capdesc">' + esc(e.desc) + '</p>' : "") + (/^(uni|mnt):/.test(e.k) ? "" : rulesHTML(e.k)) : "") + '<div class="ctl">' + ctl + '</div></div></div>';
 }
 function turnPanel(){
-  if (idxFor !== B) buildIndex();
+  if (idxFor !== B || idxSpeed !== moveBase(curSpeed())) buildIndex();
   const A = analyzePlan(), steps = S.plan.steps;
   let n = 0;
   let h = '<div class="turn"><section class="plan" id="plan" aria-label="Turn plan"><div class="planhead"><h3>Turn plan</h3><div class="planbtns">' +
@@ -1154,7 +1170,7 @@ function playsHTML(){
   return h + '</section>';
 }
 function capsHTML(){
-  if (idxFor !== B) buildIndex();
+  if (idxFor !== B || idxSpeed !== moveBase(curSpeed())) buildIndex();
   const times = TIME_ORDER.filter(t => idxList.some(e => e.time === t));
   const intents = uniq([].concat.apply([], idxList.map(e => e.intent || []))).sort();
   const q = capQ.trim().toLowerCase();
@@ -1264,7 +1280,7 @@ function render(){
   $("#btnShort").disabled = false; $("#btnLong").disabled = false;
   renderRest();
 
-  const hpPct = Math.max(0, Math.min(100, S.hp / B.hp.max * 100));
+  const hpPct = Math.max(0, Math.min(100, S.hp / maxHP() * 100));
   const strip = '<section class="strip" aria-label="Abilities and vitals">' +
     ABIL.map(a => '<div class="box ab"><span class="lbl">' + ABIL_NAME[a] + '</span><button class="modbtn" data-act="d20" data-label="' + ABIL_NAME[a] + ' check" data-b="' + M(a) + '">' + sgn(M(a)) + '</button><span class="score num">' + B.abilities[a] + '</span></div>').join("") +
     '</section>';
@@ -1274,17 +1290,18 @@ function render(){
   $("#vitals").innerHTML =
     '<div class="vt">' + lb("Initiative", "Init") + rollBtn("Initiative", initBonus(), ini ? ini.dice : null) + '<span class="sub">' + esc(ini ? ini.note : (B.initiativeNote || "Roll")) + '</span></div>' +
     '<div class="vt" title="' + esc(acNote) + '">' + lb("Armor Class", "AC") + '<div class="acshape num">' + acTotal() + '</div>' + (armorOn() ? "" : '<span class="sub">No armor</span>') + '</div>' +
-    '<div class="vt">' + lb("Speed", "Speed") + '<span class="val">' + B.speed.walk + '<small> ft</small></span><span class="sub">' + (B.speed.climb ? "Climb " + B.speed.climb + " ft" : "Walking") + '</span></div>' +
+    '<div class="vt">' + lb("Speed", "Speed") + '<span class="val">' + curSpeed().walk + '<small> ft</small></span><span class="sub">' + esc(curSpeed().note || (B.speed.climb ? "Climb " + B.speed.climb + " ft" : "Walking")) + '</span></div>' +
     '<div class="vt">' + lb("Proficiency", "Prof") + '<span class="val">' + sgn(B.prof) + '</span><span class="sub">Bonus</span></div>' +
     '<div class="vt">' + lb("Inspiration", "Insp") + '<button class="insp" data-act="insp" aria-pressed="' + !!S.inspiration + '" aria-label="Heroic Inspiration">' + (S.inspiration ? "★" : "☆") + '</button><span class="sub">Heroic</span></div>' +
-    '<div class="vt hp"><div class="hpread"><span class="lbl">Hit Points</span><div class="hpline"><span class="cur">' + S.hp + '</span><span class="max">/ ' + B.hp.max + '</span>' +
-      '<button class="tempchip" data-act="temp" title="Set temp HP from the amount box">Temp<b>' + (S.temp || "–") + '</b></button></div><div class="hpbar' + (hpPct <= 25 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></div></div>' +
+    '<div class="vt hp"><div class="hpread"><span class="lbl">Hit Points</span><div class="hpline"><span class="cur">' + S.hp + '</span><span class="max">/ ' + maxHP() + '</span>' +
+      '<button class="tempchip" data-act="temp" title="Set temp HP from the amount box">Temp<b>' + (S.temp || "–") + '</b></button>' +
+      '<button class="tempchip" data-act="maxhp" title="Set a temporary Max HP bonus from the amount box (0 clears it)">Max HP<b>' + (S.hpBonus ? "+" + S.hpBonus : "–") + '</b></button></div><div class="hpbar' + (hpPct <= 25 ? " low" : "") + '"><i style="width:' + hpPct + '%"></i></div></div>' +
       '<div class="hpctl"><input id="hpAmt" type="number" inputmode="numeric" min="0" value="' + esc(hpAmt) + '" aria-label="HP amount" placeholder="0"><button class="btn good" data-act="heal">Heal</button><button class="btn bad" data-act="damage">Damage</button></div>' +
       (S.hp <= 0 ? '<div class="death"><span class="lbl">Death saves</span><span><span class="lbl">Successes</span> ' + pips("ds", "s", 3, S.deathSaves.s) + '</span><span><span class="lbl">Failures</span> ' + pips("ds", "f", 3, S.deathSaves.f) + '</span><button class="btn" data-act="deathroll">Roll save</button></div>' : "") + '</div>';
   const colA = '<div class="col colA">' + savesBox() + modSlot("sideBox") + sensesBox() + trainingBox() + '</div>';
   const skills = skillRowBox();
   const colC = '<div class="col colC">' + combatRow() + concBar() + effBar() + tabsBox() + '</div>';
-  $("#app").innerHTML = '<div class="wrap">' + strip + skills + '<section class="main">' + colA + colC + '</section></div>';
+  $("#app").innerHTML = '<div class="wrap">' + modSlot("bar") + strip + skills + '<section class="main">' + colA + colC + '</section></div>';
 }
 function savesBox(){
   const note = (B.saveBonuses || []).map(p => sgn(p.v) + " " + p.src + (p.note ? " (" + p.note + ")" : "")).join(" · ");
@@ -1499,7 +1516,7 @@ function renderRest(){
     el.innerHTML = '<div class="restpanel" role="region" aria-label="Short rest"><p><b>Short Rest.</b> Spend Hit Dice to heal (each die ' + sgn(M("CON")) + '). ' + pools.map(d => (d.n - (S.hdUsed[d.die] || 0)) + ' of ' + d.n + ' d' + d.die).join(", ") + ' left.' + (srNames.length ? ' Finishing restores ' + esc(srNames.join(" and ")) + '.' : "") + '</p>' +
       pools.map(d => '<button class="btn good" data-act="spend-hd" data-die="' + d.die + '"' + ((S.hdUsed[d.die] || 0) < d.n ? "" : " disabled") + '>Spend a d' + d.die + '</button>').join("") + '<button class="btn primary" data-act="finish-short">Finish Short Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
   } else {
-    el.innerHTML = '<div class="restpanel" role="region" aria-label="Long rest"><p><b>Long Rest?</b> Restores HP to ' + B.hp.max + ', all spell slots, Hit Dice and daily uses. Clears temp HP, death saves and concentration' + '.' + (B.inspirationOnLR ? ' You gain Heroic Inspiration.' : '') + MODS.map(m => m.restNote ? m.restNote("long", ctxOf(m)) || "" : "").join("") + (B.longRestNote ? ' ' + esc(B.longRestNote) : '') + '</p><button class="btn primary" data-act="finish-long">Take Long Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
+    el.innerHTML = '<div class="restpanel" role="region" aria-label="Long rest"><p><b>Long Rest?</b> Restores HP to ' + B.hp.max + ', all spell slots, Hit Dice and daily uses. Clears temp HP, any Max HP bonus, death saves and concentration' + '.' + (B.inspirationOnLR ? ' You gain Heroic Inspiration.' : '') + MODS.map(m => m.restNote ? m.restNote("long", ctxOf(m)) || "" : "").join("") + (B.longRestNote ? ' ' + esc(B.longRestNote) : '') + '</p><button class="btn primary" data-act="finish-long">Take Long Rest</button><button class="btn" data-act="cancel-rest">Cancel</button></div>';
   }
 }
 
@@ -1559,8 +1576,10 @@ document.addEventListener("click", (e) => {
     case "coin-gain": coinApply(1); break;
     case "coin-spend": coinApply(-1); break;
     case "equip": { const it = itemBy(b.dataset.name); if (it && it.canEq){ S.eq[it.name] = !isEq(it); changed(); } break; }
-    case "heal": { const n = parseInt(hpAmt, 10); if (n > 0){ S.hp = Math.min(B.hp.max, S.hp + n); if (S.hp > 0) S.deathSaves = {s:0,f:0}; hpAmt = ""; changed(); } break; }
+    case "heal": { const n = parseInt(hpAmt, 10); if (n > 0){ S.hp = Math.min(maxHP(), S.hp + n); if (S.hp > 0) S.deathSaves = {s:0,f:0}; hpAmt = ""; changed(); } break; }
     case "damage": { let n = parseInt(hpAmt, 10); if (n > 0){ const fromTemp = Math.min(S.temp || 0, n); S.temp = (S.temp||0) - fromTemp; n -= fromTemp; S.hp = Math.max(0, S.hp - n); hpAmt = ""; changed(); } break; }
+    // Raising Max HP raises current HP by the same amount; lowering or ending it can't leave current HP above the new max.
+    case "maxhp": { const n = Math.max(0, parseInt(hpAmt, 10) || 0), was = S.hpBonus || 0; S.hpBonus = n; S.hp = n > was ? S.hp + (n - was) : Math.min(S.hp, maxHP()); hpAmt = ""; changed(); break; }
     case "temp": { const n = parseInt(hpAmt, 10); S.temp = n > 0 ? n : 0; hpAmt = ""; changed(); break; }
     case "res": { const id = b.dataset.id; const used = S.used[id] || 0; S.used[id] = i < used ? i : i + 1; changed(); break; }
     case "slot": { const k = parseInt(b.dataset.id, 10); const used = S.slotsUsed[k]; S.slotsUsed[k] = i < used ? i : i + 1; changed(); break; }
@@ -1592,9 +1611,9 @@ document.addEventListener("click", (e) => {
     case "short-rest": rest = rest === "short" ? null : "short"; renderRest(); break;
     case "long-rest": rest = rest === "long" ? null : "long"; renderRest(); break;
     case "cancel-rest": rest = null; renderRest(); break;
-    case "spend-hd": { const die = parseInt(b.dataset.die, 10), pool = hdPools().find(d => d.die === die); if (!pool || (S.hdUsed[die] || 0) >= pool.n) break; const r = rollExpr("1d" + die + sgn(M("CON"))); const heal = Math.max(1, r.total); S.hdUsed[die] = (S.hdUsed[die] || 0) + 1; S.hp = Math.min(B.hp.max, S.hp + heal); pushRoll({t: "Hit Die", total: heal, bd: r.bd, dmg: true}); changed(); break; }
+    case "spend-hd": { const die = parseInt(b.dataset.die, 10), pool = hdPools().find(d => d.die === die); if (!pool || (S.hdUsed[die] || 0) >= pool.n) break; const r = rollExpr("1d" + die + sgn(M("CON"))); const heal = Math.max(1, r.total); S.hdUsed[die] = (S.hdUsed[die] || 0) + 1; S.hp = Math.min(maxHP(), S.hp + heal); pushRoll({t: "Hit Die", total: heal, bd: r.bd, dmg: true}); changed(); break; }
     case "finish-short": B.resources.forEach(r => { if (r.reset === "SR") S.used[r.id] = 0; if (r.srRegain) S.used[r.id] = Math.max(0, S.used[r.id] - r.srRegain); }); if (pactOf()) S.pactUsed = 0; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("short", ctxOf(m))); rest = null; changed(); break;
-    case "finish-long": S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); if (pactOf()) S.pactUsed = 0; B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
+    case "finish-long": S.hpBonus = 0; S.hp = B.hp.max; S.temp = 0; S.hdUsed = {}; if (B.inspirationOnLR) S.inspiration = true; S.slotsUsed = S.slotsUsed.map(() => 0); if (pactOf()) S.pactUsed = 0; B.resources.forEach(r => { if (r.reset === "LR" || r.reset === "SR") S.used[r.id] = 0; }); S.deathSaves = {s:0,f:0}; S.concentration = ""; S.effects = {}; MODS.forEach(m => m.onRest && m.onRest("long", ctxOf(m))); rest = null; changed(); break;
   }
 });
 
