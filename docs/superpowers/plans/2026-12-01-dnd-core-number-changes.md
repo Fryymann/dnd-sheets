@@ -67,5 +67,4 @@ no stale-fix warning.
 - **Nothing is committed, published or recompiled in Notion** on the dnd-sheets side. `dist/*.html` in the working tree is
   rebuilt with the new math; `git checkout dist` puts it back. The dependency is `file:../dnd-core` until the dnd-core
   repo is public and tagged.
-- **`npm test` fails on this machine** because the folder name `d&d` breaks Windows' command shell. Run
-  `node scripts/build.mjs` then `node node_modules/@playwright/test/cli.js test`, or rename the folder.
+- **`npm test` now works.** The `d&d` folder name broke it on Windows; the folder is renamed to `dnd`.
