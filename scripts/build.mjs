@@ -13,6 +13,23 @@ const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<":
 const BS = String.fromCharCode(92), LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);
 const scriptJson = (v) => JSON.stringify(v).split("<").join(BS + "u003c").split(LS).join(BS + "u2028").split(PS).join(BS + "u2029");
 
+// dnd-core's math module (no imports), wrapped so only DndMath enters the page: the engine is a classic script and its
+// own names (acTotal, spellDC...) must not collide with the module's.
+export function inlineMath() {
+  const src = readFileSync(join(root, "node_modules/dnd-core/src/math.mjs"), "utf8");
+  const names = [...src.matchAll(/^export (?:function|const) ([A-Za-z0-9_]+)/gm)].map((m) => m[1]);
+  if (!names.length) throw new Error("dnd-core math module exports nothing");
+  const exported = (src.match(/^export /gm) || []).length;
+  if (exported !== names.length) throw new Error("dnd-core math module has an export form the inliner does not read (only `export function` and `export const`)");
+  const body = src.replace(/^export /gm, "");
+  return `<script>
+const DndMath = (() => {
+${body}
+return { ${names.join(", ")} };
+})();
+</script>`;
+}
+
 export function buildPage(character, { mode = character.mode || "live", sheetData = null, plays = null } = {}) {
   const n = character.notion || {};
   if (mode === "live") for (const k of ["character", "state", "plays"]) if (!n[k]) throw new Error(`${character.slug}: notion.${k} is required for a live sheet`);
@@ -30,8 +47,9 @@ export function buildPage(character, { mode = character.mode || "live", sheetDat
     .replace("{{TITLE}}", escHtml(character.title || character.name + " Sheet"))
     .replace("{{NAME}}", escHtml(character.name))
     .replace("<!--@STORE-->", () => head)
+    .replace("<!--@MATH-->", () => inlineMath())
     .replace("/*@CONFIG*/{}/*CONFIG@*/", () => "/*@CONFIG*/" + scriptJson(config) + "/*CONFIG@*/");
-  if (/\{\{[A-Z]+\}\}|<!--@STORE-->/.test(out)) throw new Error(`${character.slug}: unreplaced placeholder`);
+  if (/\{\{[A-Z]+\}\}|<!--@STORE-->|<!--@MATH-->/.test(out)) throw new Error(`${character.slug}: unreplaced placeholder`);
   return out;
 }
 

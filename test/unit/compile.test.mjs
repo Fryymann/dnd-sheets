@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compile } from "../../src/compile/compile.mjs";
 import { entryKey } from "../../src/compile/keys.mjs";
-import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { planMigration, buildIndex } from "../../src/import/migrate.mjs";
 import { validate } from "../../src/schema/validate.mjs";
 import { rowsFrom } from "./rows-fixture.mjs";
@@ -196,12 +196,23 @@ test("a free-cast spell gets a resource and spell.free; an override's own free i
 test("a saving-throws bonus becomes a saveBonuses entry named by its item; a fix still wins", () => {
   const t = parseExport(json("tests/fixtures/ddb/toki-2026-11-08.json"));
   const cloak = t.ddb.bonuses.find((b) => b.subType === "saving-throws");
-  const ddb = { ...parsed.ddb, bonuses: [...parsed.ddb.bonuses.filter((b) => b.subType !== "saving-throws"), cloak], items: t.ddb.items };
+  const ddb = { ...parsed.ddb, scaledBonuses: [], bonuses: [...parsed.ddb.bonuses.filter((b) => b.subType !== "saving-throws"), cloak], items: t.ddb.items };
   const tRows = { ...rows, ...rowsFrom(t.definitions, {}) };
   const c = { ...custom(), fixes: [] };
   const sd = compile({ build: { schema: "character-build/1", ddb, custom: c }, rows: tRows, character, now });
   assert.deepEqual(sd.saveBonuses, [{ src: "Cloak of Protection", v: 1 }]);
   assert.deepEqual(validate("sheet-data/1", sd), { ok: true });
+});
+
+test("numberless bonuses (Aura of Protection, Alert) are NOT added to a sheet's saves and initiative until Ian approves it", () => {
+  const t = parseExport(json("tests/fixtures/ddb/toki-2026-11-08.json"));
+  const sd = compile({ build: { schema: "character-build/1", ddb: t.ddb, custom: { ...custom(), fixes: [] } }, rows: rowsFrom(t.definitions, {}), character, now });
+  assert.ok(t.ddb.scaledBonuses.some((b) => b.subType === "saving-throws"), "the export has the Aura");
+  assert.ok(!sd.saveBonuses.some((b) => b.src === "Aura of Protection"));
+  const b = parseExport(json("tests/fixtures/ddb/bob-2026-11-08.json"));
+  const bd = compile({ build: { schema: "character-build/1", ddb: b.ddb, custom: { ...custom(), fixes: [] } }, rows: rowsFrom(b.definitions, {}), character, now });
+  assert.deepEqual(bd.initiative, []);
+  assert.deepEqual(validate("sheet-data/1", bd), { ok: true });
 });
 
 test("senses compile to the sheet's {name, ft} shape", () => {
@@ -238,7 +249,7 @@ test("Bjorn's spells carry DDB's attack, save and dice; prepared follows DDB's f
   assert.equal(entryByName(sd, "Web").spell.prepared, false);
   assert.equal(entryByName(sd, "Prestidigitation").spell.prepared, true); // cantrip
   assert.equal(entryByName(sd, "Silvery Barbs").spell.prepared, true);    // always prepared
-  assert.deepEqual(sd.spellcasting.casters, [{ class: "Wizard", kind: "spellbook", preparedMax: 17 }]);
+  assert.deepEqual(sd.spellcasting.casters, [{ class: "Wizard", kind: "spellbook", preparedMax: 17, ability: "INT", dcBonus: 1, attackBonus: 2 }]);
   assert.equal(sd.concAdvantage, "War Caster");
 });
 test("a character with no prepared flags keeps every spell prepared (Toki)", () => {

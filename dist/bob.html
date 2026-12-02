@@ -545,6 +545,43 @@ window.SheetModules = { list: [], register(m){ this.list.push(m); } };
 })();
 </script>
 <script>
+const DndMath = (() => {
+// Character math: one place for each number's formula. Pure; no imports, so dnd-sheets can inline this file
+// into a built page. Inputs are plain numbers: scores, proficiency bonus, rank (0, 0.5, 1 or 2), bonus lists.
+const sum = (list) => (list || []).reduce((t, n) => t + (n || 0), 0);
+
+const abilityMod = (score) => Math.floor((score - 10) / 2);
+
+// Half proficiency rounds down (2024 Bard's Jack of All Trades, Remarkable Athlete).
+const halfProf = (prof) => Math.floor(prof / 2);
+
+const profPart = (prof, rank) => (rank === 0.5 ? halfProf(prof) : prof * (rank || 0));
+
+const saveTotal = ({ score, prof, proficient, bonuses }) => abilityMod(score) + (proficient ? prof : 0) + sum(bonuses);
+
+const skillTotal = ({ score, prof, rank, bonuses }) => abilityMod(score) + profPart(prof, rank) + sum(bonuses);
+
+const passiveScore = (input) => 10 + skillTotal(input);
+
+const initiativeTotal = ({ dexScore, bonuses }) => abilityMod(dexScore) + sum(bonuses);
+
+const spellSaveDC = ({ prof, score, bonus }) => 8 + prof + abilityMod(score) + (bonus || 0);
+
+const spellAttack = ({ prof, score, bonus }) => prof + abilityMod(score) + (bonus || 0);
+
+// armor: { base, dex: "full" | "max2" | "none" } or null for no armor (10 + DEX).
+const armorClass = ({ armor, dexScore, parts }) => {
+  const dex = abilityMod(dexScore);
+  const extra = sum(parts);
+  if (!armor) return 10 + dex + extra;
+  const applied = armor.dex === "none" ? 0 : armor.dex === "max2" ? Math.min(2, dex) : dex;
+  return armor.base + applied + extra;
+};
+
+return { abilityMod, halfProf, profPart, saveTotal, skillTotal, passiveScore, initiativeTotal, spellSaveDC, spellAttack, armorClass };
+})();
+</script>
+<script>
 (function(){
 /* Per-character config: injected by scripts/build.mjs from characters/<slug>.json. */
 const CONFIG = /*@CONFIG*/{"slug":"bob","name":"Bob Loblaw II","mode":"live","modules":["atlas","tinker"],"notion":{"character":"411fe8ecae8f8129b870e69b9ae5962e","sheetData":"412fe8ecae8f81ccb0e5f8a2316ca5e0","state":"411fe8ecae8f81d9bc82f52d489db246","plays":"411fe8ecae8f8103857bf11506d2f453"}}/*CONFIG@*/;
@@ -599,28 +636,30 @@ let saveTimer = null, saving = false, pendingSave = false;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sgn = (n) => (n >= 0 ? "+" : "−") + Math.abs(n);
-const mod = (sc) => Math.floor((sc - 10) / 2);
+const mod = (sc) => DndMath.abilityMod(sc);
 function load(k){ try { return localStorage.getItem("toki-" + k); } catch(e){ return null; } }
 function store(k,v){ try { localStorage.setItem("toki-" + k, v); } catch(e){} }
 
 /* ---------- derived numbers ---------- */
 const M = (a) => mod(B.abilities[a]);
-const sumParts = (arr) => (arr || []).reduce((t,p) => t + (p.v||0), 0);
-const saveBonus = (a) => M(a) + (B.saveProf.includes(a) ? B.prof : 0) + sumParts(B.saveBonuses);
+const parts = (arr) => (arr || []).map(p => p.v || 0);
+const saveBonus = (a) => DndMath.saveTotal({score: B.abilities[a], prof: B.prof, proficient: B.saveProf.includes(a), bonuses: parts(B.saveBonuses)});
 const skillLvl = (n) => (B.skills && B.skills[n]) || 0;
-const skillBonus = (n,a) => M(a) + B.prof * skillLvl(n);
-const initBonus = () => M("DEX") + sumParts(B.initiative);
+const skillBonus = (n,a) => DndMath.skillTotal({score: B.abilities[a], prof: B.prof, rank: skillLvl(n), bonuses: parts((B.skillBonuses || []).filter(p => p.skill === n))});
+const initBonus = () => DndMath.initiativeTotal({dexScore: B.abilities.DEX, bonuses: parts(B.initiative)});
 const itemBy = (n) => (B.inventory || []).find(x => x.name === n);
 const isEq = (x) => !!(x && (S && S.eq && x.name in S.eq ? S.eq[x.name] : x.eq));
 const armorOn = () => !B.ac.armorItem || isEq(itemBy(B.ac.armorItem));
 const stealthDis = () => !!B.stealthDisadvantage && armorOn();
 const stowed = (w) => { const it = itemBy(w.item || w.name); return !!(it && it.canEq && !isEq(it)); };
-const acDex = () => B.ac.dex === "none" || !B.ac.dex ? 0 : B.ac.dex === "max2" ? Math.min(2, M("DEX")) : M("DEX");
-const acTotal = () => armorOn() ? B.ac.base + sumParts(B.ac.parts) + acDex() : 10 + M("DEX") + sumParts(B.ac.parts);
+const acTotal = () => DndMath.armorClass({armor: armorOn() ? {base: B.ac.base, dex: B.ac.dex || "none"} : null, dexScore: B.abilities.DEX, parts: parts(B.ac.parts)});
 const acNoteTxt = () => (armorOn() ? B.ac.armor + " " + B.ac.base : "No armor: 10 + DEX") + " " + (B.ac.parts||[]).map(p => sgn(p.v) + " " + p.src).join(", ");
-const spellMod = () => M(B.spellcasting.ability);
-const spellDC = () => 8 + B.prof + spellMod() + (B.spellcasting.dcBonus || 0);
-const spellAtk = () => B.prof + spellMod() + (B.spellcasting.attackBonus || 0);
+// A multiclass caster's spell uses its own class's (its src) ability and bonuses. With one casting class, and for anything
+// that is not one spell, the sheet-wide ability and bonuses apply (so a fix on spellcasting.dcBonus or .ability still counts).
+const casterOf = (s) => { const cs = (B.spellcasting.casters || []).filter(c => c.ability); return s && cs.length > 1 ? cs.find(c => c.class === s.src) || null : null; };
+const spellMod = (s) => M(casterOf(s) ? casterOf(s).ability : B.spellcasting.ability);
+const spellDC = (s) => DndMath.spellSaveDC({prof: B.prof, score: B.abilities[casterOf(s) ? casterOf(s).ability : B.spellcasting.ability], bonus: casterOf(s) ? (casterOf(s).dcBonus || 0) : (B.spellcasting.dcBonus || 0)});
+const spellAtk = (s) => DndMath.spellAttack({prof: B.prof, score: B.abilities[casterOf(s) ? casterOf(s).ability : B.spellcasting.ability], bonus: casterOf(s) ? (casterOf(s).attackBonus || 0) : (B.spellcasting.attackBonus || 0)});
 const atkHit = (w) => M(w.ability) + B.prof + (w.magic||0);
 const atkDmgBonus = (w) => M(w.ability) + (w.magic||0) + (w.dmgBonus||0);
 function dmgFormula(w, dice){ const b = atkDmgBonus(w); const d = dice || w.dmg; return /d/.test(d) ? d + (b ? sgn(b) : "") : String(parseInt(d,10) + b); }
@@ -928,7 +967,7 @@ function buildIndex(){
     list.push({k:a.key || "act:"+slug(a.name), legacy:!!a.legacy, name:a.name, src:"Feature", time:normTime(a.time), intent:a.intent || [], res:a.res, once:!!a.once, grantsAdv:!!a.grantsAdv, advNote:a.advNote, conc:!!a.conc, grantsAction:!!a.grantsAction, moveFt:a.moveFt, requires:a.requires, rulesKey:a.rulesKey, hitSpell:!!a.spellAttack, rdice:a.dice ? {f:a.dice, type:a.diceType, noAvg:!!a.noAvg} : null, atk:a.attackAs ? B.attacks.find(w => w.name === a.attackAs) : null, desc:a.desc}); });
   // An unprepared spell stays in idx (a planned or saved step with it still works, and warns) but not in idxList.
   B.spells.forEach(s => s.turn !== false && castable(s) && list.push({k:s.key || "spell:"+slug(s.name), unprepared:!spellPrepared(s), legacy:!!s.legacy, name:s.name, src:(s.lvl ? ORD[s.lvl] + "-level spell" : "Cantrip") + " · " + s.src, time:normTime(s.time), intent:s.intent || [], lvl:s.lvl, conc:!!s.conc, free:s.free, spell:s, grantsAdv:!!s.grantsAdv, advNote:s.advNote, effect:s.effect,
-    desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", s.note].filter(Boolean).join(" · ")}));
+    desc:[s.time !== normTime(s.time) ? s.time : "", s.range, s.save ? s.save + " save DC " + spellDC(s) : "", s.attack ? "Spell attack " + sgn(spellAtk(s)) : "", s.note].filter(Boolean).join(" · ")}));
   (B.features || []).filter(f => f.passive).forEach(f => list.push({k:f.key || "feat:"+slug(f.name), legacy:!!f.legacy, name:f.name, src:f.src, time:"Passive", intent:f.intent || [], desc:f.desc, passive:true}));
   UNIVERSAL.forEach(u => list.push(Object.assign({src:"Basic action"}, u, {desc: u.descFn ? u.descFn() : u.desc})));
   MODS.forEach(m => (m.steps ? m.steps(ctxOf(m)) : []).forEach(u => list.push(Object.assign({src: m.id}, u))));
@@ -1033,7 +1072,7 @@ function analyzePlan(){
       if (e.spell && e.spell.dice){ const L = e.lvl > 0 ? castLvl(st, e) : 0; v.dmg = spellDice(e.spell, L); v.types = [e.spell.dice.kind === "heal" ? "healing" : (e.spell.dice.type || "")]; v.heal = e.spell.dice.kind === "heal"; if (e.spell.dice.onHit){ avg += avgOf(v.dmg); mx += maxOf(v.dmg); } }
       // Parts (Ice Storm's bludgeoning and cold) are shown and rolled one by one, never summed or averaged together.
       if (e.spell && e.spell.parts && e.spell.parts.length){ const L = e.lvl > 0 ? castLvl(st, e) : 0; v.parts = e.spell.parts.map(p => ({f: diceAt(p, e.spell, L), type: diceTypes(p)})); }
-      if (e.spell && e.spell.attack) v.hit = spellAtk();
+      if (e.spell && e.spell.attack) v.hit = spellAtk(e.spell);
       return v;
     });
     seg.views.forEach(v => { if (!v.e) return;
@@ -1098,7 +1137,7 @@ function stepHTML(v, n){
   (v.parts || []).forEach(p => math.push(p.f + (p.type ? " " + p.type : "")));
   if (e.grantsAdv) math.push(e.advNote || "Advantage on your next attack");
   if (v.ft) math.push("Costs " + v.ft + " ft of movement");
-  if (e.spell && e.spell.save) math.push(e.spell.save + " save DC " + spellDC());
+  if (e.spell && e.spell.save) math.push(e.spell.save + " save DC " + spellDC(e.spell));
   const cost = costBits(e).filter(x => x !== "Always on");
   let ctl = "";
   if (e.lvl > 0){ const L = stepLvl(st, e); ctl += '<label class="lvlpick"><span class="lbl">Slot</span><select id="lvl-' + st.id + '" data-step="' + st.id + '"' + (st.done ? " disabled" : "") + '>' + (e.free ? '<option value="free"' + (isFree(st, e) ? " selected" : "") + '>Free cast (' + freeLeft(e) + ' left)</option>' : "") + B.spellcasting.slots.map((_, i) => i + 1).filter(l => l >= e.lvl).map(l => '<option value="' + l + '"' + (l === L && !isFree(st, e) && !isPact(st, e) ? " selected" : "") + '>' + ORD[l] + ' (' + slotsLeft(l) + ' left)</option>').join("") + (pactFits(e) ? '<option value="pact"' + (isPact(st, e) ? " selected" : "") + '>Pact (' + ORD[pactOf().level] + ') · ' + pactLeft() + ' left</option>' : "") + '</select></label>'; }
@@ -1412,12 +1451,12 @@ const spellRolls = (s) => s.parts && s.parts.length ? s.parts.map((d, j) => ({d,
 function spellItem(s){
   const rk = spellKey(s), heal = !!(s.dice && s.dice.kind === "heal");
   const dice = spellRolls(s).map(r => diceAt(r.d, s, s.lvl || 0) + " " + (heal ? "healing" : diceTypes(r.d))).join(", ");
-  const bits = [["Action","Bonus Action","Reaction"].includes(s.time) ? "" : s.time, s.range, s.save ? s.save + " save DC " + spellDC() : "", s.attack ? "Spell attack " + sgn(spellAtk()) : "", dice.trim(), s.note];
+  const bits = [["Action","Bonus Action","Reaction"].includes(s.time) ? "" : s.time, s.range, s.save ? s.save + " save DC " + spellDC(s) : "", s.attack ? "Spell attack " + sgn(spellAtk(s)) : "", dice.trim(), s.note];
   return '<div class="item spell"><div class="row">' + nameBtn(rk, s.name) + spellTag(s) + (s.conc ? '<span class="tag" title="Concentration">C</span>' : "") + spellFreeTag(s) + '</div><p>' + esc(bits.filter(Boolean).join(" · ")) + '</p>' + (openK[rk] ? rulesHTML(rk) : "") + '</div>';
 }
 function spellAttackRow(s, i){
   const rk = spellKey(s), L = s.lvl || 0;
-  const hit = (s.attack ? '<button class="rb" data-act="satk" data-i="' + i + '" title="Spell attack">' + sgn(spellAtk()) + '</button>' : "") + (s.save ? (s.attack ? " " : "") + '<span class="tag">' + esc(s.save) + ' ' + spellDC() + '</span>' : "");
+  const hit = (s.attack ? '<button class="rb" data-act="satk" data-i="' + i + '" title="Spell attack">' + sgn(spellAtk(s)) + '</button>' : "") + (s.save ? (s.attack ? " " : "") + '<span class="tag">' + esc(s.save) + ' ' + spellDC(s) + '</span>' : "");
   const rolls = spellHurts(s) ? spellRolls(s) : [];
   const dmg = rolls.length ? rolls.map(r => '<div class="spart"><button class="rb" data-act="sdmg" data-i="' + i + '"' + (r.j != null ? ' data-p="' + r.j + '"' : "") + '>' + esc(diceAt(r.d, s, L)) + '</button><div class="sub">' + esc(diceTypes(r.d)) + '</div></div>').join("") : '<span class="muted">—</span>';
   return '<tr><td><div class="nm">' + nameBtn(rk, s.name) + ' ' + spellTag(s) + '</div><div class="sub">' + esc(s.time) + (s.src ? " · " + esc(s.src) : "") + '</div></td><td class="small">' + esc(s.range) + '</td><td>' + hit + '</td><td class="dmg">' + dmg + '</td>' +
@@ -1436,7 +1475,7 @@ function spellsPanel(){
     if (!list.length) continue;
     h += '<div class="sect"><h3>' + (L === 0 ? "Cantrips" : ORD[L] + " Level") + '</h3><div class="tscroll"><table class="grid"><thead><tr><th>Spell</th><th>Time</th><th>Range</th><th>Hit / DC</th><th></th></tr></thead><tbody>' +
       list.map(([s,i]) => {
-        const hit = s.attack ? rollBtn(s.name + " (spell attack)", spellAtk()) : s.save ? '<span class="tag">' + s.save + ' ' + spellDC() + '</span>' : '<span class="muted">—</span>';
+        const hit = s.attack ? rollBtn(s.name + " (spell attack)", spellAtk(s)) : s.save ? '<span class="tag">' + s.save + ' ' + spellDC(s) + '</span>' : '<span class="muted">—</span>';
         let cast = "";
         if (L > 0){
           const avail = sl.map((n,k) => ({k, left: n - S.slotsUsed[k]})).filter(o => o.k + 1 >= L);
@@ -1562,7 +1601,7 @@ document.addEventListener("click", (e) => {
     case "d20": shiftMode(); if (b.dataset.adv) setMode("adv"); rollD20(b.dataset.label, parseInt(b.dataset.b, 10), b.dataset.dice ? {addDice: b.dataset.dice} : null); break;
     case "atk": { shiftMode(); const w = B.attacks[i]; const ex = (w.extra||[]).map(x => x.dice).join("+"); rollD20(w.name + " to hit", atkHit(w), {dmg: dmgFormula(w) + (ex ? "+" + ex : ""), name: w.name, critMin: w.critRange}); break; }
     case "dmg": case "dmg2": { const w = B.attacks[i]; const ex = (w.extra||[]).map(x => x.dice).join("+"); rollDamage(w.name + " damage", dmgFormula(w, act === "dmg2" ? w.versatile : null) + (ex ? "+" + ex : ""), false); break; }
-    case "satk": { shiftMode(); const s = B.spells[i]; if (!s) break; rollD20(s.name + " to hit", spellAtk(), s.dice && s.dice.kind !== "heal" ? {dmg: spellDice(s, s.lvl || 0), name: s.name} : null); break; }
+    case "satk": { shiftMode(); const s = B.spells[i]; if (!s) break; rollD20(s.name + " to hit", spellAtk(s), s.dice && s.dice.kind !== "heal" ? {dmg: spellDice(s, s.lvl || 0), name: s.name} : null); break; }
     case "sdmg": { const s = B.spells[i]; if (!s) break; const p = b.dataset.p != null ? (s.parts || [])[+b.dataset.p] : null, d = p || s.dice; if (!d) break; rollDamage(s.name + (p && diceTypes(p) ? " " + diceTypes(p) : "") + " damage", diceAt(d, s, s.lvl || 0), false); break; }
     case "act-spells": actSpells = !actSpells; store("actspells", actSpells ? "1" : "0"); render(); break;
     case "crit-dmg": { const en = log[i]; if (en && en.critDmg){ rollDamage(en.critDmg.name + " damage", en.critDmg.dmg, true); } break; }
@@ -1604,7 +1643,7 @@ document.addEventListener("click", (e) => {
       if (s.effect && effBy(s.effect)) S.effects[s.effect] = true;
       if (s.parts && s.parts.length){ const lbl = (free ? "Free " : "") + s.name + (L ? " " + ORD[L] + (pact ? " pact slot" : "") : ""); s.parts.forEach(p => rollDamage(lbl + (diceTypes(p) ? " " + diceTypes(p) : ""), diceAt(p, s, L), false)); }
       else if (s.dice) rollDamage((free ? "Free " : "") + s.name + (L ? " " + ORD[L] + (pact ? " pact slot" : "") : "") + (s.dice.kind === "heal" ? " healing" : ""), spellDice(s, L), false);
-      else pushRoll({t: "Cast " + s.name + (L ? " · " + ORD[L] + (pact ? " pact" : "") + " slot" : ""), total: "✓", bd: s.save ? s.save + " save DC " + spellDC() : s.attack ? "Spell attack " + sgn(spellAtk()) : s.time + " · " + s.range});
+      else pushRoll({t: "Cast " + s.name + (L ? " · " + ORD[L] + (pact ? " pact" : "") + " slot" : ""), total: "✓", bd: s.save ? s.save + " save DC " + spellDC(s) : s.attack ? "Spell attack " + sgn(spellAtk(s)) : s.time + " · " + s.range});
       castOpen = -1; changed(); break; }
     case "end-conc": S.concentration = ""; changed(); break;
     case "eff-end": delete S.effects[b.dataset.id]; changed(); break;

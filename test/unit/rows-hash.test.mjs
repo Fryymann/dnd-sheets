@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { hashOf, stableDefinition, VOLATILE_FIELDS } from "../../src/import/rows.mjs";
-import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 
 const dir = new URL("../../tests/fixtures/ddb/", import.meta.url);
 const load = (f) => parseExport(JSON.parse(readFileSync(new URL(f, dir), "utf8")));

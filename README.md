@@ -39,7 +39,7 @@ Publish a live sheet as a Claude artifact with `capabilities: {mcp: {servers: [{
 | `src/sheet.html` | The sheet engine. Reads only Sheet Data and state, through a store. |
 | `src/stores/` | `notion-store.js` (live) and `local-store.js` (standalone). |
 | `src/modules/` | Atlas, Tinker, Mounts, Dragon Rider. A character's config lists the ones it uses. |
-| `src/ddb/` | Parse DDB exports; checks for the export's known-bad fields. |
+| `node_modules/dnd-core` | The DDB export parser, rules and character math now come from the `dnd-core` package (github:Fryymann/dnd-core). |
 | `src/import/` | Importer, prototype migration, friend-edit merge. |
 | `src/compile/` | The compiler and entry keys. |
 | `src/notion/` | Notion client (throttle, retries), fenced-JSON pages, database schema. |

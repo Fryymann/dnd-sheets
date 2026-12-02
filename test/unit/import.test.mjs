@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { importCharacter } from "../../src/import/import.mjs";
 import { wrapClient } from "../../src/notion/client.mjs";
 import { readJson, writeJson } from "../../src/notion/pages.mjs";
-import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { hashOf } from "../../src/import/rows.mjs";
 import { fakeNotion } from "./fake-notion.mjs";
 

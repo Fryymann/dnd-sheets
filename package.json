@@ -12,5 +12,8 @@
     "@notionhq/client": "^5.28.0",
     "@playwright/test": "^1.56.1",
     "ajv": "^8.20.0"
+  },
+  "dependencies": {
+    "dnd-core": "github:Fryymann/dnd-core#v0.1.0"
   }
 }

@@ -97,6 +97,29 @@
         "type": "object"
       }
     },
+    "skillBonuses": {
+      "type": "array",
+      "description": "Flat bonuses to one skill’s checks and passive score, from items and feats: [{skill, src, v}]. Absent when none.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "v": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill",
+          "src",
+          "v"
+        ]
+      }
+    },
     "skills": {
       "type": "object",
       "additionalProperties": {
@@ -232,6 +255,26 @@
                   "integer",
                   "null"
                 ]
+              },
+              "ability": {
+                "type": "string",
+                "enum": [
+                  "STR",
+                  "DEX",
+                  "CON",
+                  "INT",
+                  "WIS",
+                  "CHA"
+                ],
+                "description": "This class’s own spellcasting ability. Spells whose src is this class use it for their DC and attack."
+              },
+              "dcBonus": {
+                "type": "integer",
+                "description": "This class’s share of the spell save DC bonuses. Absent when 0."
+              },
+              "attackBonus": {
+                "type": "integer",
+                "description": "This class’s share of the spell attack bonuses. Absent when 0."
               }
             },
             "required": [

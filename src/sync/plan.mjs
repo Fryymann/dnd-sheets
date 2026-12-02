@@ -1,6 +1,6 @@
 // The sync plan: a parsed DDB export compared with what Notion has, as a sync-plan/1 object (spec sections 4-5).
 // Pure: no Notion calls. scripts/sync-plan.mjs loads the inputs and prints formatPlan(plan).
-import { parseExport } from "../ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { normName } from "./names.mjs";
 import { hashOf, stableDefinition, plainValue, keysOf } from "../import/rows.mjs";
 import { compileEntries, compile } from "../compile/compile.mjs";

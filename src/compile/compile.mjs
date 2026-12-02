@@ -1,14 +1,15 @@
 // Character Build + game-data rows → sheet-data/1 (docs/sheet-data.md). Pure: no Notion calls.
 // rows: {ddbKey: {db, ddbKey, name, legacy, raw, defaultTiming, defaultIntent, sheetDefaults}}
 import { entryKey, slug } from "./keys.mjs";
-import { htmlToText } from "../ddb/html-text.mjs";
-import { timingOf, castingTime, rangeText } from "../ddb/parse-export.mjs";
+import {
+  htmlToText, timingOf, castingTime, rangeText, spellFromDdb, SKILLS,
+  spellcastingAbility, casterClasses, spellBonus, saveBonuses, initiativeBonuses, skillBonuses, concentrationAdvantage,
+  armorClass, isPrepared, freeCasts, lockedFeatures, featureKind, trainingSplit,
+} from "dnd-core";
 import { validate } from "../schema/validate.mjs";
-import { spellFromDdb } from "./spell-data.mjs";
 
 const ORD = ["Cantrip", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
 const KIND_BLOCKS = ["attack", "spell", "action", "feature", "item"];
-const ARMOR_DEX = { 1: "full", 2: "max2", 3: "none" };
 
 function setPath(obj, path, value) {
   const parts = path.split(".");
@@ -41,13 +42,6 @@ function spellMeta(raw) {
   return [lvl.trim(), castingTime(raw.activation), rangeText(raw.range), dur].filter(Boolean).join(" · ");
 }
 
-const STAT = { 1: "STR", 2: "DEX", 3: "CON", 4: "INT", 5: "WIS", 6: "CHA" };
-// The spellcasting ability: that of the first class whose row names one (null for a non-caster).
-function spellAbility(ddb, row) {
-  const casterClass = (ddb.classes || []).map((k) => row(k.key)).find((r) => r && r.raw.spellCastingAbilityId);
-  return casterClass ? STAT[casterClass.raw.spellCastingAbilityId] : null;
-}
-
 // Apply a character override to an entry; returns the names of fields it changed.
 function applyOverride(e, o) {
   const changed = [];
@@ -74,16 +68,12 @@ export function compileEntries(build, rows) {
   // ---- spells ----
   // Prepared (spec 4.2): cantrips, always-prepared and free-cast spells, spells DDB flags, and every spell of a
   // chosen-at-level-up class. A character with no flag on any spell (an older export, Toki) has every spell prepared.
-  const ability = spellAbility(ddb, row);
-  const noFlags = !(ddb.spells || []).some((s) => s.prepared);
-  const chosenClasses = new Set((ddb.classes || []).filter((k) => k.caster && k.caster.kind === "chosen").map((k) => k.name));
-  // Only class spells are prepared; one from an item, species, feat or background ("Item", "Race", "Feat: …") always is.
-  const classNames = new Set((ddb.classes || []).map((k) => k.name));
+  const ability = spellcastingAbility(ddb, row);
   for (const s of ddb.spells || []) {
     const r = row(s.key);
     if (!r) continue;
     const sd = r.sheetDefaults || {};
-    const prepared = noFlags || r.raw.level === 0 || !!s.alwaysPrepared || !!s.free || !!s.prepared || chosenClasses.has(s.source) || !classNames.has(s.source);
+    const prepared = isPrepared(ddb, s, r.raw.level);
     // A row's Sheet defaults win over DDB. Its dice or parts is the spell's whole damage, so it drops both derived ones.
     const derived = spellFromDdb(r.raw, { level: ddb.identity.level, ability });
     if (sd.spell && ("dice" in sd.spell || "parts" in sd.spell)) { delete derived.dice; delete derived.parts; }
@@ -140,10 +130,7 @@ export function compileEntries(build, rows) {
   // A locked feature isn't an entry yet, but an override on it is kept: it applies once the feature unlocks.
   // Its kind (so its prefix) depends on timing, so allow both.
   const lockedKeys = new Set();
-  for (const l of ddb.lockedFeatures || []) {
-    const r = row(l.key);
-    if (r) for (const p of ["feat", "act"]) lockedKeys.add(entryKey(p, r.name));
-  }
+  for (const l of lockedFeatures(ddb, row)) for (const p of ["feat", "act"]) lockedKeys.add(entryKey(p, l.name));
   for (const [k, o] of Object.entries(custom.overrides || {})) {
     const e = byKey.get(k);
     if (!e) { if (lockedKeys.has(k)) continue; warnings.push({ code: "orphaned-override", key: k, message: `Override for ${k}, which this character no longer has.` }); continue; }
@@ -169,59 +156,39 @@ export function compile({ build, rows, character, now = new Date() }) {
   const { entries: unique, warnings } = compileEntries(build, rows);
   // ---- base values ----
   const items = (ddb.items || []).map((i) => ({ i, r: row(i.key) })).filter((x) => x.r);
-  const armor = items.find(({ i, r }) => i.equipped && [1, 2, 3].includes(r.raw.armorTypeId));
-  const ac = armor
-    ? { armor: armor.r.name, armorItem: armor.i.customName || armor.r.name, base: (armor.r.raw.armorClass || 10) + (armor.r.raw.grantedModifiers || []).filter((m) => m.subType === "armor-class").reduce((t, m) => t + (m.fixedValue || 0), 0), dex: ARMOR_DEX[armor.r.raw.armorTypeId], parts: [] }
-    : { armor: "Unarmored", armorItem: null, base: 10, dex: "full", parts: [] };
-  for (const { i, r } of items) {
-    if (!i.equipped || (r.raw.canAttune && !i.attuned) || [1, 2, 3].includes(r.raw.armorTypeId)) continue;
-    const v = (r.raw.armorTypeId === 4 ? r.raw.armorClass || 0 : 0) + (r.raw.grantedModifiers || []).filter((m) => m.subType === "armor-class").reduce((t, m) => t + (m.fixedValue || 0), 0);
-    if (v) ac.parts.push({ src: i.customName || r.name, v });
-  }
-  const casters = (ddb.classes || []).filter((k) => k.caster).map((k) => ({ class: k.name, kind: k.caster.kind, preparedMax: k.caster.preparedMax ?? null }));
-  // Item and feature bonuses DDB gives as modifiers: "spell-attacks" counts for every class, "<class>-spell-attacks"
-  // only for a class the character has (a Bloodwell Vial on a Wizard adds nothing).
-  const classSlugs = new Set((ddb.classes || []).map((k) => slug(k.name)));
-  const spellBonus = (what) => (ddb.bonuses || []).filter((b) => {
-    const m = new RegExp(`^(?:(.+)-)?${what}$`).exec(b.subType || "");
-    return m && (!m[1] || classSlugs.has(m[1]));
-  }).reduce((t, b) => t + b.value, 0);
-  const attackBonus = spellBonus("spell-attacks"), dcBonus = spellBonus("spell-save-dc");
-  // A bonus to every saving throw (Cloak of Protection), named by the item or feature it comes from.
-  const sourceName = (componentId) => {
-    const k = [...(ddb.items || []), ...(ddb.feats || []), ...(ddb.features || [])].map((x) => x.key).find((key) => key.split(":").pop() === String(componentId));
-    return (k && nameOf(k)) || "Bonus";
-  };
-  const saveBonuses = (ddb.bonuses || []).filter((b) => b.subType === "saving-throws").map((b) => ({ src: sourceName(b.componentId), v: b.value }));
-  const training = { armor: [], weapons: [], tools: [], languages: (ddb.training && ddb.training.languages) || [] };
-  for (const p of (ddb.training && ddb.training.proficiencies) || []) {
-    if (/armor|shields/i.test(p)) training.armor.push(p); else if (/weapon/i.test(p)) training.weapons.push(p); else training.tools.push(p);
-  }
+  const ac = armorClass(ddb, row);
+  const casters = casterClasses(ddb, row).map((c) => {
+    const dc = spellBonus(ddb, "spell-save-dc", c.class), atk = spellBonus(ddb, "spell-attacks", c.class);
+    return { class: c.class, kind: c.kind, preparedMax: c.preparedMax, ...(c.ability ? { ability: c.ability } : {}), ...(dc ? { dcBonus: dc } : {}), ...(atk ? { attackBonus: atk } : {}) };
+  });
+  const attackBonus = spellBonus(ddb, "spell-attacks"), dcBonus = spellBonus(ddb, "spell-save-dc");
+  const training = trainingSplit(ddb.training);
+  const skillBonusList = Object.keys(SKILLS).flatMap((skill) => skillBonuses(ddb, row, skill, { scaled: false }).map((p) => ({ skill, src: p.src, v: p.v })));
 
   const sheet = {
     schema: "sheet-data/1", compiledAt: now.toISOString(), characterId: character.notion.character, slug: character.slug,
     identity: { ...ddb.identity },
-    abilities: { ...ddb.abilities }, prof: ddb.prof, saveProf: [...(ddb.saveProf || [])], saveBonuses, skills: { ...(ddb.skills || {}) },
-    ac, initiative: (ddb.bonuses || []).filter((b) => b.subType === "initiative").map((b) => ({ src: b.src || "Bonus", v: b.value })),
+    abilities: { ...ddb.abilities }, prof: ddb.prof, saveProf: [...(ddb.saveProf || [])], saveBonuses: saveBonuses(ddb, row), skills: { ...(ddb.skills || {}) },
+    ...(skillBonusList.length ? { skillBonuses: skillBonusList } : {}),
+    ac, initiative: initiativeBonuses(ddb, row),
     speed: { ...ddb.speed }, hp: { max: ddb.hp.max, hitDie: (ddb.classes[0] || {}).hitDie, hitDice: ddb.identity.level, dice: ddb.hp.dice },
     senses: (ddb.senses || []).map((s) => ({ name: s.type, ft: s.ft })), defenses: { immunities: [...((ddb.defenses && ddb.defenses.immunities) || [])], resistances: [...((ddb.defenses && ddb.defenses.resistances) || [])] },
     training: Object.fromEntries(Object.entries(training).map(([k, v]) => [k, v.join(", ")])),
-    spellcasting: { ability: spellAbility(ddb, row), slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}),
+    spellcasting: { ability: spellcastingAbility(ddb, row), slots: [...(ddb.slots || [])], ...(ddb.pact ? { pact: { count: ddb.pact.count, level: ddb.pact.level } } : {}),
       ...(attackBonus ? { attackBonus } : {}), ...(dcBonus ? { dcBonus } : {}), ...(casters.length ? { casters } : {}) },
     // War Caster: advantage on the CON saves that keep concentration, named by the feat or item that gives it.
-    ...(ddb.concAdvantage ? { concAdvantage: sourceName(ddb.concAdvantage.componentId) } : {}),
+    ...(ddb.concAdvantage ? { concAdvantage: concentrationAdvantage(ddb, row) } : {}),
     resources: (ddb.actions || []).filter((a) => a.limitedUse && a.limitedUse.max).map((a) => ({ id: slug(a.name), name: a.name, max: a.limitedUse.max, reset: ["SR", "LR", "Day"].includes(a.limitedUse.reset) ? a.limitedUse.reset : "Special" })),
     effects: [], attacksPerAction: (ddb.features || []).some((f) => /^extra attack/i.test(nameOf(f.key) || "")) ? 2 : 1,
     currency: { ...ddb.currency },
     inventory: items.map(({ i, r }) => ({ name: i.customName || r.name, qty: i.qty, wt: r.raw.weight || 0, ...(r.raw.canEquip ? { canEq: true } : {}), ...(i.equipped ? { eq: true } : {}), ...(r.raw.magic ? { magic: true } : {}), ...(r.raw.rarity ? { rarity: r.raw.rarity } : {}), ...(i.note ? { note: i.note } : {}) })),
     entries: unique,
     features: [...(ddb.features || []), ...(ddb.feats || [])].map((f) => row(f.key)).filter(Boolean).map((r) => ({
-      name: r.name, kind: r.db === "feats" ? "feat" : (r.raw.entityRaceId || r.raw.entityRaceTypeId ? "species" : "class"),
+      name: r.name, kind: featureKind(r),
       src: r.db === "feats" ? "Feat" : r.raw.requiredLevel ? `Level ${r.raw.requiredLevel}` : "", desc: htmlToText(r.raw.snippet || r.raw.description),
     })),
     // Features above the character's level: shown as "Coming later", never as entries or features.
-    locked: (ddb.lockedFeatures || []).filter((l) => row(l.key)).map((l) => ({ key: l.key, name: row(l.key).name, unlock: l.unlock, level: l.level }))
-      .sort((a, b) => a.level - b.level || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
+    locked: lockedFeatures(ddb, row),
     modules: structuredClone(custom.modules || {}),
     warnings,
   };
@@ -235,11 +202,11 @@ export function compile({ build, rows, character, now = new Date() }) {
   }
   // Free casts DDB records on a spell (Fey Touched's Misty Step, once per long rest): a resource and spell.free,
   // unless an override already gave the spell its own. After the fixes, so a carried resources fix cannot drop one.
-  for (const s of ddb.spells || []) {
-    const e = s.free && sheet.entries.find((x) => x.kind === "spell" && x.ddbKey === s.key);
+  for (const s of freeCasts(ddb, row)) {
+    const e = sheet.entries.find((x) => x.kind === "spell" && x.ddbKey === s.key);
     if (!e || e.spell.free) continue;
     const id = `${e.key.slice("spell:".length)}-free`;
-    if (!sheet.resources.some((r) => r.id === id)) sheet.resources.push({ id, name: `Free ${e.name}`, max: s.free.max, reset: s.free.reset });
+    if (!sheet.resources.some((r) => r.id === id)) sheet.resources.push({ id, name: `Free ${e.name}`, max: s.max, reset: s.reset });
     e.spell.free = id;
   }
 

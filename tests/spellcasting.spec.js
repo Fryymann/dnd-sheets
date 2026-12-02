@@ -33,3 +33,32 @@ test("defenses: a compiled resistance shows as a chip", async ({ page }) => {
   await expect(page.locator(".defs .chip", { hasText: "Poison resist" })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+// A spell's DC comes from its own casting class only when the character has more than one; one class keeps the
+// sheet-wide numbers, so a fix on spellcasting.dcBonus still reaches every spell.
+const faerieFire = async (page, sd) => {
+  const errors = await open(page, sd);
+  await spellsTab(page);
+  const text = await page.locator("body").innerText();
+  return { errors, text };
+};
+test("spellcasting: a multiclass caster's spell uses its own class's ability and DC bonus", async ({ page }) => {
+  const sd = json("tests/fixtures/bob/sheet-data.json");
+  sd.spellcasting.casters = [
+    { class: "Artificer", kind: "classList", preparedMax: 4, ability: "INT" },
+    { class: "Cleric", kind: "classList", preparedMax: 3, ability: "WIS", dcBonus: 1 },
+  ];
+  sd.entries.find((e) => e.key === "spell:faerie-fire").src = "Cleric";
+  const { errors, text } = await faerieFire(page, sd);
+  expect(text).toContain("DEX " + (8 + sd.prof + 0 + 1)); // WIS 11: modifier 0
+  expect(errors).toEqual([]);
+});
+test("spellcasting: with one casting class a dcBonus fix still reaches class spells", async ({ page }) => {
+  const sd = json("tests/fixtures/bob/sheet-data.json");
+  sd.spellcasting.casters = [{ class: "Artificer", kind: "classList", preparedMax: 4, ability: "INT", dcBonus: 1 }];
+  sd.spellcasting.dcBonus = 2; // a hand fix
+  sd.entries.find((e) => e.key === "spell:faerie-fire").src = "Artificer";
+  const { errors, text } = await faerieFire(page, sd);
+  expect(text).toContain("DEX " + (8 + sd.prof + 4 + 2));
+  expect(errors).toEqual([]);
+});

@@ -2,7 +2,7 @@
 // Real path for both, offline: DDB export + prototype migration (both characters together, as live) + compile.
 // The live equivalent is node scripts/compile.mjs <slug> --out tests/fixtures/<slug>/sheet-data.json.
 import { readFileSync, writeFileSync } from "node:fs";
-import { parseExport } from "../src/ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { planMigration, buildIndex, mergeDefaults } from "../src/import/migrate.mjs";
 import { compile } from "../src/compile/compile.mjs";
 import { rowsFrom } from "../test/unit/rows-fixture.mjs";

@@ -1,7 +1,7 @@
 // DDB export → Notion: upsert game-data rows by DDB Key, write the Character Build's `ddb` half (never `custom`),
 // sync the character row's relations and summary, and report orphaned overrides and play steps.
 // Safe to re-run: unchanged rows and pages are not written.
-import { parseExport } from "../ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { readJson, writeJson, toRichTextChunks } from "../notion/pages.mjs";
 import { rowProps, changedProps, hashOf, plainValue, keysOf } from "./rows.mjs";
 import { alwaysResolves } from "../compile/keys.mjs";

@@ -5,7 +5,7 @@ import { applySync } from "../../src/sync/apply.mjs";
 import { loadPlan } from "../../src/sync/load.mjs";
 import { formatImportReport } from "../../src/import/report.mjs";
 import { importCharacter } from "../../src/import/import.mjs";
-import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { hashOf } from "../../src/import/rows.mjs";
 import { fakeNotion } from "./fake-notion.mjs";
 

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildPlan, rowsFromPages, formatPlan } from "../../src/sync/plan.mjs";
-import { parseExport } from "../../src/ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { hashOf } from "../../src/import/rows.mjs";
 import { entryKey } from "../../src/compile/keys.mjs";
 

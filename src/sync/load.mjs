@@ -1,7 +1,7 @@
 // Loads everything a sync plan needs from Notion (reads only) and builds the plan. Shared by scripts/sync-plan.mjs
 // and scripts/sync-apply.mjs so the two cannot disagree about what a plan is.
 import { plainValue } from "../import/rows.mjs";
-import { parseExport } from "../ddb/parse-export.mjs";
+import { parseExport } from "dnd-core";
 import { readJson } from "../notion/pages.mjs";
 import { identifyCharacter } from "./identify.mjs";
 import { buildPlan, rowsFromPages, PLAN_DBS } from "./plan.mjs";
