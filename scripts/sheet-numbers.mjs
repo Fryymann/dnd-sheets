@@ -1,6 +1,6 @@
 // Records the numbers each sheet shows, by loading its page in a browser and asking the engine.
 // Usage: node scripts/sheet-numbers.mjs <sheetDataDir> <outDir>
-//   <sheetDataDir>/<slug>.json  Sheet Data per slug (bob, toki, bjorn, dyp), e.g. from scripts/parity-baseline.mjs
+//   <sheetDataDir>/<slug>.json  Sheet Data per slug (bob, toki, bjorn), e.g. from scripts/parity-baseline.mjs
 //   <outDir>/<slug>.json        saves, skills (all 18), initiative, AC, spell DC and attack, ability mods
 // Builds the page from the current src/sheet.html, so run it before and after a change to the engine and diff.
 // Needs Chrome (set PW_CHANNEL to use another channel). Nothing is written to Notion.
@@ -13,7 +13,7 @@ const [dataDir, outDir] = process.argv.slice(2);
 if (!dataDir || !outDir) throw new Error("usage: node scripts/sheet-numbers.mjs <sheetDataDir> <outDir>");
 mkdirSync(outDir, { recursive: true });
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
-const SLUGS = ["bob", "toki", "bjorn", "dyp"];
+const SLUGS = ["bob", "toki", "bjorn"];
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "chrome" });
 for (const slug of SLUGS) {
